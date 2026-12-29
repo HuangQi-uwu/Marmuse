@@ -51,14 +51,7 @@ export const EVENTS_ENDPOINT = READER_ROUTES.events.path;
 // （清单在 lib/workspace/math.ts，注册在 lib/routes/math.ts）。**只在页面确实出现数学式时才取**——
 // 见下面「公式排版」那一节；没有数学式的页面一个请求都不发。
 export const MATH_ENDPOINT = READER_ROUTES.math.path;
-// 插件页（插件管理 → Marmuse）：学习工作区的配置与状态。状态只读、配置走原生 config
-// （宿主 `Config.workspace`），目录选择用官方 `uiWorkspace.pickDirectory`——不自绘浏览对话框
-// （那两个 directory-flow 槽是 ui-workspace 的，第三方插件既不能声明也不能渲染）。
-export const STATUS_ENDPOINT = READER_ROUTES.status.path;
 export const PAGE_NS = 'marmuse-local';
-/** 本包在 profile 里的插件行 id（`cordis.patch.yml` 那份）：config 槽的 key 与状态卡的行判据都从它派生。 */
-export const PAGE_ROW_ID = 'marmuse';
-export const PAGE_ROW_KEY = PAGE_NS + '#' + PAGE_ROW_ID;
 
 
 export const ANNOTATION_ENDPOINT = READER_ROUTES.annotations.path;

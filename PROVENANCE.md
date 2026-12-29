@@ -42,7 +42,7 @@
 ## 产品图标与排版资源
 
 - **产品图标**。据维护者说明，[栖白图标](docs/images/icon.png) 由项目方自主生成，已替换 StudyMate 同路径图片。此说明只针对该 PNG，不涵盖界面图形、用户封面和课件配图。
-- **项目架构图**。[README 中的架构图](docs/images/architecture.png) 依据项目模块关系绘制，由 Mermaid 11.12.2 渲染。可编辑的图源位于源码仓库的 `docs/设计/项目架构.mmd`，插件无需加载 Mermaid。
+- **项目架构图**。[README 中的架构图](docs/images/architecture.png) 由项目方依据模块分层关系自主绘制，随包静态分发，无运行时依赖。
 - **KaTeX 0.18.7**。由基准的 lib/katex/ 迁入 `client/vendor/katex/`。脚本、CSS、20 个 WOFF2 字体及两份许可共 24 个文件，与基准中同相对路径的文件逐一比对一致。CSS 精简和仅保留 WOFF2 的处理在基准中已经存在。更新方法见 [KaTeX 说明](client/vendor/katex/README.md)。
 - **学习内容**。用户书库和导入的课程包不属于插件分发清单。插件许可不能说明用户教材、图片或第三方课程的来源。
 

@@ -565,7 +565,7 @@ test('域规则表自洽：键是域、allow 指向已登记的域、每个域�
 
 test('业务模块不能直接挂载 DSH 会话、调用宿主网络或访问聊天组件', () => {
   const adapters = new Set(['entry.js', 'ask-host.js', 'ask-draft.js', 'directory-picker.js', 'desktop-settings.js',
-    'plugin-page.js', 'dsh-reader.js', 'dsh-reference.js', 'dsh-locale.js', 'dsh-service.js', 'dsh-styles.js']);
+    'dsh-reader.js', 'dsh-reference.js', 'dsh-locale.js', 'dsh-service.js', 'dsh-styles.js']);
   for (const file of fs.readdirSync(path.join(ROOT, 'client/src'), { recursive: true })) {
     if (!file.endsWith('.js') || adapters.has(file)) continue;
     const source = fs.readFileSync(path.join(ROOT, 'client/src', file), 'utf8');

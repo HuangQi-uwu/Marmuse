@@ -1,0 +1,33 @@
+---
+config:
+  theme: base
+  themeVariables:
+    fontFamily: 'Microsoft YaHei, sans-serif'
+    fontSize: '16px'
+    lineColor: '#64748b'
+    edgeLabelBackground: '#ffffff'
+  flowchart:
+    curve: linear
+    nodeSpacing: 62
+    rankSpacing: 48
+    diagramPadding: 22
+    wrappingWidth: 265
+---
+flowchart TB
+    product("<b>栖白产品层</b><br/>书架 · 阅读 · 练习 · 教学调度")
+    core("<b>栖白核心与数据层</b><br/>课程格式 · 校验 · 文件存储")
+    adapter("<b>DSH 适配层</b><br/>会话绑定 · 工具注册 · 界面接入")
+    files("<b>本地学习工作区</b><br/>课件 · 题库 · 进度 · 标注")
+    dsh("<b>DeepSeek Harness</b><br/>模型 · 会话 · 原生输入栏")
+    product -->|课程与学习记录| core
+    product -->|宿主接口| adapter
+    core <-->|读写文件| files
+    adapter <-->|调用宿主服务| dsh
+    classDef top fill:#1b3546,stroke:#1b3546,color:#ffffff
+    classDef local fill:#e3f5ef,stroke:#45947d,color:#124636
+    classDef host fill:#eaf1fe,stroke:#6285be,color:#193c74
+    classDef base fill:#f6f8fa,stroke:#aab7c2,color:#263e51
+    class product top
+    class core local
+    class adapter host
+    class files,dsh base

@@ -1,0 +1,4 @@
+- insert:
+    - id: marmuse
+      name: 'marmuse-local'
+      config: {}

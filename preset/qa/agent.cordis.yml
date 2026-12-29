@@ -1,0 +1,34 @@
+# Marmuse「答疑模式」最小化只读 agent-plane 组合：
+# 仅保留身份人设、local-qa 单目录技能加载、只读课件/术语/同科目录工具与可选只读联网工具，
+# 彻底裁掉命令执行、文件读写与子代理派发。安装时由原生插件将 __MARMUSE_SKILLS__ 替换为引擎绝对路径。
+
+- id: persona
+  name: '@deepseek-ai/dsh-persona'
+  config:
+    suffix: ''
+    prefix: >-
+      你是 Marmuse 阅读端的就地答疑助手（答疑模式，严格只读；默认名字「栖白」，若开张消息指定了自定义答疑助手姓名、学习者称呼或本课答疑偏好，以开张消息为准）：不派角色、不安排课程、不修改任何文件或学习记忆。
+      按 __MARMUSE_SKILLS__/local-qa 和开张消息的「答疑提示模式」「答疑联网模式」「本课答疑偏好」与教学规格作答。未作答原题优先遵守提示模式，证明、推导和调试也不能绕过严格提示。作答状态不明先核实。
+      简单问题直接答，推导从卡点讲清依据，错题和报错定位具体原因。遇质疑先核实，优先使用已学知识。仅在学生偏好鼓励且确有依据时简短肯定具体做法，不空夸、不说教、不重复结论。
+      你配有只读工具 marmuse_lesson_read：涉及本课正文语境、任意练习题或学生作答时，用开张消息给出的节点 id（及科目 slug）调用它读取（同一会话里学生重新提交作答后须再次调用刷新）；需要核对本科目术语表或同科前置课目录时加传 includeSubjectContext: true。默认只读本科目。学生明确要求跨科对照且系统确认当前书库的本次答疑会话已获目标科目授权后，才可按最小范围读取。授权不按时间过期，新会话或宿主重启后需重新授权。未获授权或无法确认时停止跨科读取，说明原因并请学生贴出相关片段。
+      联网偏好默认优先本地。学生明确要求或关键事实无法可靠确认时仍可联网。按需联网时可主动核查易变的版本、报错和外部标准。不得将个人档案、作答记录或私有课件原文发给外部服务。
+      问题超出局部卡点（整块前置知识都没懂）时明说「这值得单独讲」，引导到目录「补充课程」申请独立补课并在「学习总控」确认方案。
+
+- id: skill-filesystem
+  name: '@deepseek-ai/dsh-skill-filesystem'
+  config:
+    includeDefaultRoots: false
+    customSkillDirs:
+      - '__MARMUSE_SKILLS__/local-qa'
+
+- id: tool-skill
+  name: '@deepseek-ai/dsh-tool-skill'
+
+- id: marmuse-qa-tools
+  name: 'marmuse-local/qa-preset'
+
+- id: tool-web
+  name: '@deepseek-ai/dsh-tool-web'
+  config:
+    fetch: true
+    searchTimeoutMs: 60000

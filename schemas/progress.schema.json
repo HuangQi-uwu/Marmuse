@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Progress",
+  "description": "已有进度行只接受三档状态。缺行沿用大纲初始快照，误解只记入 misconceptions.yaml。",
+  "type": "object",
+  "required": ["updated_at", "nodes", "project"],
+  "properties": {
+    "misconceptions": false,
+    "updated_at": { "type": "string", "format": "date-time" },
+    "nodes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "mastery": false,
+          "status": { "enum": ["未开始", "学习中", "已学完"] },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": ["current"],
+      "description": "在做的项目。里程碑由实操课的任务约定。",
+      "properties": {
+        "current": { "type": "string" }
+      }
+    }
+  }
+}

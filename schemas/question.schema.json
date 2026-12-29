@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Question",
+  "description": "题库（lessons/<NNNN>-<节点id>.quiz.json）里的一道题。题库的值是「锚点文本 → 题目数组」，本 schema 描述数组里的一项。三种题型的词表与「服务哪一层」的匹配在 lib/core/rules.ts 的 QUESTION_RULES，这里只描述字段形状；作答数据绝不写回本文件（ADR-0007）。",
+  "type": "object",
+  "required": ["kind", "q"],
+  "properties": {
+    "kind": {
+      "enum": ["客观题", "预测验证", "开放题"],
+      "description": "题型必填，必须是这三种之一，且字段满足相应题型的要求。"
+    },
+    "q": { "type": "string", "description": "题面（支持 \\n 分段、- / 1. 列表、**加粗**、`行内代码`、``` 代码块与 $…$ / $$…$$ 公式）。三种题型都必填非空题面。" },
+    "opts": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "string" },
+      "description": "客观题：选项，至少两项"
+    },
+    "shuffle": { "type": "boolean", "description": "新课单选题默认允许插件在发布时重排选项。顺序有语义时必须设为 false。" },
+    "ans": { "type": "integer", "minimum": 0, "description": "客观题：正确选项下标，从 0 开始" },
+    "why": { "type": "string", "description": "客观题：答完显示的解析（推荐首段 1–2 句给结论，空行后用 - 列表逐项拆解错因；支持 \\n 分段、列表、**加粗**、`代码` 与公式）" },
+    "预测": { "type": "string", "description": "预测验证：先写下的常见直觉预测——没写预测就等于没做这一层（支持 \\n 分段与行内格式）" },
+    "比对": { "type": "string", "description": "预测验证：自行运行之后的对照（首段报实测，空行后讲清与直觉偏差的根因与正确做法；支持 \\n 分段、列表与代码）" },
+    "answer": { "type": "string", "description": "开放题：参考答案（首段直接亮判断，多步/并列要点用 \\n 分段或列表；支持 **加粗**、`代码` 与公式）" },
+    "criteria": { "type": "string", "description": "判分要点——凭什么算答对了（共享字段：开放题必填，其余题型有判分要点就写；推荐首句明示意思到位即可，后接 - 列表逐条列出语义核查点）" }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Attempts",
+  "description": "一个课件的作答数据（ADR-0007）：`<科目>/attempts/<NNNN>-<节点id>.json`，与课件一一对应。作答历史、错因与上次结果只落在这里，绝不写回 .quiz.json。状态只服务当场回顾，不做汇总视图、不排期。版本号不在文件里，由读写两侧按文件内容计算（expectedVersion 乐观锁 + operationId 幂等）。阅读端支持客观题页内判分（选/对）与主观题学生自评（自评）。",
+  "type": "object",
+  "required": [
+    "节点",
+    "课件",
+    "最后写入",
+    "题"
+  ],
+  "properties": {
+    "节点": {
+      "type": "string",
+      "description": "节点 id（curriculum.yaml 的 nodes[].id），与课件一一对应"
+    },
+    "课件": {
+      "type": "string",
+      "description": "对应的课件文件名（<NNNN>-<节点id>.md），页面上按它回查"
+    },
+    "幂等键": {
+      "type": "string",
+      "description": "最近一次写入的 operationId。同一个 id 重放只回放上次回执、不写第二遍；落盘是为了跨进程对账"
+    },
+    "最后写入": {
+      "type": "string",
+      "description": "最近一次写入的时刻（ISO 8601）"
+    },
+    "题": {
+      "type": "object",
+      "description": "题 id → 这道题的作答记录。题 id 是「<锚点文本>#<题号>」，与题库里那道题一一对应。",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "id",
+          "作答历史",
+          "上次结果"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "题 id（与所属键相同，便于整条记录独立搬运）"
+          },
+          "作答历史": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "时",
+                "对"
+              ],
+              "properties": {
+                "时": {
+                  "type": "string",
+                  "description": "这次作答的时刻（ISO 8601）"
+                },
+                "选": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "客观题选了第几项（从 0 起）；主观题与自评是 null"
+                },
+                "对": {
+                  "type": "boolean",
+                  "description": "这次算不算对：客观题页内判、主观题取学生自评的第一档"
+                },
+                "自评": {
+                  "type": "string",
+                  "description": "主观题的自评档（答对了 / 答了一半 / 没答上）"
+                },
+                "错因": {
+                  "type": "string",
+                  "description": "错因：学生自己写的、或客观题判错时记下的一句——下次回顾看的就是它"
+                },
+                "预测": {
+                  "type": "string",
+                  "maxLength": 8192,
+                  "description": "预测验证题：学生先写下的预测，供自行运行后当场对照"
+                },
+                "作答": {
+                  "type": "string",
+                  "maxLength": 8192,
+                  "description": "开放题：学生自评时快照下来的作答文本。边打字边存的草稿在顶层「草稿」里，不进历史"
+                }
+              }
+            }
+          },
+          "上次结果": {
+            "type": "object",
+            "required": [
+              "时",
+              "对"
+            ],
+            "description": "最近一次作答，与「作答历史」的最后一项同源。单独留一份是为了课件页里就地显示「上次你选了 B」时不必解整条历史。",
+            "properties": {
+              "时": {
+                "type": "string"
+              },
+              "选": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "对": {
+                "type": "boolean"
+              },
+              "自评": {
+                "type": "string"
+              },
+              "错因": {
+                "type": "string"
+              },
+              "预测": {
+                "type": "string"
+              },
+              "作答": {
+                "type": "string",
+                "maxLength": 8192,
+                "description": "与「作答历史」里那条同源的开放题作答快照；预测验证题仍写「预测」"
+              }
+            }
+          }
+        }
+      }
+    },
+    "草稿": {
+      "type": "object",
+      "description": "题 id → 主观题草稿（还没被自评快照进历史的那份文本）。草稿是状态，不是作答事件：它不 append 到「作答历史」、不改「上次结果」；只服务切 tab / 刷新之后输入框里的字还在。写入侧按码点截断到 8192 字符。",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "文本",
+          "时"
+        ],
+        "properties": {
+          "文本": {
+            "type": "string",
+            "maxLength": 8192,
+            "description": "学生正在写/写过的正文原文（不 trim；超出上限由写入侧按码点截断）"
+          },
+          "时": {
+            "type": "string",
+            "description": "最近一次草稿落盘的时刻（ISO 8601，服务端时间）"
+          }
+        }
+      }
+    }
+  }
+}

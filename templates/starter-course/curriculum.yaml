@@ -1,0 +1,24 @@
+chapters:
+  - number: 1
+    title: "两课速通栖白"
+    objective: "摸熟阅读快捷键、建课流程以及书库管理与修复。"
+nodes:
+  - id: "quickstart-basics"
+    title: "先别急着点跳过"
+    chapter: 1
+    kind: "概念"
+    objective: "按一遍键盘，做一道不难的题，顺便学会怎么开新书。"
+    prerequisites: []
+    status: "未开始"
+  - id: "quickstart-manage"
+    title: "管理与修复"
+    chapter: 1
+    kind: "概念"
+    objective: "知道东西丢不了、坏了能修，然后把我送进回收站。"
+    prerequisites:
+      - "quickstart-basics"
+    status: "未开始"
+edges:
+  - from: "quickstart-basics"
+    to: "quickstart-manage"
+    reason: "先熟悉阅读交互与建课流程，再了解书库管理与修复兜底。"

@@ -1,0 +1,37 @@
+name: 使用提问
+description: 装不上、跑不起来、不知道该怎么用
+title: "[提问] "
+labels: [needs-triage, question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是公开页面。请使用虚构示例，日志和截图先脱敏，删除密钥、账号、个人路径、对话及学习资料。
+        涉及越权或数据泄露时，请按仓库 SECURITY.md 私下报告。
+
+        请先查看安装说明与使用说明。可稳定复现的错误请使用 Bug 报告。
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: 你想做什么
+      description: 一句话说明目标即可，不用铺垫背景。
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: 你已经做了什么
+      description: 说明操作和结果，有报错时只保留脱敏后的关键片段。
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      placeholder: |
+        - 宿主：DSH 桌面端 / DSH CLI
+        - 系统：Windows 11 / macOS 15 / Ubuntu 24.04
+        - Node.js：

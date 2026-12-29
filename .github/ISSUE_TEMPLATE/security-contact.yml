@@ -1,0 +1,16 @@
+name: 请求私密联系
+description: Security 页面没有私密报告入口时，请用此表单联系维护者
+title: "[安全] 请求私密联络方式"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这条 Issue 对所有人公开。请保留默认标题，不填写任何漏洞详情、日志、截图、账号或个人联系方式。
+        维护者将告知私密联络方式。详情请参阅 SECURITY.md。
+  - type: checkboxes
+    id: request
+    attributes:
+      label: 联系请求
+      options:
+        - label: 请维护者提供私密联络方式，我会在私密渠道中报告安全问题。
+          required: true

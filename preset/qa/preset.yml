@@ -1,0 +1,3 @@
+name: 答疑模式
+description: Marmuse 答疑模式：阅读端的就地答疑，按 local-qa 规范只读获取课程资料并按偏好联网核实，不派角色、不安排课程。
+order: 20

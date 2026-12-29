@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1820" viewBox="0 0 1240 1820" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <title id="title">栖白 · 生成本课与交接复验</title>
+  <desc id="desc">在大纲的课程卡片上选择生成本课。新批次由讲解人和出题人依次交稿，恢复批次直接进入复验。插件检查交接清单、复制文件并复验正式课件。右侧列出超时、阻断和回滚的处理办法。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#5375a6"/>
+    </marker>
+    <marker id="stop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10Z" fill="#b54b40"/>
+    </marker>
+    <style>
+      .section { font-size: 26px; font-weight: 700; fill: #172c40; }
+      .number { font-size: 19px; font-weight: 700; fill: white; text-anchor: middle; }
+      .head { font-size: 22px; font-weight: 700; fill: #172c40; }
+      .body { font-size: 19px; fill: #344c63; }
+      .caption { font-size: 18px; fill: #475f76; }
+      .tag { font-size: 17px; font-weight: 700; fill: #2455bc; }
+      .card { fill: white; stroke: #cedae7; }
+      .blue { fill: #ebf2ff; stroke: #bbcff4; }
+      .recover { fill: #fff6e5; stroke: #edce93; }
+      .issue { fill: #fff1ef; stroke: #ecc2bc; }
+      .done { fill: #e0f5ed; stroke: #94d4c0; }
+      .blue .head { fill: #1e4caa; }
+      .recover .head { fill: #8a4c0e; }
+      .issue .head { fill: #a0362a; }
+      .done .head { fill: #05634e; }
+      text { stroke: none; }
+      .arrow, .stop { stroke-width: 2.5; stroke-linejoin: round; fill: none; }
+      .arrow { stroke: #5375a6; marker-end: url(#arrow); }
+      .stop { stroke: #b54b40; marker-end: url(#stop); }
+    </style>
+  </defs>
+  <rect width="1240" height="1820" fill="#f4f7fa"/>
+  <text x="48" y="48" class="tag">MARMUSE　/　课程制作</text>
+  <text x="46" y="104" font-size="42" font-weight="700" fill="#172c40">生成本课与交接复验</text>
+  <text x="1192" y="98" text-anchor="end" class="body">新建　01 → 02 → 03　　　复用原稿　01 → 03</text>
+
+  <!-- 01 在大纲中选择一课 -->
+  <rect x="48" y="146" width="46" height="36" rx="10" fill="#2455bc"/>
+  <text x="71" y="171" class="number">01</text>
+  <text x="110" y="174" class="section">在大纲中选择一课</text>
+  <text x="1192" y="173" text-anchor="end" class="caption">课程卡片提交工作区、科目、指定节点和预期版本。</text>
+  <g class="card">
+    <rect x="48" y="202" width="514" height="111" rx="16"/>
+    <text x="72" y="249" class="head">在课程卡片上选择操作</text>
+    <text x="72" y="284" class="body">点击「生成本课」或「复验并发布」。</text>
+  </g>
+  <path class="arrow" d="M564 257 H632"/>
+  <g class="blue">
+    <rect x="636" y="202" width="556" height="111" rx="16"/>
+    <text x="660" y="249" class="head">POST /api/marmuse/course/next</text>
+    <text x="660" y="284" class="body">校验节点、版本、并发占用和已有文件，受理后返回 202。</text>
+  </g>
+  <path class="arrow" d="M914 314 V338 H305 V360"/>
+  <path class="arrow" d="M914 338 V360"/>
+  <g class="blue">
+    <rect x="48" y="364" width="514" height="143" rx="16"/>
+    <text x="72" y="412" class="head">新建批次　→　进入 02</text>
+    <text x="72" y="447" class="body">写入 generation.json 和任务单 task.json。</text>
+    <text x="72" y="477" class="body">任务单进入 writing，启动单课制作会话。</text>
+  </g>
+  <g class="recover">
+    <rect x="636" y="364" width="556" height="143" rx="16"/>
+    <text x="660" y="412" class="head">有可恢复的原稿　→　直接进入 03</text>
+    <text x="660" y="447" class="body">复用签署有效、版本一致的原会话与暂存稿。</text>
+    <text x="660" y="477" class="body">等待原会话停笔，再核对原稿，无需重新派工。</text>
+  </g>
+
+  <!-- 02 制作与交稿 -->
+  <rect x="48" y="549" width="46" height="36" rx="10" fill="#2455bc"/>
+  <text x="71" y="574" class="number">02</text>
+  <text x="110" y="577" class="section">制作与交稿</text>
+  <text x="1192" y="576" text-anchor="end" class="caption">同一批次内，讲解人停笔后再交给出题人。</text>
+  <g class="card">
+    <rect x="48" y="605" width="514" height="146" rx="16"/>
+    <text x="72" y="654" class="head">讲解人写正文　·　learning-coach</text>
+    <text x="72" y="689" class="body">核对批次、节点和预设，写入 deliver/。</text>
+    <text x="72" y="719" class="body">完成正文、锚点与配图后停笔。</text>
+  </g>
+  <path class="arrow" d="M564 678 H632"/>
+  <g class="card">
+    <rect x="636" y="605" width="556" height="146" rx="16"/>
+    <text x="660" y="654" class="head">出题人签署　·　practice-evaluator</text>
+    <text x="660" y="689" class="body">切换作者，任务单进入 writing-quiz。</text>
+    <text x="660" y="719" class="body">补齐题库与必要的 lab，签署 handoff.json 并停笔。</text>
+  </g>
+  <path class="arrow" d="M914 752 V776 H368 V797"/>
+  <g class="card">
+    <rect x="48" y="801" width="640" height="136" rx="16"/>
+    <text x="72" y="845" class="head">插件等待交稿　·　whenIdle()</text>
+    <text x="72" y="880" class="body">会话空闲时读取 task.json，核对交接状态。</text>
+    <text x="72" y="910" class="body">等待上限为 30 分钟。</text>
+  </g>
+  <path class="stop" d="M690 869 H764"/>
+  <g class="issue">
+    <rect x="768" y="801" width="424" height="136" rx="16"/>
+    <text x="792" y="845" class="head">超时或会话报错</text>
+    <text x="792" y="880" class="body">释放占用，记录 generation.failure。</text>
+    <text x="792" y="910" class="body">保留暂存稿，在大纲刷新后核对原稿。</text>
+  </g>
+  <path class="arrow" d="M368 938 V978"/>
+  <g class="blue">
+    <rect x="48" y="982" width="640" height="144" rx="16"/>
+    <text x="72" y="1030" class="head">插件核对签署结果</text>
+    <text x="72" y="1065" class="body">任务单仍在 writing-quiz 时，插件读取已签署的清单。</text>
+    <text x="72" y="1095" class="body">签署成功（succeeded）后推进到 review，进入 03。</text>
+  </g>
+  <path class="stop" d="M690 1054 H764"/>
+  <g class="issue">
+    <rect x="768" y="982" width="424" height="144" rx="16"/>
+    <text x="792" y="1030" class="head">交接阻断　·　blocked</text>
+    <text x="792" y="1065" class="body">不复制文件，保留暂存目录 stage。</text>
+    <text x="792" y="1095" class="body">仅可修复的问题退回一次，修好后重签。</text>
+  </g>
+
+  <!-- 03 核验与发布 -->
+  <rect x="48" y="1168" width="46" height="36" rx="10" fill="#2455bc"/>
+  <text x="71" y="1193" class="number">03</text>
+  <text x="110" y="1196" class="section">核验与发布</text>
+  <text x="1192" y="1195" text-anchor="end" class="caption">新稿与恢复的原稿在此汇合。同一科目的发布按顺序执行。</text>
+  <g class="card">
+    <rect x="48" y="1224" width="640" height="133" rx="16"/>
+    <text x="72" y="1267" class="head">复验交接清单　·　marmuse_validate_handoff</text>
+    <text x="72" y="1302" class="body">只接受版本匹配的 review 或 copying 批次。</text>
+    <text x="72" y="1332" class="body">核对任务单、清单、deliver 和课程范围，取得文件列表。</text>
+  </g>
+  <path class="stop" d="M690 1290 H764"/>
+  <g class="issue">
+    <rect x="768" y="1224" width="424" height="133" rx="16"/>
+    <text x="792" y="1267" class="head">交接复验未通过</text>
+    <text x="792" y="1302" class="body">停止发布，保留暂存稿。</text>
+    <text x="792" y="1332" class="body">核对失败原因后再处理。</text>
+  </g>
+  <path class="arrow" d="M368 1358 V1396"/>
+  <g class="card">
+    <rect x="48" y="1400" width="640" height="133" rx="16"/>
+    <text x="72" y="1443" class="head">复制到正式目录　·　acceptLesson</text>
+    <text x="72" y="1478" class="body">任务单进入 copying，按 files 列表独占写入。</text>
+    <text x="72" y="1508" class="body">最后写入正文，避免阅读端提前打开课件。</text>
+  </g>
+  <g class="recover">
+    <rect x="768" y="1400" width="424" height="133" rx="16"/>
+    <text x="792" y="1443" class="head">复制中断后恢复</text>
+    <text x="792" y="1478" class="body">逐项对照已复制的文件，只补缺失项。</text>
+    <text x="792" y="1508" class="body">若内容有差异，保留现场并停止。</text>
+  </g>
+  <path class="arrow" d="M368 1534 V1572"/>
+  <g class="card">
+    <rect x="48" y="1576" width="640" height="100" rx="16"/>
+    <text x="72" y="1617" class="head">正式课件复验　·　marmuse_validate_lesson</text>
+    <text x="72" y="1652" class="body">检查正式目录中的正文、题库和公式。</text>
+  </g>
+  <path class="stop" d="M690 1626 H764"/>
+  <g class="issue">
+    <rect x="768" y="1576" width="424" height="100" rx="16"/>
+    <text x="792" y="1617" class="head">正式复验失败，保留暂存稿</text>
+    <text x="792" y="1652" class="body">仅撤回本次新增且未改动的文件。</text>
+  </g>
+  <path class="arrow" d="M368 1677 V1711"/>
+  <g class="done">
+    <rect x="48" y="1715" width="1144" height="73" rx="16"/>
+    <text x="72" y="1758" class="head">发布完成　·　phase=complete</text>
+
+  </g>
+  <text x="480" y="1759" class="body">清理本批次的暂存目录，回到课程索引即可阅读本课。</text>
+</svg>

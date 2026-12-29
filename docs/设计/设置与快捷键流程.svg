@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1240" height="1410" viewBox="0 0 1240 1410" font-family="Microsoft YaHei, PingFang SC, sans-serif">
+<title id="title">栖白 设置与快捷键交互流程</title>
+<desc id="desc">打开设置，选择快捷键，录入新组合。若按键已占用则重新录入，可用时保存。按住 Ctrl 可查看各组件的当前快捷键。</desc>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0L10 5L0 10Z" fill="#6080af"/>
+</marker>
+</defs>
+<rect x="0" y="0" width="1240" height="1410" rx="0" fill="#f4f7fa" stroke="none"/>
+<text x="48" y="48" font-size="17" fill="#2455bc" font-weight="700" text-anchor="start">MARMUSE    /    阅读端</text>
+<text x="46" y="104" font-size="42" fill="#172c40" font-weight="700" text-anchor="start">设置与快捷键</text>
+<text x="650" y="97" font-size="19" fill="#53697c" font-weight="400" text-anchor="start">单击</text>
+<rect x="704" y="65" width="50" height="48" rx="13" fill="#fff" stroke="#dae3eb"/>
+<text x="729" y="99" font-size="30" fill="#172c40" font-weight="400" text-anchor="middle">⚙</text>
+<text x="770" y="97" font-size="19" fill="#53697c" font-weight="400" text-anchor="start">或按</text>
+<rect x="826" y="65" width="105" height="48" rx="12" fill="#fff" stroke="#dae3eb"/>
+<text x="879" y="96" font-size="21" fill="#172c40" font-weight="600" text-anchor="middle">Ctrl + ,</text>
+<path d="M948 89H1005" fill="none" stroke="#6080af" stroke-width="2" marker-end="url(#a)"/>
+<text x="1024" y="97" font-size="22" fill="#2455bc" font-weight="700" text-anchor="start">打开设置窗口</text>
+<rect x="48" y="146" width="46" height="36" rx="10" fill="#2455bc" stroke="none"/>
+<text x="71" y="171" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">01</text>
+<text x="110" y="174" font-size="26" fill="#172c40" font-weight="700" text-anchor="start">左侧选择页面，右侧显示内容</text>
+<rect x="48" y="200" width="1144" height="332" rx="22" fill="#fff" stroke="#dae3eb"/>
+<rect x="49" y="201" width="236" height="330" rx="21" fill="#e9eef4" stroke="none"/>
+<rect x="260" y="201" width="28" height="330" rx="0" fill="#e9eef4" stroke="none"/>
+<rect x="63" y="253" width="209" height="42" rx="10" fill="#fff" stroke="none"/>
+<text x="86" y="238" font-size="17" fill="#53697c" font-weight="700" text-anchor="start">设置</text>
+<text x="86" y="281" font-size="20" fill="#2455bc" font-weight="700" text-anchor="start">外观</text>
+<text x="86" y="323" font-size="20" fill="#172c40" font-weight="400" text-anchor="start">快捷键</text>
+<text x="86" y="373" font-size="17" fill="#53697c" font-weight="700" text-anchor="start">个人档案</text>
+<text x="86" y="416" font-size="20" fill="#172c40" font-weight="400" text-anchor="start">个人资料</text>
+<text x="86" y="459" font-size="20" fill="#172c40" font-weight="400" text-anchor="start">学习记忆</text>
+
+<text x="336" y="262" font-size="30" fill="#172c40" font-weight="700" text-anchor="start">外观</text>
+<text x="1134" y="252" font-size="30" fill="#53697c" font-weight="400" text-anchor="start">×</text>
+<rect x="335" y="292" width="793" height="159" rx="18" fill="#fff" stroke="#dae3eb"/>
+<rect x="336" y="371" width="791" height="1" rx="0" fill="#dae3eb" stroke="none"/>
+<text x="363" y="339" font-size="21" fill="#172c40" font-weight="400" text-anchor="start">配色 · 九宫格</text>
+<rect x="690" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#ffffff"/>
+<rect x="736" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#e9ebed"/>
+<rect x="782" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#191a1d"/>
+<rect x="828" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#f1b86b"/>
+<rect x="874" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#32695e"/>
+<rect x="920" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#405e88"/>
+<rect x="966" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#795578"/>
+<rect x="1012" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#152333"/>
+<rect x="1058" y="314" width="36" height="36" rx="8" stroke="#dae3eb" fill="#1b2522"/>
+<text x="363" y="418" font-size="21" fill="#172c40" font-weight="400" text-anchor="start">课件字号</text>
+<rect x="690" y="386" width="415" height="48" rx="24" fill="#f0f3f7" stroke="none"/>
+<rect x="796" y="390" width="102" height="40" rx="20" fill="#fff" stroke="#dae3eb"/>
+<text x="745" y="417" font-size="18" fill="#53697c" font-weight="400" text-anchor="middle">小</text>
+<text x="847" y="417" font-size="18" fill="#2455bc" font-weight="700" text-anchor="middle">中</text>
+<text x="949" y="417" font-size="18" fill="#53697c" font-weight="400" text-anchor="middle">大</text>
+<text x="1051" y="417" font-size="18" fill="#53697c" font-weight="400" text-anchor="middle">特大</text>
+<text x="337" y="496" font-size="19" fill="#53697c" font-weight="400" text-anchor="start">导航节选。学习记忆页内可切换全局和科目。</text>
+<rect x="48" y="567" width="46" height="36" rx="10" fill="#2455bc" stroke="none"/>
+<text x="71" y="592" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">02</text>
+<text x="110" y="595" font-size="26" fill="#172c40" font-weight="700" text-anchor="start">修改快捷键</text>
+<text x="346" y="594" font-size="19" fill="#53697c" font-weight="400" text-anchor="start">可为列表中的动作改键，也可恢复默认值。</text>
+<rect x="48" y="627" width="247" height="102" rx="15" fill="#fff" stroke="#dae3eb"/>
+<text x="171" y="666" font-size="21" fill="#172c40" font-weight="700" text-anchor="middle">选择动作</text>
+<text x="171" y="704" font-size="19" fill="#53697c" font-weight="400" text-anchor="middle">问答   Ctrl + 5</text>
+<path d="M297 678h46" fill="none" stroke="#6080af" stroke-width="2" marker-end="url(#a)"/>
+<rect x="347" y="627" width="247" height="102" rx="15" fill="#fff" stroke="#dae3eb"/>
+<text x="470" y="666" font-size="21" fill="#172c40" font-weight="700" text-anchor="middle">录入新组合</text>
+<text x="470" y="704" font-size="19" fill="#53697c" font-weight="400" text-anchor="middle">按下 Ctrl + 8</text>
+<path d="M596 678h46" fill="none" stroke="#6080af" stroke-width="2" marker-end="url(#a)"/>
+<rect x="646" y="627" width="247" height="102" rx="15" fill="#fff" stroke="#dae3eb"/>
+<text x="769" y="666" font-size="21" fill="#172c40" font-weight="700" text-anchor="middle">检查占用</text>
+<text x="769" y="704" font-size="19" fill="#53697c" font-weight="400" text-anchor="middle">新组合可用？</text>
+<path d="M895 678h46" fill="none" stroke="#6080af" stroke-width="2" marker-end="url(#a)"/>
+<rect x="945" y="627" width="247" height="102" rx="15" fill="#e0f5ed" stroke="#dae3eb"/>
+<text x="1068" y="666" font-size="21" fill="#08695b" font-weight="700" text-anchor="middle">保存并生效</text>
+<text x="1068" y="704" font-size="19" fill="#08695b" font-weight="400" text-anchor="middle">问答   Ctrl + 8</text>
+<text x="919" y="662" font-size="16" fill="#2455bc" font-weight="400" text-anchor="middle">是</text>
+<path d="M769 730V793H471V733" fill="none" stroke="#6080af" stroke-width="2" marker-end="url(#a)"/>
+<text x="620" y="770" font-size="18" fill="#99511a" font-weight="400" text-anchor="middle">已占用，提示冲突并重新录入</text>
+<rect x="48" y="816" width="1144" height="76" rx="14" fill="#fff" stroke="#dae3eb"/>
+<rect x="70" y="834" width="88" height="40" rx="9" fill="#eef4ff" stroke="none"/>
+<text x="114" y="861" font-size="19" fill="#2455bc" font-weight="700" text-anchor="middle">↑  ↓</text>
+<text x="171" y="861" font-size="18" fill="#172c40" font-weight="400" text-anchor="start">上下滚动课件</text>
+<rect x="358" y="834" width="88" height="40" rx="9" fill="#eef4ff" stroke="none"/>
+<text x="402" y="861" font-size="19" fill="#2455bc" font-weight="700" text-anchor="middle">←  →</text>
+<text x="459" y="861" font-size="18" fill="#172c40" font-weight="400" text-anchor="start">上一课 / 下一课</text>
+<rect x="646" y="834" width="88" height="40" rx="9" fill="#eef4ff" stroke="none"/>
+<text x="690" y="861" font-size="19" fill="#2455bc" font-weight="700" text-anchor="middle">Ctrl + ,</text>
+<text x="747" y="861" font-size="18" fill="#172c40" font-weight="400" text-anchor="start">打开设置</text>
+<rect x="934" y="834" width="88" height="40" rx="9" fill="#eef4ff" stroke="none"/>
+<text x="978" y="861" font-size="19" fill="#2455bc" font-weight="700" text-anchor="middle">Esc</text>
+<text x="1035" y="861" font-size="18" fill="#172c40" font-weight="400" text-anchor="start">逐层返回</text>
+<rect x="48" y="928" width="46" height="36" rx="10" fill="#2455bc" stroke="none"/>
+<text x="71" y="953" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">03</text>
+<text x="110" y="956" font-size="26" fill="#172c40" font-weight="700" text-anchor="start">按住 Ctrl 查看组件快捷键</text>
+<text x="622" y="954" font-size="19" fill="#53697c" font-weight="400" text-anchor="start">按下数字切换组件，松开 Ctrl 或窗口失焦后隐藏提示。</text>
+<rect x="48" y="987" width="1144" height="306" rx="20" fill="#fff" stroke="#dae3eb"/>
+<rect x="49" y="988" width="110" height="304" rx="19" fill="#e8eef6" stroke="none"/>
+<rect x="1081" y="988" width="110" height="304" rx="19" fill="#e8eef6" stroke="none"/>
+<text x="104" y="1043" font-size="19" fill="#172c40" font-weight="600" text-anchor="middle">课程</text>
+<rect x="174" y="1016" width="137" height="42" rx="10" fill="#eef4ff" stroke="none"/>
+<text x="242" y="1043" font-size="18" fill="#2455bc" font-weight="600" text-anchor="middle">Ctrl + 1</text>
+<text x="104" y="1112" font-size="19" fill="#172c40" font-weight="600" text-anchor="middle">术语表</text>
+<rect x="174" y="1085" width="137" height="42" rx="10" fill="#eef4ff" stroke="none"/>
+<text x="242" y="1112" font-size="18" fill="#2455bc" font-weight="600" text-anchor="middle">Ctrl + 2</text>
+<text x="104" y="1181" font-size="19" fill="#172c40" font-weight="600" text-anchor="middle">注释</text>
+<rect x="174" y="1154" width="137" height="42" rx="10" fill="#eef4ff" stroke="none"/>
+<text x="242" y="1181" font-size="18" fill="#2455bc" font-weight="600" text-anchor="middle">Ctrl + 3</text>
+<text x="1136" y="1043" font-size="19" fill="#172c40" font-weight="600" text-anchor="middle">题目</text>
+<rect x="929" y="1016" width="137" height="42" rx="10" fill="#eef4ff" stroke="none"/>
+<text x="997" y="1043" font-size="18" fill="#2455bc" font-weight="600" text-anchor="middle">Ctrl + 4</text>
+<text x="1136" y="1112" font-size="19" fill="#172c40" font-weight="600" text-anchor="middle">问答</text>
+<rect x="929" y="1085" width="137" height="42" rx="10" fill="#eef4ff" stroke="none"/>
+<text x="997" y="1112" font-size="18" fill="#2455bc" font-weight="600" text-anchor="middle">Ctrl + 5</text>
+<text x="1136" y="1181" font-size="19" fill="#172c40" font-weight="600" text-anchor="middle">浮窗</text>
+<rect x="929" y="1154" width="137" height="42" rx="10" fill="#eef4ff" stroke="none"/>
+<text x="997" y="1181" font-size="18" fill="#2455bc" font-weight="600" text-anchor="middle">Ctrl + 6</text>
+<text x="1136" y="1250" font-size="19" fill="#172c40" font-weight="600" text-anchor="middle">修复</text>
+<rect x="929" y="1223" width="137" height="42" rx="10" fill="#eef4ff" stroke="none"/>
+<text x="997" y="1250" font-size="18" fill="#2455bc" font-weight="600" text-anchor="middle">Ctrl + 7</text>
+<text x="360" y="1051" font-size="24" fill="#172c40" font-weight="700" text-anchor="start">课件阅读区</text>
+<text x="360" y="1091" font-size="19" fill="#53697c" font-weight="400" text-anchor="start">图中为默认键位，提示始终显示当前绑定。</text>
+<rect x="360" y="1120" width="513" height="1" rx="0" fill="#dae3eb" stroke="none"/>
+<text x="360" y="1167" font-size="18" fill="#08695b" font-weight="700" text-anchor="start">改键后</text>
+<text x="360" y="1210" font-size="21" fill="#172c40" font-weight="600" text-anchor="start">问答</text>
+<rect x="428" y="1180" width="137" height="42" rx="10" fill="#e0f5ed" stroke="none"/>
+<text x="496" y="1208" font-size="18" fill="#08695b" font-weight="700" text-anchor="middle">Ctrl + 8</text>
+<text x="588" y="1210" font-size="18" fill="#53697c" font-weight="400" text-anchor="start">原来的 Ctrl + 5 随即释放</text>
+<text x="48" y="1354" font-size="21" fill="#172c40" font-weight="700" text-anchor="start">右栏默认宽度</text>
+<text x="227" y="1355" font-size="24" fill="#2455bc" font-weight="700" text-anchor="start">372 px</text>
+<text x="487" y="1354" font-size="20" fill="#53697c" font-weight="400" text-anchor="start">保留用户调整后的宽度，窄窗口按可用空间让位。</text>
+</svg>

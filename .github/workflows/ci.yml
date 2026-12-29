@@ -1,0 +1,52 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Core regression tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm run check:privacy
+      - run: npm ci
+      - run: npm test
+      - name: Verify package contents, licenses and sources
+        run: npm run check:distribution
+      - run: npm run test:release
+      - name: Check browser interactions in Chrome
+        run: |
+          google-chrome --version
+          npm run test:browser
+
+  windows:
+    name: Windows plugin and path checks
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build:client
+      - run: npm run test:installer
+      - run: node --test scripts/tests/test_host_vault_path_boundary.mjs scripts/tests/test_privacy.mjs

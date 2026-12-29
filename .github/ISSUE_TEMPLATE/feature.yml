@@ -1,0 +1,36 @@
+name: 功能建议
+description: 想要一个新能力，或觉得现有做法该改
+title: "[建议] "
+labels: [needs-triage, enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是公开页面。请使用虚构示例，日志和截图先脱敏，删除密钥、账号、个人路径、对话及学习资料。
+        涉及越权或数据泄露时，请按仓库 SECURITY.md 私下报告。
+
+        请先查看已有功能和相关建议。涉及较大变化时，建议先讨论使用场景。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么问题
+      description: 请用虚构场景描述遇到的困难和希望达到的效果。
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: 你设想的做法
+      description: 可选。如果你已经想过怎么改，写在这里。
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 你试过的替代办法
+      description: 可选。例如现在怎么绕过去、为什么绕不过去。
+    validations:
+      required: false

@@ -1,0 +1,21 @@
+{
+  "node": "quickstart-basics",
+  "operationId": "seed-quickstart-author-note-1",
+  "updatedAt": "2026-12-27T00:00:00.000Z",
+  "items": [
+    {
+      "id": "annot-seed-only-one-person",
+      "note": "当然不包括看得到你答题情况的 AI。",
+      "color": "yellow",
+      "updatedAt": "2026-12-27T00:00:00.000Z",
+      "anchor": {
+        "section": "基础功能",
+        "blockHash": "151566dd",
+        "hintOffset": 635,
+        "exact": "人",
+        "prefix": "一眼前面讲过的东西。对待它诚实点，这里只有你一个",
+        "suffix": "。\n5，问答。你以后会不停地把正文和题目引用到这"
+      }
+    }
+  ]
+}

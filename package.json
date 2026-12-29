@@ -1,0 +1,105 @@
+{
+  "name": "marmuse-local",
+  "version": "0.1.0",
+  "description": "Marmuse 栖白 — AI 伴读与课程生成阅读器",
+  "private": true,
+  "icon": "docs/images/icon.png",
+  "type": "module",
+  "bin": {
+    "marmuse-course": "bin/course-package.mjs"
+  },
+  "exports": {
+    ".": "./bin/dsh-plugin.mjs",
+    "./learning-preset": "./bin/learning-preset.mjs",
+    "./qa-preset": "./bin/qa-preset.mjs",
+    "./client": "./dist/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-input-trigger",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-session"
+      ]
+    }
+  },
+  "files": [
+    "cordis.patch.yml",
+    "dist/client.js",
+    "client/vendor/katex/**",
+    "lib/**",
+    "bin/*.mjs",
+    "locale/*.json",
+    "preset/skills/**",
+    "preset/learning/**",
+    "preset/qa/**",
+    "schemas/*.json",
+    "templates/**",
+    "docs/使用/安装.md",
+    "docs/使用/使用说明.md",
+    "docs/使用/课程包.md",
+    "docs/使用/releasing.md",
+    "docs/规范/文件归属.md",
+    "docs/规范/Agent交接协议.md",
+    "docs/规范/课件内容格式.md",
+    "docs/images/*.png",
+    "README.md",
+    "THIRD_PARTY_NOTICES.md",
+    "PROVENANCE.md",
+    "LICENSES/DeepSeek-Harness.txt",
+    "LICENSE"
+  ],
+  "scripts": {
+    "version:branch": "node scripts/release/branch-version.mjs",
+    "pack:branch": "npm run version:branch && npm pack",
+    "audit:client": "node scripts/release/audit-client.mjs",
+    "sync:contract": "node scripts/reader-contract.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "prepack": "npm run build:client && npm run check:distribution",
+    "check:privacy": "node scripts/release/privacy.mjs",
+    "check:distribution": "node scripts/release/check-distribution.mjs",
+    "test": "npm run build:client && npm run test:types && npm run test:installer && node scripts/release/checks.mjs && npm run test:static",
+    "test:types": "node scripts/release/typecheck.mjs",
+    "test:installer": "node --test scripts/tests/test_installer.mjs scripts/tests/test_bundle.mjs scripts/tests/test_pack_json.mjs",
+    "test:docs": "node --test scripts/tests/test_docs_references.mjs scripts/tests/test_feature_docs.mjs",
+    "test:static": "node scripts/release/checks.mjs --static",
+    "test:browser": "npm run build:client && node scripts/release/checks.mjs --browser",
+    "test:release": "node --test scripts/release/release.test.mjs",
+    "test:dsh": "node --test scripts/tests/test_dsh_runtime.mjs",
+    "test:dsh-contract": "node --test scripts/tests/test_dsh_contract.mjs",
+    "test:dsh-cli": "node --test scripts/tests/test_dsh_plugin_cli.mjs"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "license": "MIT",
+  "author": "HuangQi-uwu",
+  "devDependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0",
+    "@types/node": "^24.19.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.58.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0 || ~3.20.0-alpha.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/schemastery": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Annotations",
+  "description": "课件页划选标注数据（派生数据，独立存于 <科目>/annotations/<NNNN>-<节点id>.json，绝不修改 .md / .quiz.json）。前后端同构，顶层为 { node, operationId, updatedAt, items }；版本号按文件内容哈希计算，不写入文件。Host 端零内容解析，仅做 schema 校验、operationId 幂等、expectedVersion 乐观锁与全量替换写盘。",
+  "type": "object",
+  "required": [
+    "node",
+    "operationId",
+    "updatedAt",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "node": {
+      "type": "string",
+      "minLength": 1,
+      "description": "节点 id（curriculum.yaml 的 nodes[].id），与课件一一对应"
+    },
+    "operationId": {
+      "type": "string",
+      "minLength": 1,
+      "description": "最近一次写入的幂等键"
+    },
+    "updatedAt": {
+      "type": "string",
+      "minLength": 1,
+      "description": "最近一次写入时刻（ISO 8601）"
+    },
+    "items": {
+      "type": "array",
+      "description": "当前课件的全部标注（全量替换语义，按 id 升序存储；空数组表示已清空）",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "note",
+          "updatedAt",
+          "anchor"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "标注唯一 id"
+          },
+          "note": {
+            "type": "string",
+            "description": "学生注释纯文本（允许空串表示纯高亮）"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "yellow",
+              "green",
+              "blue",
+              "pink",
+              "underline"
+            ],
+            "description": "可选高亮样式（4 色柔和荧光笔 + 仅下划线，省略时客户端默认按 yellow 呈现）"
+          },
+          "updatedAt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "该标注最后修改时刻（ISO 8601）"
+          },
+          "anchor": {
+            "type": "object",
+            "required": [
+              "section",
+              "blockHash",
+              "hintOffset",
+              "exact",
+              "prefix",
+              "suffix"
+            ],
+            "additionalProperties": false,
+            "description": "支持跨块的单锚点（基于渲染后正文 DOM 提取的可读文本）",
+            "properties": {
+              "section": {
+                "type": "string",
+                "description": "所属小节标题（首个标题之前为空串）"
+              },
+              "blockHash": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{8}$",
+                "description": "起始块 DOM 文本的 FNV-1a 8 位十六进制哈希"
+              },
+              "hintOffset": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "全文可读文本中的近似字符偏移（0 起）"
+              },
+              "exact": {
+                "type": "string",
+                "minLength": 1,
+                "description": "选中的可读文本原文（.katex 公式取 data-tex 原文）"
+              },
+              "prefix": {
+                "type": "string",
+                "description": "选区前 16–32 字上下文（文首可更短）"
+              },
+              "suffix": {
+                "type": "string",
+                "description": "选区后 16–32 字上下文（文尾可更短）"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

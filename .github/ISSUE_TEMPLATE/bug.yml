@@ -1,0 +1,59 @@
+name: Bug 报告
+description: 有东西坏了、报错了、结果不对
+title: "[bug] "
+labels: [needs-triage, bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这是公开页面。请使用虚构示例，日志和截图先脱敏，删除密钥、账号、个人路径、对话及学习资料。
+        涉及越权或数据泄露时，请按仓库 SECURITY.md 私下报告。
+
+        请使用能复现问题的最少步骤。不确定的环境信息可以写「不确定」。
+
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你期望的结果，与实际发生的结果。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么复现
+      description: 说明起始页面、按钮和示例输入，避免使用真实对话。
+      placeholder: |
+        1. 从栖白书架打开一门示例课，进入课件
+        2. 点「问答」，输入「什么是平均数？」
+        3. ……
+    validations:
+      required: true
+
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      description: 宿主与版本、操作系统、Node.js 版本；更新类问题写上装的是哪个版本。
+      placeholder: |
+        - 宿主：DSH 桌面端 / DSH CLI
+        - 版本：请填写栖白本地包版本
+        - 系统：Windows 11 / macOS 15 / Ubuntu 24.04
+        - Node.js：
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏后的错误片段或截图
+      description: 只保留错误码和必要的上下文。截图请先裁剪并遮挡个人信息。
+
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: 你已经试过
+      options:
+        - label: 已重新加载本地包
+        - label: 完全退出宿主后重新打开（桌面端必须完全退出）

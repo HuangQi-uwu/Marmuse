@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.DS_Store
+.idea/
+.vscode/
+.dsh/
+.preview/
+/workspace/
+# 浏览器 QA 的产物（截图集 + summary.json）：本地产物，不进库
+.shots/
+
+# 本地交付物与未发布界面草图
+/*.tgz
+*.marmuse.tgz
+.learning/
+workspace-data/
+marmuse-config.yaml
+marmuse-config.yml
+/docs/prototypes/
+
+# 私人反馈、本地配置和密钥
+/docs/Feedback_*/
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.p12
+*.key
+.npmrc

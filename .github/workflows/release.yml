@@ -1,0 +1,83 @@
+name: Release Marmuse
+
+'on':
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "版本选择（initial 沿用首版版本号，后续选择 patch、minor 或 major）"
+        required: true
+        default: initial
+        type: choice
+        options: [initial, patch, minor, major]
+      publish:
+        description: "正式发布到 npm 和 GitHub（首版须先用 2FA 上传预览包）。不勾选只生成预览。"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marmuse-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.repository == 'HuangQi-uwu/Marmuse' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  preview:
+    needs: checks
+    if: "!inputs.publish"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install -g npm@11.20.0 --ignore-scripts
+      - run: npm run release:preview -- "$RELEASE_BUMP"
+        env:
+          RELEASE_BUMP: ${{ inputs.bump }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: marmuse-preview
+          path: .preview/*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: checks
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org/
+      - run: npm install -g npm@11.20.0 --ignore-scripts
+      - name: Prepare version, changelog and tag
+        run: node scripts/release/release.mjs prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_BUMP: ${{ inputs.bump }}
+          RELEASE_PUBLISH: ${{ inputs.publish }}
+      - name: Publish and attach the verified tarball
+        run: node scripts/release/release.mjs publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_PUBLISH: ${{ inputs.publish }}

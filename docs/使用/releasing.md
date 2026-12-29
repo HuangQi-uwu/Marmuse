@@ -1,4 +1,35 @@
-# 栖白本地打包
+# 栖白打包与发布
+
+日常提交、推送、合并 PR 只触发检查。正式发布需要在 GitHub 的 **Actions → Release Marmuse → Run workflow** 中选择 `main` 并勾选正式发布。工作流合入默认分支后才会出现在列表中。
+
+| 目的 | 操作 | 产物 |
+| --- | --- | --- |
+| 本地开发 | `npm pack` | 当前目录的 `marmuse-local-版本号.tgz` |
+| 本地预览正式包 | `npm run release:preview` | `.preview/marmuse-版本号.tgz` |
+| 云端预览 | 选择版本类型，保持正式发布未勾选 | Actions 的 `marmuse-preview` 附件，保留 7 天 |
+| 正式发布 | 按下文选择类型并勾选正式发布 | npm 包、版本标签、更新日志和 GitHub Release 附件 |
+
+源码包始终为 `marmuse-local`，保留 `private: true`。分发脚本在临时目录生成 `marmuse`，同步修改宿主补丁、预设引用和阅读端模块名。预览不会创建标签、推送提交或向 npm 上传内容。预览包使用正式版的插件标识，请在单独的 DSH 档位试装。
+
+## 首次发布
+
+1. 确认准备发布的版本号（首版为 `0.1.0`）。在 GitHub 选择 `initial`，**不勾选正式发布**。等待检查通过，下载 `marmuse-preview`，解开外层压缩包，保留里面的 `.tgz`。记下本次运行对应的 main 提交，在首发完成前暂停合并其他改动。
+2. 试装并确认无误后，才执行下面这条会公开发布的命令。在下载目录中用已登录的 npm 账号运行，按提示完成双重验证。请使用云端生成的原始文件，不要解包重打。Windows PowerShell 可使用 `npm.cmd`。
+
+   ```sh
+   npm publish ./marmuse-0.1.0.tgz --access public --ignore-scripts --registry=https://registry.npmjs.org/
+   ```
+
+3. 确认 npm 已显示该版本，再在同一 main 提交上选择 `initial` 并勾选正式发布。工作流先核对 npm 上该版本与本次构建的完整性摘要，匹配后才写入更新日志、创建 `v0.1.0` 和 GitHub Release，附上同一份安装包。首发模式不会再次上传 npm。
+4. 为后续版本，在 npm 的 `marmuse` 包设置里选择 [Trusted Publisher](https://docs.npmjs.com/trusted-publishers/) → GitHub Actions，填写所有者 `HuangQi-uwu`、仓库 `Marmuse`、文件名 `release.yml`，Environment 留空，允许直接执行 `npm publish`。无需在 GitHub 保存 npm Token。若配置有首次使用期限，请在下次发版前确认仍有效。
+
+## 后续发布
+
+在 `main` 上选择 `patch`（修复）、`minor`（新增功能）或 `major`（主版本升级）。例如从 `0.1.0` 分别升到 `0.1.1`、`0.2.0` 或 `1.0.0`。可以先预览，再勾选正式发布。无需手动修改版本号。
+
+云端复用现有检查，通过后更新清单、锁文件和 `CHANGELOG.md`，将版本提交和标签一起推到 main。后续通过 npm 可信发布上传，核对完整性后创建 GitHub Release 并上传安装包。仓库规则需要允许该工作流写入 main、标签和 Release。
+
+如果建标签后失败，先查看 npm 和 GitHub 的已有版本。在原 Actions 运行中选择 **Re-run failed jobs**，保留原提交和发布参数。脚本只复用匹配的标签和包，遇到同名不同内容会中止。不要删除标签或覆盖已发布的版本。
 
 ## 从固定版本构建
 
@@ -7,8 +38,6 @@
 3. 运行 `npm pack`。打包前会自动构建阅读端并复查分发文件。将生成的 tgz 解压到新的空目录，如 `Marmuse-0.1.0`，去掉外层 package 目录。
 4. 在解压目录运行 `node ./bin/marmuse.mjs --version` 核对版本，按[安装说明](安装.md)在 DSH 加载。保留旧目录直到验证完毕。
 
-## 维护版本号
+## 单独给本地开发包编号
 
-准备新版本时从主分支创建形如 `release/0.1.0` 的版本分支，在该分支执行 `npm run version:branch`。核对包清单和锁文件的版本后一起提交。版本号由三段数字组成，插件目录用 `Marmuse-版本号`，Git 标签可用 `v版本号`。
-
-插件包保留 `private: true`，本地打包不发布到 npm。源码与可加载插件包分开发放。
+可选用形如 `release/0.1.0` 的本地分支，执行 `npm run version:branch` 将分支版本写入清单和锁文件。仅用于本地试装，不要把临时版本号合并到 main。

@@ -29,6 +29,8 @@ jobs:
       - name: Verify package contents, licenses and sources
         run: npm run check:distribution
       - run: npm run test:release
+      - name: Build the public plugin package offline
+        run: npm run release:preview
       - name: Install Chinese fonts for browser tests
         run: |
           sudo apt-get update

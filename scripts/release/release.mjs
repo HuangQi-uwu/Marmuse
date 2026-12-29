@@ -1,16 +1,18 @@
 import { privatePath } from './privacy.mjs';
 import { verifyProvenance } from './provenance.mjs';
 import { requiredNotices, verifyNotices } from '../../lib/workspace/notices.mjs';
+import { removeTreeSync } from '../../lib/workspace/fs-remove.mjs';
 // No runtime dependencies; mutations are restricted to the upstream manual CI run.
-import { appendFileSync, closeSync, existsSync, fsyncSync, ftruncateSync, mkdtempSync, openSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
-const REPOSITORY = process.env.MARMUSE_RELEASE_REPOSITORY || '';
-const PACKAGE = 'marmuse-local';
+const REPOSITORY = process.env.MARMUSE_RELEASE_REPOSITORY || 'HuangQi-uwu/Marmuse';
+const LOCAL_PACKAGE = 'marmuse-local';
+const PACKAGE = 'marmuse';
 const REGISTRY = 'https://registry.npmjs.org/';
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const RELEASE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/;
@@ -21,6 +23,11 @@ const GITHUB_RELEASE_BODY_LIMIT = 125_000;
 const STATE = () => join(process.env.RUNNER_TEMP || tmpdir(), 'marmuse-release-state.json');
 
 function command(name, args, { cwd = process.cwd(), input, allowFailure = false } = {}) {
+  // npm run 提供实际 CLI 路径，在 Windows 上无需通过 cmd.exe 启动 npm.cmd。
+  if (name === 'npm' && process.env.npm_execpath) {
+    args = [process.env.npm_execpath, ...args];
+    name = process.execPath;
+  }
   const result = spawnSync(name, args, { cwd, input, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
   if (!allowFailure && (result.error || result.status !== 0)) {
     throw new Error(`${name} ${args[0]} failed: ${result.error?.message || result.stderr || result.stdout}`);
@@ -95,8 +102,8 @@ export function notesFromChangelog(changelog, version) {
 export function releasePlan(cwd, source, bump) {
   if (!/^[0-9a-f]{40}$/.test(source)) throw new Error('Expected an exact source commit SHA.');
   const pkg = JSON.parse(git(['show', `${source}:package.json`], cwd));
-  if (pkg.name !== PACKAGE) throw new Error(`Unexpected package ${pkg.name}.`);
-  const version = bumpVersion(pkg.version, bump);
+  if (pkg.name !== LOCAL_PACKAGE || !VERSION.test(pkg.version)) throw new Error('Unexpected source package.');
+  const version = bump === 'initial' ? pkg.version : bumpVersion(pkg.version, bump);
   const tag = `v${version}`;
   const existing = optionalGit(['rev-parse', '--verify', `refs/tags/${tag}^{commit}`], cwd);
   if (existing) {
@@ -112,11 +119,13 @@ export function releasePlan(cwd, source, bump) {
       throw new Error(`${tag} changes files outside release metadata.`);
     }
     const taggedPackage = JSON.parse(git(['show', `${existing}:package.json`], cwd));
-    if (taggedPackage.name !== PACKAGE || taggedPackage.version !== version) throw new Error(`${tag} has an unexpected package version.`);
+    if (taggedPackage.name !== LOCAL_PACKAGE || taggedPackage.version !== version) throw new Error(`${tag} has an unexpected package version.`);
     return { ...metadata, tag, commit: existing, retry: true };
   }
   const baseTag = git(['tag', '--merged', source, '--list', 'v*', '--sort=-version:refname'], cwd)
     .split('\n').find(value => RELEASE_TAG.test(value)) || null;
+  if (baseTag && bump === 'initial') throw new Error('Initial release requires a repository without a previous release.');
+  if (!baseTag && bump !== 'initial') throw new Error('Select initial for the first release.');
   if (baseTag && git(['rev-parse', `${baseTag}^{commit}`], cwd) === source) throw new Error('No commits since the latest release.');
   if (baseTag && VERSION.test(baseTag.slice(1)) && baseTag !== `v${pkg.version}`) {
     throw new Error(`package.json (${pkg.version}) and latest release (${baseTag}) disagree.`);
@@ -165,7 +174,8 @@ export async function mergedPullRequests(commits, request = github) {
 }
 
 function requireWorkflow() {
-  if (!REPOSITORY || process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
+  if (REPOSITORY !== 'HuangQi-uwu/Marmuse' || process.env.RELEASE_PUBLISH !== 'true' ||
+      process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
       process.env.GITHUB_REPOSITORY !== REPOSITORY || process.env.GITHUB_REF !== 'refs/heads/main') {
     throw new Error('Publishing is only allowed from the upstream main workflow_dispatch run.');
   }
@@ -199,11 +209,11 @@ export function packEntry(stdout) {
   return entries[0];
 }
 
-export function validateDistribution(pack) {
-  validatePack(pack);
-  verifyNotices(process.cwd());
-  verifyProvenance(process.cwd(), pack.files.map(file => file.path));
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+export function validateDistribution(pack, root = process.cwd(), name = LOCAL_PACKAGE) {
+  validatePack(pack, name);
+  verifyNotices(root);
+  verifyProvenance(root, pack.files.map(file => file.path));
+  const pkg = jsonFile(join(root, 'package.json'));
   if (pkg.name !== pack.name || pkg.version !== pack.version || pkg.license !== 'MIT') {
     throw new Error('插件名称、版本或许可与分发配置不一致');
   }
@@ -213,7 +223,7 @@ export function validateDistribution(pack) {
   }
   for (const { path } of pack.files) {
     if (!/^(dist|lib|locale|preset|templates|bin)\//.test(path)) continue;
-    const text = readFileSync(path, 'utf8');
+    const text = readFileSync(join(root, path), 'utf8');
     if (/bin\/marmuse\.mjs install|--mode standalone|StudyMate 工作台|企鹅三段|牛津金框|普林斯顿几何|岩波腰封|剑桥双线|斯普林格侧柱/.test(text)) {
       throw new Error('存在过期的安装或展示文案：' + path);
     }
@@ -226,8 +236,8 @@ const userGuides = [
   'docs/使用/安装.md', 'docs/使用/使用说明.md', 'docs/使用/课程包.md', 'docs/使用/releasing.md',
 ];
 
-export function validatePack(pack) {
-  if (pack.name !== PACKAGE || !VERSION.test(pack.version)) throw new Error('Unexpected npm package identity.');
+export function validatePack(pack, name = LOCAL_PACKAGE) {
+  if (pack.name !== name || !VERSION.test(pack.version)) throw new Error('Unexpected npm package identity.');
   const files = pack.files.map(file => file.path);
   // npm 可能自动包含根目录的 README、LICENSE 和 COPYING 文件，校验时允许这些文件。
   const allowed = /^(?:package\.json|cordis\.patch\.yml|CHANGELOG\.md|PROVENANCE\.md|README(?:\.[^/]*)?|LICEN[CS]E(?:\.[^/]*)?|COPYING(?:\.[^/]*)?|locale\/[^/]+\.json|dist\/client\.js|client\/vendor\/katex\/.+|bin\/[^/]+\.mjs|lib\/.+|preset\/(?:learning|qa|skills)\/.+|schemas\/[^/]+\.json|templates\/.+|docs\/README\.md|docs\/规范\/(?:文件归属|Agent交接协议|课件内容格式)\.md|docs\/images\/[^/]+\.(?:png|webp))$/u;
@@ -256,26 +266,77 @@ export function buildClient(execute = command) {
   execute('npm', ['run', '--silent', 'build:client']);
 }
 
-/** 每次真正打包之前都把客户端产物重新构建一遍：`npm pack` 带 `--ignore-scripts`，prepack
- * 不会触发，产物只能由这条路径自己保证。顺序是硬的——先构建、后打包；构建失败就不打包，
- * 旧产物不得混进 tarball。`prepack` 是本地 `npm pack`/`npm publish` 的同类保证，真打包路径
- * 不走它，所以这里不能省。 */
-export function packPackage({ build = buildClient, execute = command } = {}) {
+// 只在分发副本中切换 DSH 包名。插件行、预设 ID、用户配置与书库路径不变。
+const bundleFiles = [
+  'cordis.patch.yml', CLIENT_ENTRY, 'lib/workspace/preset.ts',
+  'preset/learning/agent.cordis.yml', 'preset/qa/agent.cordis.yml',
+];
+
+export function publicManifest(source, version) {
+  if (source.name !== LOCAL_PACKAGE || source.private !== true || !VERSION.test(version)) {
+    throw new Error('Expected a private marmuse-local source and a stable release version.');
+  }
+  const pkg = { ...source, name: PACKAGE, version };
+  delete pkg.private;
+  delete pkg.scripts;
+  delete pkg.devDependencies;
+  pkg.repository = { ...pkg.repository, url: pkg.repository.url.replace(/^https:/, 'git+https:') };
+  assertPublishable(pkg);
+  return pkg;
+}
+
+export function packPackage({ version, build = buildClient, execute = command } = {}) {
+  // --ignore-scripts 跳过了 prepack，因此先构建，避免打入旧的客户端。
   build(execute);
   const directory = mkdtempSync(join(process.env.RUNNER_TEMP || tmpdir(), 'marmuse-pack-'));
-  // 注入的 `execute` 与默认实现走同一个 `packEntry`：npm 11 的数组、npm 12 的对象都认。
-  const pack = packEntry(execute('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', directory]).stdout);
-  validateDistribution(pack);
+  const stage = join(directory, 'package');
+  const list = packEntry(execute('npm', ['pack', '--json', '--ignore-scripts', '--dry-run', '--offline']).stdout);
+  validateDistribution(list);
+  const manifest = publicManifest(jsonFile('package.json'), version ?? list.version);
+  for (const { path } of list.files) {
+    const target = join(stage, path);
+    mkdirSync(dirname(target), { recursive: true });
+    if (path === 'package.json') {
+      writeJson(target, manifest);
+    } else if (bundleFiles.includes(path)) {
+      const text = readFileSync(path, 'utf8');
+      if (!text.includes(LOCAL_PACKAGE)) throw new Error('Missing local bundle reference in ' + path);
+      writeFileSync(target, text.replaceAll(LOCAL_PACKAGE, PACKAGE));
+    } else {
+      copyFileSync(path, target);
+    }
+  }
+  const pack = packEntry(execute('npm', ['pack', '--json', '--ignore-scripts', '--offline',
+    '--pack-destination', directory], { cwd: stage }).stdout);
+  validateDistribution(pack, stage, PACKAGE);
+  const packed = new Set(pack.files.map(entry => entry.path));
+  if (list.files.some(entry => !packed.has(entry.path))) throw new Error('Public package lost files during staging.');
+  if (pack.filename !== `${PACKAGE}-${manifest.version}.tgz`) throw new Error('Unexpected tarball filename.');
   const file = join(directory, pack.filename);
   const integrity = `sha512-${createHash('sha512').update(readFileSync(file)).digest('base64')}`;
   if (integrity !== pack.integrity) throw new Error('Packed tarball does not match npm integrity.');
-  return { ...pack, file };
+  return { ...pack, file, directory };
+}
+
+function preview(bump) {
+  const version = bump ? releasePlan(process.cwd(), git(['rev-parse', 'HEAD']), bump).version : jsonFile('package.json').version;
+  const pack = packPackage({ version });
+  const out = resolve('.preview', pack.filename);
+  try {
+    mkdirSync(dirname(out), { recursive: true });
+    copyFileSync(pack.file, out);
+  } finally {
+    removeTreeSync(pack.directory);
+  }
+  summary(`Preview only: \`${out}\` (${pack.files.length} files). No tag or publication.\n\n${pack.integrity}`);
 }
 
 export function withInstallationNotes(body, version) {
   const installation = `${INSTALLATION_START}\n### 安装与更新\n\n` +
-    `**DeepSeek Harness (DSH)**：\n\n\`\`\`sh\ndsh plugin --profile web add ${PACKAGE}@${version}\n\`\`\`\n\n` +
-    `更新后重启 DSH，已有学习工作区会沿用。\n${INSTALLATION_END}`;
+    `在 DSH 插件管理器中按 npm 包名安装 \`${PACKAGE}\`，后续在插件管理器中升级。\n\n` +
+    `命令行安装本版：\n\n\`\`\`sh\ndsh plugin --profile web add ${PACKAGE}@${version}\n\`\`\`\n\n` +
+    `也可下载附件 \`${PACKAGE}-${version}.tgz\`，解压后从 DSH 本地安装入口选择 package 目录。\n\n` +
+    `两种方式任选一种。切换来源前先移除原插件，保留书库，安装后完全退出并重启 DSH。\n${INSTALLATION_END}`;
   const start = body.indexOf(INSTALLATION_START);
   const end = body.indexOf(INSTALLATION_END);
   if (start < 0 && end < 0) return `${body.trim()}\n\n${installation}\n`;
@@ -324,15 +385,25 @@ export function assertPublishable(pkg) {
   }
 }
 
+// 首次发布由维护者用 2FA 上传云端预览包。只有内容一致才生成首个标签。
+export async function checkRegistry(pack, initial, lookup = registryVersion) {
+  const remote = await lookup(pack.version);
+  if (remote) verifyPublished(remote, pack);
+  else if (initial) throw new Error('First publish the exact preview tarball to npm with 2FA, then run initial again.');
+  if (!remote) verifyPublishOrder(pack.version, await lookup('latest'));
+  return remote;
+}
+
 async function prepare() {
   requireWorkflow();
-  assertPublishable(jsonFile('package.json'));
   if (git(['status', '--porcelain'])) throw new Error('Release checkout must be clean.');
   git(['fetch', 'origin', 'main', '--tags']);
   const plan = releasePlan(process.cwd(), process.env.GITHUB_SHA, process.env.RELEASE_BUMP);
+  let pack;
   if (plan.retry) {
     if (optionalGit(['merge-base', '--is-ancestor', plan.commit, 'origin/main']) === null) throw new Error('Existing release commit is not on origin/main.');
     git(['checkout', '--detach', plan.commit]);
+    pack = packPackage();
   } else {
     if (git(['rev-parse', 'origin/main']) !== plan.source) throw new Error('main advanced during checks. Start a new release from the latest main.');
     git(['checkout', '--detach', plan.source]);
@@ -352,8 +423,8 @@ async function prepare() {
       writeJson(file, lock);
       files.push(file);
     }
-    assertPublishable(jsonFile('package.json'));
-    packPackage(); // Refuse an incomplete or private tarball before creating refs.
+    pack = packPackage();
+    await checkRegistry(pack, plan.bump === 'initial');
     git(['add', '--', ...files]);
     const identity = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com'];
     git([...identity, 'commit', '-m', `chore(release): ${plan.tag}`]);
@@ -365,7 +436,8 @@ async function prepare() {
     git(['push', '--atomic', 'origin', 'HEAD:refs/heads/main', `refs/tags/${plan.tag}`]);
     plan.commit = git(['rev-parse', 'HEAD']);
   }
-  writeJson(STATE(), { version: plan.version, tag: plan.tag, commit: plan.commit, source: plan.source });
+  writeJson(STATE(), { version: plan.version, tag: plan.tag, commit: plan.commit, source: plan.source,
+    pack: { file: pack.file, integrity: pack.integrity, version: pack.version }, initial: plan.bump === 'initial' });
   summary(`Prepared **${plan.tag}** at \`${plan.commit}\`${plan.retry ? ' (resuming an existing release)' : ''}.`);
 }
 
@@ -427,18 +499,39 @@ export function verifyPublishOrder(version, latest) {
   if (difference < 0n) throw new Error(`npm latest is already ${latest.version}; refusing to replace it with older ${version}.`);
 }
 
+export async function ensureReleaseAsset(release, version, bytes, request = fetch) {
+  const filename = `${PACKAGE}-${version}.tgz`;
+  const digest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+  const existing = release.assets.find(asset => asset.name === filename);
+  if (existing) {
+    if (existing.state !== 'uploaded' || existing.digest !== digest) throw new Error('Conflicting GitHub asset: ' + filename);
+    return existing;
+  }
+  const url = `https://uploads.github.com/repos/${REPOSITORY}/releases/${release.id}/assets?name=${encodeURIComponent(filename)}`;
+  const response = await request(url, {
+    method: 'POST', body: bytes, signal: AbortSignal.timeout(90_000),
+    headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, 'Content-Type': 'application/gzip',
+      Accept: 'application/vnd.github+json' },
+  });
+  if (!response.ok) throw new Error('GitHub asset upload failed: HTTP ' + response.status);
+  const asset = await response.json();
+  if (asset.state !== 'uploaded' || asset.digest !== digest) throw new Error('GitHub asset verification failed.');
+  return asset;
+}
+
 async function publish() {
   requireWorkflow();
-  assertPublishable(jsonFile('package.json'));
   const state = jsonFile(STATE());
   if (state.source !== process.env.GITHUB_SHA || git(['rev-parse', 'HEAD']) !== state.commit || git(['rev-parse', `${state.tag}^{commit}`]) !== state.commit) {
     throw new Error('Release state, checkout and tag do not agree.');
   }
-  const pack = packPackage();
+  // npm 和 GitHub 使用同一份已核对的 tarball，不在两个步骤之间重新打包。
+  const { pack } = state;
   if (pack.version !== state.version) throw new Error('Packed version differs from the prepared release.');
-  let remote = await registryVersion(pack.version);
+  const bytes = readFileSync(pack.file);
+  if (pack.integrity !== 'sha512-' + createHash('sha512').update(bytes).digest('base64')) throw new Error('Prepared tarball changed.');
+  let remote = await checkRegistry(pack, state.initial);
   if (!remote) {
-    verifyPublishOrder(pack.version, await registryVersion('latest'));
     const result = command('npm', ['publish', pack.file, '--access', 'public', '--provenance', '--ignore-scripts', '--registry', REGISTRY], { allowFailure: true });
     process.stdout.write(result.stdout || '');
     process.stderr.write(result.stderr || '');
@@ -452,15 +545,17 @@ async function publish() {
   }
   verifyPublished(remote, pack);
   const notes = notesFromChangelog(readFileSync('CHANGELOG.md', 'utf8'), state.version);
-  await ensureGithubRelease(state, notes);
+  const release = await ensureGithubRelease(state, notes);
+  await ensureReleaseAsset(release, state.version, bytes);
   summary(`Published [${PACKAGE}@${state.version}](https://www.npmjs.com/package/${PACKAGE}/v/${state.version}) and [${state.tag}](https://github.com/${REPOSITORY}/releases/tag/${state.tag}).`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    if (process.argv[2] === 'prepare') await prepare();
+    if (process.argv[2] === 'preview') preview(process.argv[3]);
+    else if (process.argv[2] === 'prepare') await prepare();
     else if (process.argv[2] === 'publish') await publish();
-    else throw new Error('Usage: node scripts/release/release.mjs prepare|publish (GitHub Actions only)');
+    else throw new Error('Usage: npm run release:preview or prepare|publish (GitHub Actions only)');
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

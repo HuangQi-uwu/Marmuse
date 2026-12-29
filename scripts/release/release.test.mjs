@@ -7,12 +7,24 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assetDigests, verifyProvenance } from './provenance.mjs';
 import { branchVersion } from './branch-version.mjs';
+import { parseYaml } from '../../lib/core/yaml.ts';
 const repository = 'example/marmuse';
 process.env.MARMUSE_RELEASE_REPOSITORY = repository;
 const { addChangelog, bumpVersion, mergedPullRequests, notesFromChangelog, registryVersion,
   releaseNotes, releasePlan, validatePack, verifyPublished, verifyPublishOrder, publishWaitSeconds,
   publicationPending, waitForPublished, CLIENT_ENTRY,
-  ensureGithubRelease, withInstallationNotes } = await import('./release.mjs');
+  ensureGithubRelease, withInstallationNotes, publicManifest, checkRegistry, ensureReleaseAsset } = await import('./release.mjs');
+
+test('发布只接受手动触发，默认预览，无写入权限', () => {
+  const workflow = parseYaml(readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8'), { blockScalars: true });
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  assert.equal(workflow.on.workflow_dispatch.inputs.publish.default, false);
+  assert.equal(workflow.permissions.contents, 'read');
+  assert.equal(workflow.jobs.preview.permissions, undefined);
+  assert.equal(workflow.jobs.release.if, 'inputs.publish');
+  assert.equal(workflow.jobs.release.needs, 'checks');
+  assert.equal(workflow.jobs.release.permissions['id-token'], 'write');
+});
 
 test('local version follows a numeric branch without using release tags', () => {
   assert.equal(branchVersion('codex/0.995'), '0.995.0');
@@ -71,9 +83,13 @@ test('ordinary Chinese commits, full bodies and merged PRs survive changelog gen
 test('first release includes history; v0.1 legacy tag bounds later release history', t => {
   const repo = fixture(t);
   const initial = repo.git('rev-parse', 'HEAD');
-  assert.equal(releasePlan(repo.cwd, initial, 'patch').commits.length, 1);
+  const first = releasePlan(repo.cwd, initial, 'initial');
+  assert.equal(first.commits.length, 1);
+  assert.equal(first.version, '0.1.1');
+  assert.throws(() => releasePlan(repo.cwd, initial, 'patch'), /Select initial/);
   repo.git('tag', 'v0.1');
   const source = repo.commit('feature.txt', '完善中文功能\n\n保留普通提交的多行说明');
+  assert.throws(() => releasePlan(repo.cwd, source, 'initial'), /previous release/);
   repo.git('tag', 'not-a-release');
   const plan = releasePlan(repo.cwd, source, 'patch');
   assert.equal(plan.version, '0.1.2');
@@ -104,10 +120,10 @@ test('re-running the same source resumes only a matching annotated release tag',
 test('a tagged release cannot smuggle untested source changes into a retry', t => {
   const repo = fixture(t);
   const source = repo.git('rev-parse', 'HEAD');
-  const plan = releasePlan(repo.cwd, source, 'patch');
+  const plan = releasePlan(repo.cwd, source, 'initial');
   repo.commit('unexpected.mjs', 'untested source');
   repo.git('tag', '-a', plan.tag, '-m', `Marmuse release metadata\n${JSON.stringify(plan)}`);
-  assert.throws(() => releasePlan(repo.cwd, source, 'patch'), /outside release metadata/);
+  assert.throws(() => releasePlan(repo.cwd, source, 'initial'), /outside release metadata/);
 });
 
 test('merged PR lookup paginates and deduplicates, excluding unmerged or other-base PRs', async () => {
@@ -125,7 +141,7 @@ test('merged PR lookup paginates and deduplicates, excluding unmerged or other-b
 test('npm status distinguishes unpublished from registry failure and immutable content conflicts', async () => {
   assert.equal(await registryVersion('0.1.2', async () => ({ status: 404 })), null);
   await assert.rejects(registryVersion('0.1.2', async () => ({ status: 503, ok: false })), /unknown/);
-  const remote = { name, version: '0.1.2', dist: { integrity: 'sha512-matching' } };
+  const remote = { name: 'marmuse', version: '0.1.2', dist: { integrity: 'sha512-matching' } };
   const pack = { version: '0.1.2', integrity: 'sha512-matching' };
   verifyPublished(remote, pack);
   assert.throws(() => verifyPublished(remote, { ...pack, integrity: 'sha512-other' }), /different contents/);
@@ -137,7 +153,7 @@ test('npm status distinguishes unpublished from registry failure and immutable c
 // 模拟发布成功后注册表延迟显示新版本的情况。
 test('npm publication waiting tolerates delayed registry visibility and reports the waiting window', async t => {
   t.after(() => { delete process.env.RELEASE_NPM_WAIT_SECONDS; });
-  const remote = { name, version: '2.0.2', dist: { integrity: 'sha512-matching' } };
+  const remote = { name: 'marmuse', version: '2.0.2', dist: { integrity: 'sha512-matching' } };
   let clock = 0;
   const sleep = async ms => { clock += ms; };
   const now = () => clock;
@@ -161,7 +177,7 @@ test('npm publication waiting tolerates delayed registry visibility and reports 
   assert.equal(missing.remote, null);
   assert.ok(missing.elapsed <= 60_000);
   const message = publicationPending('2.0.2', { ...missing, status: 0 });
-  assert.match(message, /registry\.npmjs\.org\/marmuse-local\/2\.0\.2/);
+  assert.match(message, /registry\.npmjs\.org\/marmuse\/2\.0\.2/);
   assert.match(message, /队列/);
   assert.match(message, /RELEASE_NPM_WAIT_SECONDS/);
 
@@ -308,7 +324,8 @@ test('prepare validates the tarball before creating release refs', () => {
 
 test('release installation instructions pin the DSH package version', () => {
   const body = withInstallationNotes('更新', '2.0.0');
-  assert.match(body, /dsh plugin --profile web add marmuse-local@2\.0\.0/);
+  assert.match(body, /dsh plugin --profile web add marmuse@2\.0\.0/);
+  assert.match(body, /marmuse-2\.0\.0\.tgz/);
   assert.equal(withInstallationNotes(body, '2.0.0'), body);
 });
 
@@ -343,8 +360,48 @@ test('GitHub release creation and retry update only missing installation informa
 
 test('私有包及来源不符的包在发布前阻断', async () => {
   const { assertPublishable } = await import('./release.mjs');
-  const pkg = { name: 'marmuse-local', repository: { url: 'git+https://github.com/example/marmuse.git' } };
+  const pkg = { name: 'marmuse', repository: { url: 'git+https://github.com/example/marmuse.git' } };
   assert.throws(() => assertPublishable({ ...pkg, private: true }), /Private/);
   assert.throws(() => assertPublishable({ name: pkg.name }), /repository/);
   assert.doesNotThrow(() => assertPublishable(pkg));
+});
+
+test('构建分发清单保留本地私有包，且只允许配置的 GitHub 仓库', () => {
+  const source = { name, private: true, version: '0.1.0', scripts: { prepack: 'local' },
+    repository: { type: 'git', url: 'https://github.com/example/marmuse.git' } };
+  const pkg = publicManifest(source, '0.1.1');
+  assert.equal(pkg.name, 'marmuse');
+  assert.equal(pkg.version, '0.1.1');
+  assert.equal(pkg.private, undefined);
+  assert.equal(pkg.scripts, undefined);
+  assert.equal(source.name, 'marmuse-local');
+  assert.equal(source.private, true);
+  assert.equal(source.version, '0.1.0');
+  assert.throws(() => publicManifest({ ...source, private: false }, '0.1.1'), /private/);
+  assert.throws(() => publicManifest({ ...source, repository: { url: 'https://github.com/other/repo.git' } }, '0.1.1'), /repository/);
+});
+
+test('首版必须先用 2FA 发布同一份预览包，后续版本允许由工作流发布', async () => {
+  const pack = { version: '0.1.0', integrity: 'sha512-same' };
+  const remote = { name: 'marmuse', version: pack.version, dist: { integrity: pack.integrity } };
+  await assert.rejects(checkRegistry(pack, true, async () => null), /2FA/);
+  assert.equal(await checkRegistry(pack, true, async () => remote), remote);
+  await assert.rejects(checkRegistry({ ...pack, integrity: 'different' }, true, async () => remote), /different contents/);
+  assert.equal(await checkRegistry(pack, false, async () => null), null);
+});
+
+test('GitHub 附件上传同一份包，重试时校验已有附件且不覆盖', async () => {
+  const bytes = Buffer.from('tarball');
+  const release = { id: 12, assets: [] };
+  const asset = { name: 'marmuse-0.1.0.tgz', state: 'uploaded', digest: 'sha256:' + createHash('sha256').update(bytes).digest('hex') };
+  const upload = async (url, options) => {
+    assert.equal(url, 'https://uploads.github.com/repos/example/marmuse/releases/12/assets?name=' + asset.name);
+    assert.equal(options.method, 'POST');
+    assert.equal(options.body, bytes);
+    return { ok: true, json: async () => asset };
+  };
+  assert.equal(await ensureReleaseAsset(release, '0.1.0', bytes, upload), asset);
+  release.assets.push(asset);
+  assert.equal(await ensureReleaseAsset(release, '0.1.0', bytes, assert.fail), asset);
+  await assert.rejects(ensureReleaseAsset(release, '0.1.0', Buffer.from('other'), assert.fail), /Conflicting/);
 });

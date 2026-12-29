@@ -9,15 +9,13 @@ import path from 'node:path';
 import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import { packEntry } from '../release/release.mjs';
+import { packEntry, packPackage } from '../release/release.mjs';
 import { extractTarGz } from './fixtures/tarball.mjs';
 
-const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const runtime = process.env.MARMUSE_DSH_PACKAGE;
-const packageName = 'marmuse-local';
+const packageName = 'marmuse';
 const redact = value => String(value).replace(/https?:\/\/[^\s<>"')]+/g, '[url]');
 
 function onPath(name) {
@@ -81,10 +79,10 @@ async function fixture(t) {
   const passed = result => { assert.equal(result.status, 0, redact(result.output)); return result; };
   const packs = path.join(directory, 'packs');
   fs.mkdirSync(packs);
-  let packed = passed(await run(process.execPath, [npmCli, 'pack', '--ignore-scripts', '--json', '--pack-destination', packs], env, project));
-  const original = path.join(packs, packEntry(packed.stdout).filename);
+  const original = packPackage();
+  t.after(() => removeTree(original.directory));
   const unpacked = path.join(directory, 'unpacked');
-  extractTarGz(original, unpacked);
+  extractTarGz(original.file, unpacked);
   const packageDirectory = path.join(unpacked, 'package');
   const manifestPath = path.join(packageDirectory, 'package.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -94,7 +92,7 @@ async function fixture(t) {
     const version = `0.1.3-cli-test.${revision}`;
     manifest.version = version;
     fs.writeFileSync(manifestPath, JSON.stringify(manifest));
-    packed = passed(await run(process.execPath, [npmCli, 'pack', '--ignore-scripts', '--json', '--pack-destination', packs], env, packageDirectory));
+    const packed = passed(await run(process.execPath, [npmCli, 'pack', '--ignore-scripts', '--json', '--pack-destination', packs], env, packageDirectory));
     const filename = packEntry(packed.stdout).filename;
     const content = fs.readFileSync(path.join(packs, filename));
     tarballs.set(`/${filename}`, content);
@@ -169,7 +167,7 @@ export function apply(ctx){
           const inventory=await ctx.agentPresets.compositionInventory();
           const learning=inventory.filter(row=>row.id==='marmuse-learning');
           assert.equal(learning.length,1);
-          assert.equal(learning[0].rows.find(row=>row.moduleName==='marmuse-local/learning-preset')?.fiberState,2);
+          assert.equal(learning[0].rows.find(row=>row.moduleName==='marmuse/learning-preset')?.fiberState,2);
         }
       }
       result={ok:true,learning:expected,web:true};

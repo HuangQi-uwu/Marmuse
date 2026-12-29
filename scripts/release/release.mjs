@@ -230,7 +230,7 @@ export function validatePack(pack) {
   if (pack.name !== PACKAGE || !VERSION.test(pack.version)) throw new Error('Unexpected npm package identity.');
   const files = pack.files.map(file => file.path);
   // npm 可能自动包含根目录的 README、LICENSE 和 COPYING 文件，校验时允许这些文件。
-  const allowed = /^(?:package\.json|cordis\.patch\.yml|CHANGELOG\.md|PROVENANCE\.md|README(?:\.[^/]*)?|LICEN[CS]E(?:\.[^/]*)?|COPYING(?:\.[^/]*)?|locale\/[^/]+\.json|dist\/client\.js|client\/vendor\/katex\/.+|bin\/[^/]+\.mjs|lib\/.+|preset\/(?:learning|qa|skills)\/.+|schemas\/[^/]+\.json|templates\/.+|docs\/README\.md|docs\/规范\/(?:文件归属|Agent交接协议|课件内容格式)\.md|docs\/images\/[^/]+\.png)$/u;
+  const allowed = /^(?:package\.json|cordis\.patch\.yml|CHANGELOG\.md|PROVENANCE\.md|README(?:\.[^/]*)?|LICEN[CS]E(?:\.[^/]*)?|COPYING(?:\.[^/]*)?|locale\/[^/]+\.json|dist\/client\.js|client\/vendor\/katex\/.+|bin\/[^/]+\.mjs|lib\/.+|preset\/(?:learning|qa|skills)\/.+|schemas\/[^/]+\.json|templates\/.+|docs\/README\.md|docs\/规范\/(?:文件归属|Agent交接协议|课件内容格式)\.md|docs\/images\/[^/]+\.(?:png|webp))$/u;
   for (const file of files) {
     if (file === 'lib/workspace/skill-compat.mjs' || file.split('/').includes('..') || privatePath(file)
         || (!allowed.test(file) && !requiredNotices.includes(file) && !userGuides.includes(file)) || /^(?:lib\/notes\/|bin\/(?:openai-|antigravity-|zip\.mjs$))/.test(file) || /(^|\/)(?:\.env(?:\..*)?|\.npmrc|\.git|node_modules|__pycache__|\.DS_Store|[^/]+\.pyc)(\/|$)/.test(file)) {

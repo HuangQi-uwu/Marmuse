@@ -6,7 +6,6 @@ import { hostServices, setService } from './ask-host.js';
 import { quoteReferenceSource } from './dsh-reference.js';
 import { PAGE_NS } from './constants.js';
 import { hostService } from './dsh-service.js';
-import { PAGE_CSS, registerPluginPage } from './plugin-page.js';
 import { bindDshLocale } from './dsh-locale.js';
 import { registerReaderLocale, rt, subscribeReaderLocale, useReaderLocale } from './reader-locale.js';
 import { RenderBoundary } from './render-boundary.js';
@@ -18,11 +17,7 @@ import { CSS, injectStyles } from './styles.js';
 installReaderHost(dshReaderHost);
 
 function initStyles() {
-
   injectStyles(CSS + DSH_CSS);
-
-  injectStyles(PAGE_CSS, 'marmuse-local/plugin-page.css');
-
 }
 
 const PANEL_ID = 'marmuse';
@@ -151,8 +146,17 @@ export function createPlugin() {
       if (layout) hostServices.layout = layout;
     });
     bindDshLocale(ctx, registerReaderLocale);
-    // 插件页（配置 + 状态）：locale 就绪才注册，缺了不影响阅读端。
-    registerPluginPage(ctx, ws => { hostServices.uiWorkspace = ws; });
+    // 目录选择器：供阅读端内「设置 → 书库」调用；插件详情页交由 DSH 原生渲染（含 README 概述）。
+    if (typeof ctx.inject === 'function') {
+      try {
+        ctx.inject(['uiWorkspace'], scope => {
+          const ws = hostService(scope, 'uiWorkspace') || hostService(ctx, 'uiWorkspace') || null;
+          if (ws) hostServices.uiWorkspace = ws;
+        });
+      } catch {
+        // 没有 uiWorkspace 的宿主：走系统文件管理器桥或手填路径
+      }
+    }
   },
   };
 }

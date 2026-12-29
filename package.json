@@ -54,6 +54,7 @@
     "docs/规范/Agent交接协议.md",
     "docs/规范/课件内容格式.md",
     "docs/images/*.png",
+    "docs/images/*.webp",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
     "PROVENANCE.md",
@@ -85,6 +86,14 @@
   },
   "license": "MIT",
   "author": "HuangQi-uwu",
+  "homepage": "https://github.com/HuangQi-uwu/Marmuse#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HuangQi-uwu/Marmuse.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HuangQi-uwu/Marmuse/issues"
+  },
   "devDependencies": {
     "@deepseek-ai/schemastery": "~3.19.0",
     "@types/node": "^24.19.1",

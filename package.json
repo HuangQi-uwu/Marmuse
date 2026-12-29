@@ -63,6 +63,7 @@
     "LICENSE"
   ],
   "scripts": {
+    "release:preview": "node scripts/release/release.mjs preview",
     "version:branch": "node scripts/release/branch-version.mjs",
     "pack:branch": "npm run version:branch && npm pack",
     "audit:client": "node scripts/release/audit-client.mjs",

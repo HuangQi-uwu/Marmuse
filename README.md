@@ -12,19 +12,17 @@
 
 ## 界面一览
 
-<table>
-  <tr>
-    <td><img src="docs/images/preview-reading-glossary.webp" alt="暖宣纸阅读、实时术语表与划词气泡"></td>
-    <td><img src="docs/images/preview-practice-dark.webp" alt="深海暗色护眼模式、矢量图示与分层练习"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>深度阅读与术语划词</sub></td>
-    <td align="center"><sub>暗色模式与分层练习</sub></td>
-  </tr>
-</table>
+### 深度阅读与术语划词
+
+![选中课件中的术语，在左侧查看释义](docs/images/preview-reading-glossary.webp)
+
+### 暗色模式与分层练习
+
+![暗色模式下对照课件图示完成右侧练习](docs/images/preview-practice-dark.webp)
+
+### 课内答疑
 
 ![课内答疑](docs/images/preview-reading-qa.webp)
-<p align="center"><sub>课内答疑</sub></p>
 
 ## 环境准备
 
@@ -38,6 +36,8 @@
    ```
    *(若启用了 Corepack，也可运行 `corepack enable && corepack prepare pnpm@latest --activate`。)*
 
+> Windows 用户如果在 PowerShell 中看到“禁止运行脚本”，可将本文命令中的 `npm` 和 `pnpm` 分别换成 `npm.cmd` 和 `pnpm.cmd`。
+
 在终端执行下面两条命令自检，均能正常输出版本号即可继续（Node 需 `v24.x` 及以上）：
 
 ```sh
@@ -47,16 +47,16 @@ pnpm -v
 
 ## 安装与上手
 
-### 方式一：下载插件包安装（推荐）
+### 准备插件包
 
-1. 前往 [Releases](https://github.com/HuangQi-uwu/Marmuse/releases) 下载最新插件压缩包，解压到一个**固定目录**（日后不要随意移动或改名）。
+首个正式版还在开发中。现在想试用，请下载或克隆 [GitHub 源码](https://github.com/HuangQi-uwu/Marmuse)，按下方[从源码构建](#从源码构建)生成 `.tgz` 插件包。已有构建好的插件包可以直接安装。
+
+### 在 DSH 中安装
+
+1. 将插件包解压到一个**固定目录**。DSH 会从这里加载插件，请保留该目录。
 2. 打开 DSH 的本地插件安装入口，选择**同时包含** `package.json`、`cordis.patch.yml` 和 `dist/client.js` 的目录（若解压后外层多了一层 `package` 文件夹，请进入该文件夹再选）。
 3. **彻底退出 DSH 后重新打开**（Windows 上仅点右上角 `×` 缩到系统托盘不算重启，请从托盘右键完全退出）。
 4. 点击左侧边栏的「栖白」进入书架（需要边聊边读时也可从右侧边栏打开）。
-
-### 方式二：从源码自行构建
-
-如果你直接克隆或下载了 GitHub 源码，请先按本文下方「从源码构建」生成插件包，再按上方第 2～4 步加载。
 
 ### 上手提示
 
@@ -102,7 +102,9 @@ npm run check:distribution
 npm pack
 ```
 
-最后一条命令会在当前目录生成 `.tgz` 插件包，解压后进入 `package/` 目录按上方步骤加载。开发者可以从源码仓库的 `docs/README.md` 查找模块入口，提交改动前请阅读 `CONTRIBUTING.md` 和 `scripts/tests/README.md`。
+最后一条命令会在当前目录生成 `.tgz` 插件包。接下来按[在 DSH 中安装](#在-dsh-中安装)的步骤解压并加载插件。
+
+开发者可以从源码仓库的 `docs/README.md` 查找模块入口，提交改动前请阅读 `CONTRIBUTING.md` 和 `scripts/tests/README.md`。
 
 ## 来源与许可
 

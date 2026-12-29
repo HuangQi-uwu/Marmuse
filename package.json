@@ -1,6 +1,6 @@
 {
   "name": "marmuse-local",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Marmuse 栖白 — AI 伴读与课程生成阅读器",
   "private": true,
   "icon": "docs/images/icon.png",

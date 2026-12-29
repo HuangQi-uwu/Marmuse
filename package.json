@@ -58,6 +58,7 @@
     "THIRD_PARTY_NOTICES.md",
     "PROVENANCE.md",
     "LICENSES/DeepSeek-Harness.txt",
+    "LICENSES/StudyMate.txt",
     "LICENSE"
   ],
   "scripts": {

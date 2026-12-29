@@ -79,8 +79,8 @@ const TEMPS = [];
 
 /* ── 夹具内容 ──────────────────────────────────────────────────────────── */
 
-/** 超过宽屏 32em 的标题，两档都应省略。 */
-const LONG_TITLE = '变量与作用域在嵌套函数里的绑定关系与提升时机（含闭包和跨作用域变量捕获示例）';
+/** 窄字形下也能撑满 32em 面包屑，同时让宽屏正文页头仍能放下小节跳转。 */
+const LONG_TITLE = '变量与作用域在嵌套函数里的绑定关系与提升时机（含闭包、异步回调和跨作用域变量捕获示例）';
 
 /** 位图配图：1100×280、白底。宽度**故意**比两档的正文列都宽（宽档列约 712、窄档约 372），
     这样「缩到列宽」这件事在两档下都真的发生了，而不是「本来就放得下」。
@@ -623,8 +623,9 @@ const PROBE = `(() => {
       text: crumb.textContent, clientW: px(crumb.clientWidth), scrollW: px(crumb.scrollWidth),
       maxWidth: cs(crumb).maxWidth, fontSize: px(parseFloat(cs(crumb).fontSize)),
       visible: visibleChars(crumb), overflow: cs(crumb).overflow, textOverflow: cs(crumb).textOverflow,
-      // 宽度上限换算成「几个全角字」：em 那一档算出来是整数，ch 那一档不是
-      limitEm: Math.round((crumb.clientWidth / parseFloat(cs(crumb).fontSize)) * 100) / 100,
+      // 短标题和 flex 收缩都可能让实际宽度小于 CSS 上限。
+      limitEm: cs(crumb).maxWidth.endsWith('px')
+        ? px(parseFloat(cs(crumb).maxWidth) / parseFloat(cs(crumb).fontSize)) : null,
     } : null,
     // 题目标记：组号要与右栏那一组的编号对得上
     markers: qa('[data-proto="quiz-marker"]').map((el) => ({
@@ -943,10 +944,9 @@ try {
       }
 
       /* 条目 13：面包屑长标题按全角字省略 */
-      // 「有分寸」的下限：宽档至少留 12 个中文字、窄档至少 8 个。按 ch 算的那一版只有约 10 个字
-      // （ch 是数字宽的一半），宽档这一条就会红——这正是「按字算不按字母算」的机器判据。
-      check(`${tag} 面包屑真的砍掉了字、又没砍秃（全文 ${one.crumb.text.length} 字，露出来 ${one.crumb.visible} 字）`,
-        one.crumb.visible < one.crumb.text.length && one.crumb.visible >= (narrow ? 8 : 12)
+      check(`${tag} 面包屑长标题溢出并省略（全文 ${one.crumb.text.length} 字，露出来 ${one.crumb.visible} 字）`,
+        one.crumb.scrollW > one.crumb.clientW
+        && one.crumb.visible < one.crumb.text.length && one.crumb.visible >= (narrow ? 8 : 12)
         && one.crumb.textOverflow === 'ellipsis' && one.crumb.overflow === 'hidden',
         JSON.stringify(one.crumb));
       check(`${tag} 面包屑的上限是「几个全角字」的整数（${one.crumb.limitEm}em = ${one.crumb.maxWidth}）`,
@@ -1167,8 +1167,8 @@ try {
       check('矢量图在两档下跟着列宽变（同一张图，宽档更宽）',
         !!wide.vector && !!narrow.vector && wide.vector.w > narrow.vector.w + 50,
         `${wide.vector && wide.vector.w} vs ${narrow.vector && narrow.vector.w}`);
-      check('面包屑的窄档覆盖真的生效了（两档的上限不同）',
-        wide.crumb.maxWidth !== narrow.crumb.maxWidth,
+      check('面包屑窄档的宽度上限小于宽档',
+        wide.crumb.limitEm > narrow.crumb.limitEm,
         `wide=${wide.crumb.maxWidth} narrow=${narrow.crumb.maxWidth}`);
       check('窄档的段落更窄，但长标识符依旧不把段落顶宽',
         narrow.longText.scrollW <= narrow.longText.clientW + 1 && narrow.doc.inner < wide.doc.inner,
@@ -1177,7 +1177,7 @@ try {
         wide.crumb.visible >= 12 && narrow.crumb.visible >= 8,
         JSON.stringify({ wide: wide.crumb, narrow: narrow.crumb }));
       check('两档下面包屑都是同一句长标题（省略的是同一段文字）',
-        wide.crumb.text === narrow.crumb.text && wide.crumb.text.length >= 15, String(wide.crumb.text));
+        wide.crumb.text === LONG_TITLE && narrow.crumb.text === LONG_TITLE, String(wide.crumb.text));
     }
     await ctx.navigate(fixture, { settle: 800 });   // 这一场只为对账，别留一张空白页
     return wide && narrow ? {

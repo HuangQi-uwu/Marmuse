@@ -1,6 +1,6 @@
 # Marmuse 来源与改动记录
 
-栖白由 HuangQi-uwu 维护，基于 Cattofu 的 StudyMate 继续开发。对照基准为 [StudyMate 提交 f281cbf](https://github.com/Miaotofu01/Study-Mate/tree/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d)。[主程序许可](LICENSE) 保留两方署名。[第三方声明](THIRD_PARTY_NOTICES.md) 列出随包组件及其许可。
+栖白由 HuangQi-uwu 维护，基于 Cattofu 的 StudyMate 继续开发。对照基准为 [StudyMate 提交 f281cbf](https://github.com/Miaotofu01/Study-Mate/tree/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d)。[主程序许可](LICENSE) 为栖白项目的 MIT 许可，上游 StudyMate 的原始 MIT 许可完整保留于 [LICENSES/StudyMate.txt](LICENSES/StudyMate.txt)。[第三方声明](THIRD_PARTY_NOTICES.md) 列出随包组件及其许可。
 
 栖白沿用了 StudyMate 将阅读器、科目文件和学习工具接入 DSH 的架构，也迁入了部分实现和教学资料。下文以栖白 `v0.1.0` 为核对点，按功能列出迁入内容和后续改动。路径以源码仓库为准，插件包只包含运行所需文件和随包文档。安装栖白不会自动迁移 StudyMate 的个人书库。
 

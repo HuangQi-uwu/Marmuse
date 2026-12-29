@@ -200,7 +200,8 @@ test('来源摘要忽略文件顺序及文本换行，拒绝遗漏字体和未�
 });
 
 const notices = [
-  'LICENSE', 'THIRD_PARTY_NOTICES.md', 'PROVENANCE.md', 'LICENSES/DeepSeek-Harness.txt',
+  'LICENSE', 'THIRD_PARTY_NOTICES.md', 'PROVENANCE.md',
+  'LICENSES/DeepSeek-Harness.txt', 'LICENSES/StudyMate.txt',
   'lib/core/vendor/yaml-LICENSE.txt', 'lib/core/vendor/yaml.mjs',
   'client/vendor/katex/LICENSE', 'client/vendor/katex/fonts/LICENSE',
 ];

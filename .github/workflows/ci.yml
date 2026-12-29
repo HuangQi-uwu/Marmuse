@@ -29,6 +29,10 @@ jobs:
       - name: Verify package contents, licenses and sources
         run: npm run check:distribution
       - run: npm run test:release
+      - name: Install Chinese fonts for browser tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
       - name: Check browser interactions in Chrome
         run: |
           google-chrome --version

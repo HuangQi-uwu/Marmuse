@@ -51,7 +51,7 @@ export const EVENTS_ENDPOINT = READER_ROUTES.events.path;
 // （清单在 lib/workspace/math.ts，注册在 lib/routes/math.ts）。**只在页面确实出现数学式时才取**——
 // 见下面「公式排版」那一节；没有数学式的页面一个请求都不发。
 export const MATH_ENDPOINT = READER_ROUTES.math.path;
-export const PAGE_NS = 'marmuse-local';
+export const PAGE_NS = 'marmuse';
 
 
 export const ANNOTATION_ENDPOINT = READER_ROUTES.annotations.path;

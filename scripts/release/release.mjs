@@ -11,7 +11,6 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 
 const REPOSITORY = process.env.MARMUSE_RELEASE_REPOSITORY || 'HuangQi-uwu/Marmuse';
-const LOCAL_PACKAGE = 'marmuse-local';
 const PACKAGE = 'marmuse';
 const REGISTRY = 'https://registry.npmjs.org/';
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -102,7 +101,7 @@ export function notesFromChangelog(changelog, version) {
 export function releasePlan(cwd, source, bump) {
   if (!/^[0-9a-f]{40}$/.test(source)) throw new Error('Expected an exact source commit SHA.');
   const pkg = JSON.parse(git(['show', `${source}:package.json`], cwd));
-  if (pkg.name !== LOCAL_PACKAGE || !VERSION.test(pkg.version)) throw new Error('Unexpected source package.');
+  if (pkg.name !== PACKAGE || !VERSION.test(pkg.version)) throw new Error('Unexpected source package.');
   const version = bump === 'initial' ? pkg.version : bumpVersion(pkg.version, bump);
   const tag = `v${version}`;
   const existing = optionalGit(['rev-parse', '--verify', `refs/tags/${tag}^{commit}`], cwd);
@@ -119,7 +118,7 @@ export function releasePlan(cwd, source, bump) {
       throw new Error(`${tag} changes files outside release metadata.`);
     }
     const taggedPackage = JSON.parse(git(['show', `${existing}:package.json`], cwd));
-    if (taggedPackage.name !== LOCAL_PACKAGE || taggedPackage.version !== version) throw new Error(`${tag} has an unexpected package version.`);
+    if (taggedPackage.name !== PACKAGE || taggedPackage.version !== version) throw new Error(`${tag} has an unexpected package version.`);
     return { ...metadata, tag, commit: existing, retry: true };
   }
   const baseTag = git(['tag', '--merged', source, '--list', 'v*', '--sort=-version:refname'], cwd)
@@ -209,8 +208,8 @@ export function packEntry(stdout) {
   return entries[0];
 }
 
-export function validateDistribution(pack, root = process.cwd(), name = LOCAL_PACKAGE) {
-  validatePack(pack, name);
+export function validateDistribution(pack, root = process.cwd()) {
+  validatePack(pack);
   verifyNotices(root);
   verifyProvenance(root, pack.files.map(file => file.path));
   const pkg = jsonFile(join(root, 'package.json'));
@@ -236,8 +235,8 @@ const userGuides = [
   'docs/使用/安装.md', 'docs/使用/使用说明.md', 'docs/使用/课程包.md', 'docs/使用/releasing.md',
 ];
 
-export function validatePack(pack, name = LOCAL_PACKAGE) {
-  if (pack.name !== name || !VERSION.test(pack.version)) throw new Error('Unexpected npm package identity.');
+export function validatePack(pack) {
+  if (pack.name !== PACKAGE || !VERSION.test(pack.version)) throw new Error('Unexpected npm package identity.');
   const files = pack.files.map(file => file.path);
   // npm 可能自动包含根目录的 README、LICENSE 和 COPYING 文件，校验时允许这些文件。
   const allowed = /^(?:package\.json|cordis\.patch\.yml|CHANGELOG\.md|PROVENANCE\.md|README(?:\.[^/]*)?|LICEN[CS]E(?:\.[^/]*)?|COPYING(?:\.[^/]*)?|locale\/[^/]+\.json|dist\/client\.js|client\/vendor\/katex\/.+|bin\/[^/]+\.mjs|lib\/.+|preset\/(?:learning|qa|skills)\/.+|schemas\/[^/]+\.json|templates\/.+|docs\/README\.md|docs\/规范\/(?:文件归属|Agent交接协议|课件内容格式)\.md|docs\/images\/[^/]+\.(?:png|webp))$/u;
@@ -266,17 +265,12 @@ export function buildClient(execute = command) {
   execute('npm', ['run', '--silent', 'build:client']);
 }
 
-// 只在分发副本中切换 DSH 包名。插件行、预设 ID、用户配置与书库路径不变。
-const bundleFiles = [
-  'cordis.patch.yml', CLIENT_ENTRY, 'lib/workspace/preset.ts',
-  'preset/learning/agent.cordis.yml', 'preset/qa/agent.cordis.yml',
-];
-
+// 只有分发副本移除 private 和开发配置，插件标识与源码保持一致。
 export function publicManifest(source, version) {
-  if (source.name !== LOCAL_PACKAGE || source.private !== true || !VERSION.test(version)) {
-    throw new Error('Expected a private marmuse-local source and a stable release version.');
+  if (source.name !== PACKAGE || source.private !== true || !VERSION.test(version)) {
+    throw new Error(`Expected a private ${PACKAGE} source and a stable release version.`);
   }
-  const pkg = { ...source, name: PACKAGE, version };
+  const pkg = { ...source, version };
   delete pkg.private;
   delete pkg.scripts;
   delete pkg.devDependencies;
@@ -298,17 +292,13 @@ export function packPackage({ version, build = buildClient, execute = command } 
     mkdirSync(dirname(target), { recursive: true });
     if (path === 'package.json') {
       writeJson(target, manifest);
-    } else if (bundleFiles.includes(path)) {
-      const text = readFileSync(path, 'utf8');
-      if (!text.includes(LOCAL_PACKAGE)) throw new Error('Missing local bundle reference in ' + path);
-      writeFileSync(target, text.replaceAll(LOCAL_PACKAGE, PACKAGE));
     } else {
       copyFileSync(path, target);
     }
   }
   const pack = packEntry(execute('npm', ['pack', '--json', '--ignore-scripts', '--offline',
     '--pack-destination', directory], { cwd: stage }).stdout);
-  validateDistribution(pack, stage, PACKAGE);
+  validateDistribution(pack, stage);
   const packed = new Set(pack.files.map(entry => entry.path));
   if (list.files.some(entry => !packed.has(entry.path))) throw new Error('Public package lost files during staging.');
   if (pack.filename !== `${PACKAGE}-${manifest.version}.tgz`) throw new Error('Unexpected tarball filename.');

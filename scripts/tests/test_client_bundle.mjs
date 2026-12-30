@@ -78,7 +78,7 @@ test('真实入口产物是单次正式登记的普通脚本，未夹带构建�
   const registrations = [];
   new vm.Script(source).runInNewContext({ window: { __ModuleLoader__: { load: value => registrations.push(value) } } });
   assert.equal(registrations.length, 1);
-  assert.equal(registrations[0].id, 'marmuse-local');
+  assert.equal(registrations[0].id, 'marmuse');
   assert.equal(registrations[0].chunk, undefined);
   assert.equal(typeof registrations[0].factory, 'function');
   assert.ok(!source.includes(root));

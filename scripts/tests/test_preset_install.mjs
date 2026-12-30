@@ -13,7 +13,7 @@ import { removeFile, removeTree } from './fixtures/fs-rm.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const PLUGIN = '@deepseek-ai/dsh-agent-preset';
 const BEGIN = '# BEGIN MARMUSE LEARNING PRESET';
-const BUNDLE = 'marmuse-local';
+const BUNDLE = 'marmuse';
 
 /** 解析一份补丁文件。`!!js` 与 CordisLoader 同口径：读成它的标量原文。
     生产代码（`PATCH_PARSE_OPTIONS`）还开了多行 plain / 引号标量 / 跨行流式集合：DSH 设置页与宿主写盘
@@ -217,7 +217,7 @@ test('坏的 bundle 清单或坏补丁失败且不写盘', (t) => {
   const manifest = path.join(path.dirname(f.patch), 'package.json');
   fs.writeFileSync(f.patch, '[]\n', 'utf8');
   for (const value of ['{broken', '[]', '{"dsh": null}',
-    '{"dsh":{"profile":{"bundles":"marmuse-local"}}}', '{"dsh":{"profile":{"bundles":[null]}}}']) {
+    '{"dsh":{"profile":{"bundles":"marmuse"}}}', '{"dsh":{"profile":{"bundles":[null]}}}']) {
     fs.writeFileSync(manifest, value, 'utf8');
     const before = fs.readFileSync(path.join(f.staged, 'agent.cordis.yml'));
     assert.throws(() => invoke(f), /package\.json/, value);

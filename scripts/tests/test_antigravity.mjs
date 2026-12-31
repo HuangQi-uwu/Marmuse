@@ -140,6 +140,9 @@ test('失效初始目录仍能加载偏好、打开书库管理、切回有效�
   assert.equal((await call(READER_ROUTES.library.path)).isError, true);
   const choose = await call(READER_ROUTES.workspace.path, { workspace: missing, action: 'switch', path: workspace });
   assert.equal(JSON.parse(choose.structuredContent.body).connected, true);
+  const saved = JSON.parse(fs.readFileSync(path.join(workspace, '.learning/library.json')));
+  assert.equal(saved.name, '栖白书库');
+  assert.deepEqual([saved.libraryProtocol, saved.lockProtocol], [1, 1]);
   assert.equal((await call(READER_ROUTES.library.path)).structuredContent.status, 200);
 });
 
@@ -271,6 +274,13 @@ for (const acp of [false, true, 'outline']) test(acp === 'outline' ? '沙箱从�
       assert.equal(await view.getByRole('button', { name: '会话管理' }).count(), 0);
     }
     await view.getByRole('button', { name: '书库', exact: true }).click();
+    const panel = view.locator('[data-proto="library-manager"]');
+    await panel.getByText(/^插件 v/).waitFor();
+    assert.equal(await panel.getByText(/登记旧书库协议|确认登记/).count(), 0);
+    const protocols = panel.getByText('本端支持书库协议 1 · 锁协议 1', { exact: true });
+    assert.equal(await protocols.isVisible(), false);
+    await panel.getByText('诊断信息', { exact: true }).click();
+    await protocols.waitFor();
     await view.getByRole('button', { name: /打开目录/ }).click();
     assert.equal(await view.getByRole('button', { name: /浏览/ }).count(), 1);
     const browse = view.getByRole('button', { name: /浏览/ });

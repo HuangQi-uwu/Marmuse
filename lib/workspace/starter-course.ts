@@ -1,12 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { protocols, updateLibraryMetadata, checkLibraryProtocol } from './library-protocol.ts';
+import { DEFAULT_LIBRARY_NAME, protocols, updateLibraryMetadata, checkLibraryProtocol } from './library-protocol.ts';
 
 import { localDate } from './local-date.ts';
 import { readKnownWorkspaces } from './workspace.ts';
 
 export const STARTER_COURSE_SLUG = 'marmuse-quickstart';
-const DEFAULT_LIBRARY_NAME = '栖白书库';
 
 function dirEntries(dir: string): string[] {
   try {

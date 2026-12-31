@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import path from 'node:path';
-import { checkLibraryProtocol } from './library-protocol.ts';
+import { checkLibraryProtocol, completeLibraryProtocol } from './library-protocol.ts';
 import { RevisionError } from './revision-error.ts';
 
 // 操作系统独占本机端点，不开 TCP 端口、不接收指令。别名和目录联接指向同一文件标识。
@@ -72,12 +72,13 @@ export class LibraryLogin {
       const next = previous?.key === key ? previous : { key, server: await claim(key) };
       try {
         if (this.disposed) throw busy();
-        checkLibraryProtocol(workspace);
+        const metadata = checkLibraryProtocol(workspace);
         await save();
         if (this.disposed) throw busy();
         this.held = next;
         this.paused = this.conflict = '';
         if (previous !== next) previous?.server.close();
+        completeLibraryProtocol(workspace, metadata);
       } catch (error) {
         if (next !== previous) next.server.close();
         throw error;

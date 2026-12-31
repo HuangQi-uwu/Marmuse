@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { libraryMetadata, protocols, updateLibraryMetadata, checkLibraryProtocol } from '../workspace/library-protocol.ts';
+import { DEFAULT_LIBRARY_NAME, libraryMetadata, protocols, updateLibraryMetadata, checkLibraryProtocol } from '../workspace/library-protocol.ts';
 
 import { workspaceConfig } from '../workspace/configuration.ts';
 import { READER_ROUTES } from '../core/contracts.ts';
@@ -19,7 +19,7 @@ import { readJsonObject, registerExactRoute, routeError, routeFailure, NO_WORKSP
 import type { RouteContext } from './http.ts';
 
 export const WORKSPACE_PATH = READER_ROUTES.workspace.path;
-export const DEFAULT_LIBRARY_NAME = '栖白书库';
+export { DEFAULT_LIBRARY_NAME };
 
 function cleanName(value: unknown): string {
   return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/gu, '').trim() : '';
@@ -44,9 +44,8 @@ function readMetadata(workspace: string) {
     return {
       name: cleanName(value.name) || DEFAULT_LIBRARY_NAME,
       createdAt: typeof value.createdAt === 'string' ? value.createdAt : '',
-      registered: value.libraryProtocol !== undefined && value.lockProtocol !== undefined,
     };
-  } catch { return { name: DEFAULT_LIBRARY_NAME, createdAt: '', registered: false }; }
+  } catch { return { name: DEFAULT_LIBRARY_NAME, createdAt: '' }; }
 }
 
 function initialized(workspace: string): boolean {
@@ -152,7 +151,7 @@ function workspacePayload(workspace: string, pluginVersion?: string) {
   return {
     ok: true,
     workspace: workspace || '',
-    pluginVersion, ...protocols, registered: current?.registered,
+    pluginVersion, ...protocols,
     occupied: workspaceConfig().login?.blocked(workspace),
     connected: workspaceConfig().login?.owns(ready ? workspace : ''),
     configured: !!workspace,
@@ -221,13 +220,6 @@ export function registerWorkspaceRoutes(
           catch (error) { return error instanceof Error && !('code' in error) ? routeError(409, 'name-conflict', error.message) : routeFailure(error); }
           await select(target);
           return Response.json(payload(target), { status: 201 });
-        }
-        if (action === 'register-protocol') {
-          if (!current || body.workspace !== current || !login?.owns(current) || body.confirm !== true) {
-            return routeError(409, 'version-conflict', '请先进入书库并确认登记。');
-          }
-          updateLibraryMetadata(current, protocols);
-          return Response.json(payload(current));
         }
         if (action === 'rename') {
           if (!current || !initialized(current)) return routeError(409, 'workspace-missing', NO_WORKSPACE);

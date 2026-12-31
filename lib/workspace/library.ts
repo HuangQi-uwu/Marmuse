@@ -5,6 +5,7 @@
 
 import path from 'node:path';
 import { hostFile } from './configuration.ts';
+import { DEFAULT_LIBRARY_NAME } from './library-protocol.ts';
 import fs from 'node:fs';
 import type { LibraryPayload, SubjectPayload, UnreadableSubject } from './library-types.ts';
 import { isDirectory } from './read-files.ts';
@@ -14,8 +15,6 @@ import { readLearnerName } from './personalization.ts';
 import { listArchivedSummaries } from './storage.ts';
 
 export { buildSubject };
-
-const DEFAULT_LIBRARY_NAME = '栖白书库';
 
 function readLibraryName(learningDir: string): string {
   try {

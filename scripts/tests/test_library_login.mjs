@@ -35,32 +35,75 @@ function reader(t, home, workspace, host, pluginVersion) {
   return { run, read: () => call('library'), act: body => call('workspace', body) };
 }
 
-test('不同插件版本交替进入，旧库按第一版兼容，确认登记与改名保留未知字段', async t => {
+test('不同版本交替使用旧库，查看不写入，首次持锁进入补齐编号，后续进入不重写', async t => {
   const root = tempDir(t, 'mm-version-');
   const lib = path.join(root, 'library');
   writeSubject(lib, 'demo', { current: 'var' });
   const file = path.join(lib, '.learning/library.json');
-  fs.writeFileSync(file, '{"name":"旧库","custom":12}');
+  const original = { version: 9, name: '旧库', custom: 12 };
+  fs.writeFileSync(file, JSON.stringify(original));
   const dsh = reader(t, path.join(root, 'dsh'), lib, undefined, '0.2.1');
   const agy = reader(t, path.join(root, 'agy'), lib, 'antigravity', '0.3.5');
-  assert.equal((await dsh.read()).status, 200);
   assert.equal((await (await dsh.act()).json()).pluginVersion, '0.2.1');
+  assert.equal((await agy.act({ action: 'inspect', path: lib })).status, 200);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)), original);
+  assert.equal((await dsh.read()).status, 200);
+  const completed = { ...original, libraryProtocol: 1, lockProtocol: 1 };
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)), completed);
+  const compact = JSON.stringify(completed);
+  fs.writeFileSync(file, compact);
   assert.equal((await agy.read()).status, 409);
   assert.equal((await (await agy.act()).json()).occupied, true);
-  const register = { action: 'register-protocol', workspace: lib };
-  assert.equal((await agy.act({ ...register, confirm: true })).status, 409);
-  assert.equal((await dsh.act(register)).status, 409);
-  assert.equal(JSON.parse(fs.readFileSync(file)).lockProtocol, undefined);
-  assert.equal((await dsh.act({ ...register, confirm: true })).status, 200);
+  assert.equal((await dsh.act({ action: 'register-protocol', workspace: lib, confirm: true })).status, 400);
   const leave = await (await dsh.act({ action: 'leave', workspace: lib })).json();
   assert.equal(leave.connected, false);
   assert.equal(leave.occupied, false);
   assert.equal((await agy.act({ action: 'enter', workspace: lib })).status, 200);
   assert.equal((await agy.read()).status, 200);
+  assert.equal(fs.readFileSync(file, 'utf8'), compact);
   const meta = await (await agy.act({ action: 'rename', workspace: lib, name: '新名称' })).json();
   assert.equal(meta.pluginVersion, '0.3.5');
   const saved = JSON.parse(fs.readFileSync(file));
-  assert.deepEqual([saved.libraryProtocol, saved.lockProtocol, saved.custom, saved.name], [1, 1, 12, '新名称']);
+  assert.deepEqual([saved.version, saved.libraryProtocol, saved.lockProtocol, saved.custom, saved.name], [9, 1, 1, 12, '新名称']);
+});
+
+test('旧库缺少元数据文件或只缺一个协议时，两端均能补齐，未拿到锁的一端不写入', async t => {
+  const root = tempDir(t, 'mm-legacy-');
+  const lib = path.join(root, 'library');
+  writeSubject(lib, 'demo', { current: 'var' });
+  const file = path.join(lib, '.learning/library.json');
+  const owner = new LibraryLogin(), other = new LibraryLogin();
+  t.after(() => { owner.dispose(); other.dispose(); });
+  await owner.enter(lib);
+  const saved = JSON.parse(fs.readFileSync(file));
+  assert.equal(saved.name, '栖白书库');
+  assert.deepEqual([saved.libraryProtocol, saved.lockProtocol], [1, 1]);
+  const partial = '{"lockProtocol":1,"starterSeeded":true}';
+  fs.writeFileSync(file, partial);
+  await assert.rejects(other.enter(lib), { code: 'workspace-locked' });
+  assert.equal(fs.readFileSync(file, 'utf8'), partial);
+  owner.leave();
+  await other.enter(lib, true);
+  const updated = JSON.parse(fs.readFileSync(file));
+  assert.deepEqual([updated.libraryProtocol, updated.lockProtocol, updated.starterSeeded], [1, 1, true]);
+});
+
+test('只读旧库可持锁进入，恢复写权限后在下次进入时补齐编号', async t => {
+  const lib = tempDir(t, 'mm-readonly-');
+  writeSubject(lib, 'demo', { current: 'var' });
+  const file = path.join(lib, '.learning/library.json');
+  const login = new LibraryLogin();
+  t.after(() => login.dispose());
+  const readonly = t.mock.method(fs, 'writeFileSync', () => {
+    throw Object.assign(new Error('只读'), { code: 'EROFS' });
+  });
+  await login.enter(lib);
+  assert.ok(login.owns(lib));
+  assert.equal(fs.existsSync(file), false);
+  readonly.mock.restore();
+  login.leave();
+  await login.enter(lib, true);
+  assert.equal(JSON.parse(fs.readFileSync(file)).lockProtocol, 1);
 });
 
 test('不兼容协议拦截读取、工具与切库，释放候选锁并保留原库', async t => {
@@ -145,6 +188,7 @@ test('配置写入失败时释放候选书库，保留原持有者', async t => 
   t.after(() => { owner.dispose(); other.dispose(); });
   await owner.enter(a);
   await assert.rejects(owner.switchTo(b, async () => { throw new Error('保存失败'); }), /保存失败/);
+  assert.equal(fs.existsSync(path.join(b, '.learning/library.json')), false);
   await assert.rejects(other.enter(a), /另一端/);
   await other.enter(b, true);
   assert.ok(owner.owns(a) && other.owns(b));

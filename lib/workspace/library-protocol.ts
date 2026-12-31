@@ -3,6 +3,7 @@ import path from 'node:path';
 import { writeAtomicFile } from './atomic-file.ts';
 import { RevisionError } from './revision-error.ts';
 
+export const DEFAULT_LIBRARY_NAME = '栖白书库';
 // 缺字段的历史书库沿用第一版。软件版本不参与兼容判断。
 export const protocols = { libraryProtocol: 1, lockProtocol: 1 } as const;
 const file = (workspace: string) => path.join(workspace, '.learning', 'library.json');
@@ -34,6 +35,16 @@ export function checkLibraryProtocol(workspace: string) {
 
 export function updateLibraryMetadata(workspace: string, fields: Record<string, unknown>) {
   const prior = checkLibraryProtocol(workspace);
-  const next = { version: 1, ...prior, ...fields };
+  const next = { version: 1, name: DEFAULT_LIBRARY_NAME, ...prior, ...fields };
   writeAtomicFile(file(workspace), JSON.stringify(next, null, 2) + '\n');
+}
+
+// 仅在持锁且切换成功后补齐。只读书库仍按第一版使用，下次进入再试。
+export function completeLibraryProtocol(workspace: string, metadata: Record<string, unknown>) {
+  if (metadata.libraryProtocol !== undefined && metadata.lockProtocol !== undefined) return;
+  try {
+    updateLibraryMetadata(workspace, protocols);
+  } catch {
+    console.warn('栖白：未能保存书库协议编号，下次进入时重试。');
+  }
 }

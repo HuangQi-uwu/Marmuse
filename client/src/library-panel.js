@@ -36,7 +36,6 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
   const [probing, setProbing] = useState(false);
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [registering, setRegistering] = useState(false);
   const [confirmForgetPath, setConfirmForgetPath] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -44,7 +43,6 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
   const pickerReady = readerHost().canPick?.();
 
   const load = () => {
-    setRegistering(false);
     workspaceRequest()
       .then((data) => { setMeta(data); })
       .catch((reason) => setError(reason.message));
@@ -120,7 +118,6 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
     try {
       const data = await workspaceRequest({ workspace: meta?.workspace, ...body });
       setMeta(data);
-      setRegistering(false);
       setEditingName(false);
       setConfirmForgetPath('');
       if (closeDrawer) {
@@ -229,13 +226,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
             h('div.mm-lib-hero__meta', null,
               meta?.workspace ? '原配置路径不可用：' + meta.workspace : '可从下方直接切回已有书库，或打开本地目录、新建书库。')))),
 
-    meta?.libraryProtocol && h('div.mm-settings__hint', null,
-      [meta.pluginVersion && '插件 v' + meta.pluginVersion, '本端支持书库协议 ' + meta.libraryProtocol, '锁协议 ' + meta.lockProtocol].filter(Boolean).join(' · '),
-      meta.connected && !meta.registered && (registering
-        ? h('div', null, '仅向 library.json 补充协议编号，未升级的旧插件仍无法互斥。',
-          uiButton({ disabled: busy, onClick: () => act({ action: 'register-protocol', confirm: true }, '已登记协议。', { refreshLibrary: false }) }, '确认登记'),
-          uiButton({ disabled: busy, onClick: () => setRegistering(false) }, '取消'))
-        : uiButton({ disabled: busy, onClick: () => setRegistering(true) }, '登记旧书库协议'))),
+    meta?.pluginVersion && h('div.mm-settings__hint', null, '插件 v' + meta.pluginVersion),
 
     // 2. 我的书库 + 快捷动作栏（无论当前是否初始化，都始终可打开/新建）
     h('div.mm-lib-sechead', null,
@@ -362,7 +353,10 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
                         onClick: () => setConfirmForgetPath(lib.path),
                       }, icon('close', 14)),
                     ]));
-        })));
+        })),
+    meta?.libraryProtocol && h('details.mm-settings__hint', null,
+      h('summary', null, '诊断信息'),
+      h('div', null, '本端支持书库协议 ' + meta.libraryProtocol + ' · 锁协议 ' + meta.lockProtocol)));
 }
 
 export function LibraryPanel({ workspace, pendingWrites, onLibraryChange, onNotice }) {

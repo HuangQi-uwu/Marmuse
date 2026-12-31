@@ -29,14 +29,14 @@ ${STORAGE_CSS}
 /** 样式注入：若宿主重载保留了旧 <style>，就地更新内容避免 JS 与 CSS 错代。 */
 export function injectStyles(css, key) {
   if (typeof document === 'undefined') return;
-  const id = key || 'marmuse-local/reading-client.css';
+  const id = key || 'marmuse/reading-client.css';
   const existing = document.querySelector('style[data-plugin-css="' + id + '"]');
   if (existing) {
     if (existing.textContent !== css) existing.textContent = css;
     return;
   }
   const tag = document.createElement('style');
-  tag.dataset.plugin = 'marmuse-local';
+  tag.dataset.plugin = 'marmuse';
   tag.dataset.pluginCss = id;
   tag.textContent = css;
   document.head.appendChild(tag);

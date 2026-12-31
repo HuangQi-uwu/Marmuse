@@ -25,7 +25,7 @@
   name: '@deepseek-ai/dsh-tool-skill'
 
 - id: marmuse-qa-tools
-  name: 'marmuse-local/qa-preset'
+  name: 'marmuse/qa-preset'
 
 - id: tool-web
   name: '@deepseek-ai/dsh-tool-web'

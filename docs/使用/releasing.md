@@ -4,12 +4,12 @@
 
 | 目的 | 操作 | 产物 |
 | --- | --- | --- |
-| 本地开发 | `npm pack` | 当前目录的 `marmuse-local-版本号.tgz` |
+| 本地开发 | `npm pack` | 当前目录的 `marmuse-版本号.tgz` |
 | 本地预览正式包 | `npm run release:preview` | `.preview/marmuse-版本号.tgz` |
 | 云端预览 | 选择版本类型，保持正式发布未勾选 | Actions 的 `marmuse-preview` 附件，保留 7 天 |
 | 正式发布 | 按下文选择类型并勾选正式发布 | npm 包、版本标签、更新日志和 GitHub Release 附件 |
 
-源码包始终为 `marmuse-local`，保留 `private: true`。分发脚本在临时目录生成 `marmuse`，同步修改宿主补丁、预设引用和阅读端模块名。预览不会创建标签、推送提交或向 npm 上传内容。预览包使用正式版的插件标识，请在单独的 DSH 档位试装。
+本地和正式包统一使用 `marmuse`。源码和本地开发包保留 `private: true`，防止误发布。分发脚本只在临时副本中移除私有标记、开发依赖和脚本，并规范化仓库地址。两个包文件名相同，请按输出目录区分。预览不会创建标签、推送提交或上传 npm，请在单独的 DSH 档位试装。
 
 ## 首次发布
 

@@ -7,7 +7,7 @@ const BEGIN = '# BEGIN MARMUSE LEARNING PRESET';
 const END = '# END MARMUSE LEARNING PRESET';
 const PLUGIN = '@deepseek-ai/dsh-agent-preset';
 const BUNDLE_ENTRY_ID = 'marmuse';
-const BUNDLE = 'marmuse-local';
+const BUNDLE = 'marmuse';
 export function presetEntryId(presetId: string): string {
   return (presetId.startsWith('marmuse-') ? presetId : 'marmuse-' + presetId) + '-preset';
 }

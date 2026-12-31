@@ -55,13 +55,13 @@ pnpm -v
 
 ### 在 DSH 中安装本地包
 
-离线安装可从 [GitHub Releases](https://github.com/HuangQi-uwu/Marmuse/releases) 下载对应版本的 `.tgz` 附件；参与开发请按下方[从源码构建](#从源码构建)生成 `marmuse-local` 本地开发包：
+离线安装可从 [GitHub Releases](https://github.com/HuangQi-uwu/Marmuse/releases) 下载对应版本的 `.tgz` 附件；参与开发请按下方[从源码构建](#从源码构建)生成本地开发包。
 
 1. 将插件包解压到一个**固定目录**。DSH 会从这里加载插件，请保留该目录。
 2. 打开 DSH 的本地插件安装入口，选择**同时包含** `package.json`、`cordis.patch.yml` 和 `dist/client.js` 的目录（若解压后外层多了一层 `package` 文件夹，请进入该文件夹再选）。
 3. **彻底退出 DSH 后重新打开**，点击侧边栏的「栖白」即可进入书架。
 
-同一 DSH 档位只装一种（不要同时加载 `marmuse` 与 `marmuse-local`）。切换安装来源前请先备份书库并移除旧插件，详见[安装与更新](docs/使用/安装.md)。
+本地开发包和 npm 正式包都叫 `marmuse`，同一 DSH 档位只安装一个来源。切换安装来源前请先备份书库并移除旧插件，详见[安装与更新](docs/使用/安装.md)。
 
 ### 上手提示
 
@@ -108,7 +108,7 @@ npm run check:distribution
 npm pack
 ```
 
-最后一条命令会在当前目录生成 `marmuse-local-版本号.tgz`。接下来按[在 DSH 中安装本地包](#在-dsh-中安装本地包)的步骤解压并加载插件。
+最后一条命令会在当前目录生成 `marmuse-版本号.tgz`。接下来按[在 DSH 中安装本地包](#在-dsh-中安装本地包)的步骤解压并加载插件。
 
 开发者可以从源码仓库的 `docs/README.md` 查找模块入口，提交改动前请阅读 `CONTRIBUTING.md` 和 `scripts/tests/README.md`。
 

@@ -57,7 +57,7 @@ export function buildClientSource() {
   const bundle = [
     '// Marmuse 阅读端构建产物（由 scripts/build-client.mjs 从 client/src/*.js 生成，请勿手改）。',
     'window.__ModuleLoader__.load({',
-    "  id: 'marmuse-local',",
+    "  id: 'marmuse',",
     '  factory(require) {',
     bodies.join('\n\n'),
     '',

@@ -7,10 +7,10 @@ import test from 'node:test';
 import { packEntry } from '../release/release.mjs';
 
 const ENTRY = {
-  id: 'marmuse-local@2.0.4',
-  name: 'marmuse-local',
+  id: 'marmuse@2.0.4',
+  name: 'marmuse',
   version: '2.0.4',
-  filename: 'marmuse-local-2.0.4.tgz',
+  filename: 'marmuse-2.0.4.tgz',
 };
 
 test('npm 11 的数组形状：取出唯一那一项', () => {
@@ -18,12 +18,12 @@ test('npm 11 的数组形状：取出唯一那一项', () => {
 });
 
 test('npm 12 的对象形状：键是包名，值就是原来数组里的那一项', () => {
-  assert.deepEqual(packEntry(JSON.stringify({ 'marmuse-local': ENTRY })), ENTRY);
+  assert.deepEqual(packEntry(JSON.stringify({ 'marmuse': ENTRY })), ENTRY);
 });
 
 test('两种形状给出同一个对象，校验判断不跟着形状变', () => {
   const fromArray = packEntry(JSON.stringify([ENTRY]));
-  const fromObject = packEntry(JSON.stringify({ 'marmuse-local': ENTRY }));
+  const fromObject = packEntry(JSON.stringify({ 'marmuse': ENTRY }));
   assert.deepEqual(fromArray, fromObject);
   assert.equal(fromObject.filename, ENTRY.filename);
 });

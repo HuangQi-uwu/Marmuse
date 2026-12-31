@@ -30,7 +30,7 @@ const SOURCE = clientTestSource();
 /**
  * 在 vm 里跑一遍插件源码，拿回它挂出来的纯函数。
  *
- * 与 `test_client_pure.mjs` 同一套办法：`dist/client.js`（由 `client/src/` 打包）不导出任何东西，只往
+ * 与 `test_client_pure.mjs` 同一套办法：`.build/dsh/client.js`（由 `client/src/` 打包）不导出任何东西，只往
  * `window.__ModuleLoader__` 登记一次工厂；套件伪造这个全局、调用工厂，再从
  * `__marmuse_client_internals` 钩子取内部件。React 给一个最小的桩——这一层没有 DOM。
  */
@@ -44,7 +44,7 @@ function loadInternals() {
   sandbox.globalThis = sandbox;
   let internals = null;
   sandbox.__marmuse_client_internals = (value) => { internals = value; };
-  vm.runInNewContext(SOURCE, vm.createContext(sandbox), { filename: 'dist/client.js' });
+  vm.runInNewContext(SOURCE, vm.createContext(sandbox), { filename: '.build/dsh/client.js' });
   assert.ok(spec && typeof spec.factory === 'function', '插件没有调 window.__ModuleLoader__.load({factory})');
   /**
    * 渲染层调用过的元素。`createElement` 只记不画（这一层没有 DOM）——「空条目被跳过」
@@ -231,7 +231,7 @@ test('注入反证：把「缩进 2 格就是下一层」这条判据关掉，�
   sandbox.globalThis = sandbox;
   let internals = null;
   sandbox.__marmuse_client_internals = (value) => { internals = value; };
-  vm.runInNewContext(mutated, vm.createContext(sandbox), { filename: 'dist/client.js.mutated' });
+  vm.runInNewContext(mutated, vm.createContext(sandbox), { filename: '.build/dsh/client.js.mutated' });
   const react = {
     createElement: () => null, Fragment: Symbol('f'),
     Component: class Component { constructor(props) { this.props = props; this.state = {}; } setState() {} },

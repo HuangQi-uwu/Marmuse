@@ -31,18 +31,18 @@ import { resolveWorkspace } from '../workspace/workspace.ts';
 import { grantQaSubject, registerQaCapability, resolveQaCapability, setQaOriginResolver } from '../workspace/qa-capability.ts';
 import { isSubjectSlug } from '../workspace/paths.ts';
 import type { AskAgentHandle, AskAgents, AskDefaultModel, AskPresetRegistry, AskSessionTitle, StudySession, SessionQuery } from './host-session.ts';
-import { agentOptionsOf, memoryMessage, QA_AGENT_PRESET, releaseScope, withQaHistory } from './host-session.ts';
+import { memoryMessage, QA_AGENT_PRESET, withQaHistory } from './host-session.ts';
 
 // 保留现有调用方使用的入口。
 export type { AskAgentHandle, AskAgents, AskDefaultModel, AskPresetRegistry, AskSessionTitle, StudySession } from './host-session.ts';
-export { agentOptionsOf, memoryMessage, QA_AGENT_PRESET, releaseScope, sessionMatches } from './host-session.ts';
+export { memoryMessage, QA_AGENT_PRESET, sessionMatches } from './host-session.ts';
 
 /** 新会话读取受用户控制的个性化资料，旧档案不自动采用。 */
 export function readMemoryFromWorkspace(workspace: string): string {
   return safePersonalizationContext(path.resolve(workspace));
 }
 
-/** 与 `lib/plugin/dsh-plugin.ts` 那几条路由同一个命名空间（`/api/marmuse/…`）。 */
+/** 与 `hosts/dsh/server/dsh-plugin.ts` 那几条路由同一个命名空间（`/api/marmuse/…`）。 */
 export const QA_SESSION_PATH = READER_ROUTES.qa.path;
 export const QA_AUTHORIZE_SUBJECT_PATH = READER_ROUTES.qaAuthorize.path;
 

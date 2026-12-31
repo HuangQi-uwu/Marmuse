@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 准备提交 | `npm run check:privacy` | Git 暂存区内的私人文件路径、常见令牌和私钥头，不输出匹配原文 |
 | 文档和源码引用 | `npm run test:docs` | 相对引用、设置分组、快捷键、答疑选项与存储、技能清单、课程包范围与限制、流程图、常用路由、原生工具和安装要求 |
+| 双端打包 | npm run pack:desktop | 从源码构建 TGZ、ZIP，检查平台依赖、成品内容与版本。保留在本地，不安装或上传 |
 | 分支版本或发布脚本 | npm run test:release | 分支编号、模拟发布、包清单和重试逻辑 |
 | 静态约定 | npm run test:static | 项目元数据、技能、状态词表和文档引用和功能一致性 |
 | 客户端构建 | npm run build:client | 契约漂移、模块缺失、循环依赖与构建错误 |
@@ -23,7 +24,7 @@ npm test
 ```
 
 - **环境要求**：Node.js（版本范围见 `package.json` 的 `engines`），**无需 Python**；运行前通过 `npm ci` 安装 `devDependencies`（供 `tsc` 类型检查与可选宿主 schema 夹具）。
-- **执行内容**：先运行 `npm run build:client`（将 `client/src/` 零依赖打包为 `dist/client.js`），再运行类型检查、原生加载与打包测试、核心回归套件与静态契约检查。不依赖真实 DSH、浏览器或在线模型，所有测试工作区均在临时目录现造现弃。
+- **执行内容**：先运行 `npm run build:client`（将 `hosts/dsh/client/` 和 `client/src/` 零依赖打包为 `.build/dsh/client.js`），再运行类型检查、原生加载与打包测试、核心回归套件与静态契约检查。不依赖真实 DSH、浏览器或在线模型，所有测试工作区均在临时目录现造现弃。
 - **Windows 本地前置**：
   - 符号链接越界测试调用 `fs.symlinkSync`，需开启 Windows 开发者模式或具备创建符号链接权限，否则对应条目报 `EPERM`。
 
@@ -67,7 +68,7 @@ npm test
 | **纯函数与校验器** | `test_core_*.mjs`、`test_rules_pure.mjs`、`test_validators_*.mjs` | 课件内容格式与 `HTML_TAG_NAMES` 同步、锚点四态、YAML 子集与行号、schema 子集、大纲/进度/交接校验 |
 | **工作区与路由** | `test_host_*.mjs`、`test_preset_install.mjs`、`test_watch_*.mjs` | 载荷读取与性能预算、路径越界与 `lib/workspace/paths.ts` 单一判据、统一错误信封 `lib/core/envelope.ts`、作答/标注幂等与版本栅栏、离线 KaTeX 资源、文件监听与 SSE |
 | **原生工具** | `test_tools_*.mjs` | 域访问守卫 `lib/guard/`、工具声明表与越权拦截、工作区摘要切片、校验/改写工具与答疑预设 |
-| **阅读端纯逻辑** | `test_client_*.mjs` | 单入口构建 `dist/client.js`、WCAG AA 对比度、字号阶梯与中文排版、列表层级、三栏让位不变量、标注内核、问答引用 chip、插件页槽位与中英字典 |
+| **阅读端纯逻辑** | `test_client_*.mjs` | 单入口构建 `.build/dsh/client.js`、WCAG AA 对比度、字号阶梯与中文排版、列表层级、三栏让位不变量、标注内核、问答引用 chip、插件页槽位与中英字典 |
 | **静态契约** | `test_skill_*.mjs`、`test_statuses.mjs`、`test_docs_references.mjs`、`test_feature_docs.mjs`、`test_privacy.mjs`、`test_plugin_metadata.mjs`、`test_memory_rename.mjs` | 技能调用面与规则归属（`rule-owners.json`）、词表与 schema 对齐、文档及源码注释零断链、插件图标与 locale、共享记忆迁移 |
 
 ## 真实 DSH 与浏览器测试用法
@@ -99,6 +100,6 @@ npm run test:dsh-cli
 | 夹具 | 用途 |
 | --- | --- |
 | `tools.mjs` | 在临时目录生成最小合法科目（`writeSubject`） |
-| `client_harness.mjs` | 在 Node 中加载 `dist/client.js`（由 `client/src/` 打包）并桩接 React / 模块加载器 |
+| `client_harness.mjs` | 在 Node 中加载 `.build/dsh/client.js`（由 `client/src/` 打包）并桩接 React / 模块加载器 |
 | `mini-react.js` / `client-css.mjs` / `contrast-probe.mjs` | 浏览器回归用的最小渲染器、CSS/token 提取与实测对比度探针 |
 | `source_mask.mjs` | 源码注释与字符串区间扫描（架构边界与注释断链检查共用） |

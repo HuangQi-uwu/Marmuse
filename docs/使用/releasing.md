@@ -5,10 +5,18 @@
 | 目的 | 操作 | 产物 |
 | --- | --- | --- |
 | 两端本地试用 | `npm run pack:desktop` | `dist/marmuse-local-版本号.tgz` 和 `dist/Marmuse-Antigravity-版本号-preview.zip` |
+| 仅 DSH 试用 | `npm run pack:dsh` | `dist/marmuse-local-版本号.tgz` |
+| 仅 Antigravity 试用 | `npm run pack:antigravity` | `dist/Marmuse-Antigravity-版本号-preview.zip` |
 | 本地开发 | `npm pack` | 当前目录的 `marmuse-local-版本号.tgz` |
 | 本地预览正式包 | `npm run release:preview` | `.preview/marmuse-版本号.tgz` |
 | 云端预览 | 选择版本类型，保持正式发布未勾选 | Actions 的 `marmuse-preview` 附件，保留 7 天 |
 | 正式发布 | 按下文选择类型并勾选正式发布 | npm 包、版本标签、更新日志和 GitHub Release 附件 |
+
+### 本地双端构建
+
+首次准备或依赖有变化时先运行 `npm ci`。使用 `npm run pack:desktop` 同时生成两端试用包。DSH 前端输出到 `.build/dsh/client.js`，解压时保留整个目录结构。`npm run build:antigravity` 输出可调试的 `.build/antigravity/`，ZIP 每次在空目录组装。`dist/` 只存最终安装包。这些目录均不入库。
+
+DSH 试用包保留私有标识并移除开发脚本和开发依赖声明。DSH 清单只收原生服务、编译后的前端和共享资源。Antigravity 校验依赖图并按允许的路径打包，禁止夹带 DSH 入口和宿主服务。可用 `node scripts/verify-desktop.mjs` 重新检查成品。GitHub 正式发布流程仍面向 DSH。
 
 两端试用包共用根目录 `package.json` 的版本。打包后自动核对两个归档内的清单、入口文件和版本，检查有无夹带书库或本机 CLI。该命令只生成本地包，不安装或发布。Windows 使用系统 tar，其他系统需要 bsdtar。只打 Antigravity 预览包可用 `npm run pack:antigravity`。
 

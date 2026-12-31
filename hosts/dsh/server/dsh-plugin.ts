@@ -3,8 +3,8 @@
 // 注意：对 lib/ 下其余子系统的加载保持动态 import，以便边界单测可单独拷贝本文件模拟缺少 lib/ 的启动失败。
 import z from '@deepseek-ai/schemastery';
 
-import type { RouteContext, RouteState } from '../routes/http.ts';
-import { installPayload } from '../workspace/install.mjs';
+import type { RouteContext, RouteState } from '../../../lib/routes/http.ts';
+import { installPayload } from '../../../lib/workspace/install.mjs';
 
 export const Config = z.object({
   workspace: z.string()
@@ -57,7 +57,7 @@ export async function apply(
 ): Promise<void> {
   // 1. 绑定 volatile 原生配置（优先级高于 marmuse-config.yaml）
   try {
-    const { setWorkspaceOverride, setWorkspaceWriter } = await import('../workspace/workspace.ts');
+    const { setWorkspaceOverride, setWorkspaceWriter } = await import('../../../lib/workspace/workspace.ts');
     const workspaceRef = config?.workspace;
     const dispose = setWorkspaceOverride(() => {
       try {
@@ -121,12 +121,12 @@ export async function apply(
 
   if (typeof ctx.inject !== 'function') return;
 
-  const { enableLibraryLogin } = await import('../workspace/configuration.ts');
+  const { enableLibraryLogin } = await import('../../../lib/workspace/configuration.ts');
   ctx.effect?.(enableLibraryLogin, 'marmuse: 书库单端登录');
 
   // 3. 挂载 profile 根宿主层（工作区文件监听）
   try {
-    const { registerMarmuseHost } = await import('../tools/index.ts');
+    const { registerMarmuseHost } = await import('../../../lib/tools/index.ts');
     registerMarmuseHost(ctx as unknown as Parameters<typeof registerMarmuseHost>[0]);
   } catch (error) {
     console.warn(`Marmuse：宿主层注册失败（工作区文件监听）。${error instanceof Error ? error.message : String(error)}`);
@@ -139,8 +139,8 @@ export async function apply(
         const changed = Array.isArray(paths)
           && paths.some((entry) => Array.isArray(entry) && entry[0] === 'workspace');
         if (!changed) return;
-        void import('../workspace/workspace.ts').then(({ clearRuntimeWorkspace }) => clearRuntimeWorkspace()).catch(() => {});
-        void import('../watch/index.ts')
+        void import('../../../lib/workspace/workspace.ts').then(({ clearRuntimeWorkspace }) => clearRuntimeWorkspace()).catch(() => {});
+        void import('../../../lib/watch/index.ts')
           .then(({ restartWatching }) => restartWatching(ctx as unknown as Parameters<typeof restartWatching>[0]))
           .catch(() => { /* 监听重挂失败只影响推送，状态与阅读照常 */ });
       });
@@ -160,62 +160,62 @@ export async function apply(
   }
 
   load('插件状态', async () => {
-    const { registerStatusRoute } = await import('../routes/status.ts');
+    const { registerStatusRoute } = await import('../../../lib/routes/status.ts');
     registerStatusRoute(ctx, {
       profile: profile?.name,
       registration: { ok: startupFailure === '', error: startupFailure },
       modules,
-      watch: async () => (await import('../watch/index.ts')).watchState(),
+      watch: async () => (await import('../../../lib/watch/index.ts')).watchState(),
     });
   });
-  load('修订', async () => (await import('../ask/revision.ts')).registerRevisionRoutes(ctx));
-  load('问题修复', async () => (await import('../ask/repair.ts')).registerRepairSessionRoute(ctx));
-  load('个人档案', async () => (await import('../routes/personalization.ts')).registerPersonalizationRoutes(ctx));
-  load('阅读端', async () => (await import('../routes/library.ts')).registerLibraryRoutes(ctx, { startupFailure }));
+  load('修订', async () => (await import('../../../lib/ask/revision.ts')).registerRevisionRoutes(ctx));
+  load('问题修复', async () => (await import('../../../lib/ask/repair.ts')).registerRepairSessionRoute(ctx));
+  load('个人档案', async () => (await import('../../../lib/routes/personalization.ts')).registerPersonalizationRoutes(ctx));
+  load('阅读端', async () => (await import('../../../lib/routes/library.ts')).registerLibraryRoutes(ctx, { startupFailure }));
   load('书库', async () => {
-    const { registerWorkspaceRoutes } = await import('../routes/workspace.ts');
+    const { registerWorkspaceRoutes } = await import('../../../lib/routes/workspace.ts');
     registerWorkspaceRoutes(ctx, {
       onChanged: () => load('文件监听', async () => {
-        const { restartWatching } = await import('../watch/index.ts');
+        const { restartWatching } = await import('../../../lib/watch/index.ts');
         restartWatching(ctx as unknown as Parameters<typeof restartWatching>[0]);
       }),
     });
   });
   load('变更推送', async () => {
-    const { registerWatchChannel } = await import('../watch/index.ts');
+    const { registerWatchChannel } = await import('../../../lib/watch/index.ts');
     ctx.inject!(['connection'], connectionCtx => {
       registerWatchChannel(connectionCtx as unknown as Parameters<typeof registerWatchChannel>[0]);
     });
   });
   load('学习记录', async () => {
-    const module = await import('../routes/records.ts');
+    const module = await import('../../../lib/routes/records.ts');
     module.registerAttemptRoutes(ctx);
     module.registerAnnotationRoutes(ctx);
     module.registerProgressRoutes(ctx);
   });
   load('课程操作', async () => {
     const [{ registerCourseRoutes }, { acceptLesson }, { publishChange }] = await Promise.all([
-      import('../ask/course.ts'), import('./course-delivery.ts'), import('../watch/notice.ts'),
+      import('../../../lib/ask/course.ts'), import('../../../lib/plugin/course-delivery.ts'), import('../../../lib/watch/notice.ts'),
     ]);
     registerCourseRoutes(ctx, acceptLesson, () => { publishChange(['lesson', 'pool', 'glossary']); });
   });
-  load('答疑', async () => (await import('../ask/index.ts')).registerAskSessionRoute(ctx));
+  load('答疑', async () => (await import('../../../lib/ask/index.ts')).registerAskSessionRoute(ctx));
   load('存储', async () => {
     const [{ registerStorageRoutes }, { releaseWatchedPrefix, withPausedWatchPrefix }] = await Promise.all([
-      import('../routes/storage.ts'), import('../watch/index.ts'),
+      import('../../../lib/routes/storage.ts'), import('../../../lib/watch/index.ts'),
     ]);
     registerStorageRoutes(ctx, { beforeDirMutate: releaseWatchedPrefix, withDirLock: withPausedWatchPrefix });
   });
   load('课程包', async () => {
     const [{ registerCoursePackageRoutes }, { releaseWatchedPrefix, withPausedWatchPrefix }] = await Promise.all([
-      import('../routes/course-package.ts'), import('../watch/index.ts'),
+      import('../../../lib/routes/course-package.ts'), import('../../../lib/watch/index.ts'),
     ]);
     const hooks = { beforeDirMutate: releaseWatchedPrefix, withDirLock: withPausedWatchPrefix };
     registerCoursePackageRoutes(ctx, hooks);
   });
-  load('用量', async () => (await import('../routes/usage.ts')).registerUsageRoutes(ctx));
-  load('封面', async () => (await import('../routes/cover.ts')).registerCoverRoutes(ctx));
-  load('答疑偏好', async () => (await import('../routes/qa-settings.ts')).registerQaSettingsRoutes(ctx));
-  load('会话治理', async () => (await import('../ask/sessions-manage.ts')).registerSessionManageRoutes(ctx));
-  load('公式资源', async () => (await import('../routes/math.ts')).registerMathRoute(ctx));
+  load('用量', async () => (await import('../../../lib/routes/usage.ts')).registerUsageRoutes(ctx));
+  load('封面', async () => (await import('../../../lib/routes/cover.ts')).registerCoverRoutes(ctx));
+  load('答疑偏好', async () => (await import('../../../lib/routes/qa-settings.ts')).registerQaSettingsRoutes(ctx));
+  load('会话治理', async () => (await import('../../../lib/ask/sessions-manage.ts')).registerSessionManageRoutes(ctx));
+  load('公式资源', async () => (await import('../../../lib/routes/math.ts')).registerMathRoute(ctx));
 }

@@ -11,7 +11,7 @@
 | 阅读与课内答疑 | [lib/client.js](https://github.com/Miaotofu01/Study-Mate/blob/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d/lib/client.js) 中的 `LessonPage`、`AskPanel` 和 `askSessionRows` | 课件展示、提问面板和会话列表分别迁入 `client/src/` 下的 `lesson.js`、`ask.js` 和 `ask-session.js`。后来重写了阅读位置恢复、引用和提问草稿编辑逻辑。 |
 | 作答、标注与进度 | [lib/attempts.ts](https://github.com/Miaotofu01/Study-Mate/blob/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d/lib/attempts.ts)、[lib/annotations.ts](https://github.com/Miaotofu01/Study-Mate/blob/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d/lib/annotations.ts)、对应路由及 `schemas/` 中的记录格式 | 延续按课件保存学习记录的方式。阅读端用 `client/src/record-queue.js` 按页排队写入。后端在 `lib/workspace/` 下用 `attempt-submit.ts` 处理重复提交，用 `record-scope.ts` 隔离不同书库的写入。 |
 | 书库和访问权限 | [lib/library.ts](https://github.com/Miaotofu01/Study-Mate/blob/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d/lib/library.ts)、[lib/workspace.ts](https://github.com/Miaotofu01/Study-Mate/blob/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d/lib/workspace.ts)、[lib/host/access.ts](https://github.com/Miaotofu01/Study-Mate/blob/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d/lib/host/access.ts)、[lib/host/vault.ts](https://github.com/Miaotofu01/Study-Mate/blob/f281cbf78eb36ca769fee0d407ddc59aee9ffc9d/lib/host/vault.ts) | 科目读取和路径检查迁至 `lib/workspace/` 与 `lib/guard/`。后来按目录建立课件和记录索引，并将科目权限、字段权限和答疑授权分开校验。 |
-| 宿主会话与工具 | `lib/ask/session.ts`、`lib/tools/` | 沿用学习与答疑会话的工具注册方式。将 DSH 会话调用拆到 `lib/host/dsh-session.ts`，在 `lib/tools/` 中分别处理工具派发、课件读取和交稿校验。 |
+| 宿主会话与工具 | `lib/ask/session.ts`、`lib/tools/` | 沿用学习与答疑会话的工具注册方式。将 DSH 会话调用拆到 `hosts/dsh/server/dsh-session.ts`，在 `lib/tools/` 中分别处理工具派发、课件读取和交稿校验。 |
 | 文件监听与界面刷新 | `lib/watch/` | 保留按文件变更通知阅读端的机制。后来按当前科目分配监听资源，并在 `lib/watch/backfill.ts` 中补查目录变化。 |
 | 教学预设与技能 | `preset/learning/`、`preset/qa/`、`preset/skills/` | 沿用学习、答疑两套预设和部分技能资料，包括课程设计、课件编写、分层练习和课内答疑。栖白调整了角色分工与交稿规则。学习预设还保留了 DSH 标准预设的部分配置和注释。 |
 | 数据格式、模板与测试 | `schemas/`、`templates/`、`scripts/tests/` | 沿用部分科目、大纲、题目和交接格式，以及实验示例和回归用例。栖白扩展了课件块解析、题库核对和交稿检查。 |
@@ -32,7 +32,7 @@
 
 | 用途 | 当前实现 | 与基准的关系 |
 | --- | --- | --- |
-| 阅读端宿主适配 | `client/src/reader-host.js`、`client/src/dsh-reader.js` | 将原有阅读器调用宿主的接口与 DSH 实现分开。 |
+| 阅读端宿主适配 | `client/src/reader-host.js`、`hosts/dsh/client/dsh-reader.js` | 将原有阅读器调用宿主的接口与 DSH 实现分开。 |
 | 课程制作 | `lib/ask/course.ts`、`lib/ask/supplement.ts`、`lib/ask/revision.ts`、`lib/plugin/course-delivery.ts` | 在原有学习预设与交接格式上，分别管理建课、补课和修订，分开处理交稿验收和正式发布。 |
 | 学习记忆与授权 | `lib/core/memory-changes.ts`、`lib/ask/supplement-context.ts` | 在修改关联记忆前核对版本，在向补课会话发送学习记录前复核授权。 |
 | 存档与课程分享 | `lib/workspace/save-catalog.ts`、`lib/workspace/saves.ts`、`lib/workspace/course-package.mjs` | 分开处理存档扫描与回档执行，支持按科目导出、预览和导入课程包，并在目录切换失败时回滚。 |

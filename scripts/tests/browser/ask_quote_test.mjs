@@ -1,5 +1,5 @@
 import { removeTree } from '../fixtures/fs-rm.mjs';
-/* 右栏「问答」tab = 宿主的一条真会话+ 引用 chip：真浏览器 + 真 `dist/client.js`。
+/* 右栏「问答」tab = 宿主的一条真会话+ 引用 chip：真浏览器 + 真 `.build/dsh/client.js`。
    ────────────────────────────────────────────────────────────────────────────────
    这套测试原来守的是「选中正文 → 面板上那条引用 → 点输入框/打字/切换面板 之后还在」。
    改版后把面板从「一次一问一答的表单」改成**宿主的一条真会话**：面板不再有自己的输入框、不再
@@ -131,7 +131,7 @@ function buildFixture(dir, payload, withMath = false) {
       window.TestReact = Object.assign({}, React, { mount: (node, el) => createRoot(el).render(node) });`, resolveDir: ROOT },
     outfile: path.join(dir, 'real-react.js'),
   });
-  const css = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+  const css = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
   const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   const html = `<!doctype html>
 <html lang="zh">
@@ -241,7 +241,7 @@ function buildFixture(dir, payload, withMath = false) {
     });
   };
   // 变更推送：夹具页走 file://，那条请求只会被拦掉、变成一条「失败请求」。
-  // dist/client.js 认这个早退（typeof EventSource !== 'function' 就不订阅）。
+  // .build/dsh/client.js 认这个早退（typeof EventSource !== 'function' 就不订阅）。
   window.EventSource = undefined;
 </script>
 </head>
@@ -249,11 +249,11 @@ function buildFixture(dir, payload, withMath = false) {
 <div id="root"></div>
 ${withMath ? `<script>window.__MARMUSE_MATH__={js:"",css:""}</script><script src="${pathToFileURL(path.join(ROOT, "client/vendor/katex/katex.min.js")).href}"></script>` : ""}
 <script src="${pathToFileURL(path.join(dir, 'real-react.js')).href}"></script>
-<script src="${pathToFileURL(path.join(ROOT, 'dist', 'client.js')).href}"></script>
+<script src="${pathToFileURL(path.join(ROOT, '.build', 'dsh', 'client.js')).href}"></script>
 <script>
   (function () {
     var spec = window.__MarmuseSpec;
-    if (!spec) throw new Error('dist/client.js 没有向 window.__ModuleLoader__ 登记');
+    if (!spec) throw new Error('.build/dsh/client.js 没有向 window.__ModuleLoader__ 登记');
     var mod = spec.factory(function (name) { return name === 'react' ? window.TestReact : undefined; });
     var Main = null;
     var registrations = [];

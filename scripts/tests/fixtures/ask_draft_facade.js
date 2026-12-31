@@ -1,7 +1,7 @@
 /* 假输入门面（共用夹具）：宿主 `conversation.input.for(actx)` 那一件的**两套投影**。
    ────────────────────────────────────────────────────────────────────────
-   为什么要有它：`dist/client.js` 的引用 chip要往会话草稿里放东西，而宿主的草稿有
-   **两套坐标**（读 `@deepseek-ai/dsh-client-ui-conversation/dist/client.js` 得来，不是推断）：
+   为什么要有它：`.build/dsh/client.js` 的引用 chip要往会话草稿里放东西，而宿主的草稿有
+   **两套坐标**（读 `@deepseek-ai/dsh-client-ui-conversation/.build/dsh/client.js` 得来，不是推断）：
 
      · **剪贴板投影**（`clipboardText`）：一颗 chip 展开成它的 `clipboardText`——面板造的
        那颗是十几字的「【引用】…（来源）」，所以它在这里占的是十几个字。`state.getSnapshot()
@@ -15,7 +15,7 @@
 
    形态：**浏览器脚本**（IIFE + `globalThis.MarmuseAskDraft`）。浏览器夹具用 `<script src>`
    原样加载它；Node 侧经 `ask_draft_facade.mjs` 那个薄壳取出来（照 client_harness.mjs 加载
-   `dist/client.js` 的同一姿势）。这样两套投影只写一遍。
+   `.build/dsh/client.js` 的同一姿势）。这样两套投影只写一遍。
    ───────────────────────────────────────────────────────────────────────── */
 (function (root) {
   'use strict';

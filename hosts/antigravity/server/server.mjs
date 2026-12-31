@@ -5,29 +5,29 @@ import { CLIENT_CAPABILITIES_META_KEY, McpServer } from '@modelcontextprotocol/s
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { getUiCapability, registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from '@modelcontextprotocol/ext-apps/server';
 import { z } from 'zod';
-import { registerRepairSessionRoute } from '../../lib/ask/repair.ts';
-import { registerAskSessionRoute } from '../../lib/ask/session.ts';
-import { registerCourseRoutes } from '../../lib/ask/course.ts';
-import { registerRevisionRoutes } from '../../lib/ask/revision.ts';
-import { registerSessionManageRoutes } from '../../lib/ask/sessions-manage.ts';
-import { acceptLesson } from '../../lib/plugin/course-delivery.ts';
+import { registerRepairSessionRoute } from '../../../lib/ask/repair.ts';
+import { registerAskSessionRoute } from '../../../lib/ask/session.ts';
+import { registerCourseRoutes } from '../../../lib/ask/course.ts';
+import { registerRevisionRoutes } from '../../../lib/ask/revision.ts';
+import { registerSessionManageRoutes } from '../../../lib/ask/sessions-manage.ts';
+import { acceptLesson } from '../../../lib/plugin/course-delivery.ts';
 import { libraryChanges } from './changes.mjs';
 import { teachingHost } from './teaching.mjs';
 import { findCli } from './acp.mjs';
-import { COURSE_BASE, READER_ROUTES } from '../../lib/core/contracts.ts';
-import { registerWorkspaceRoutes } from '../../lib/routes/workspace.ts';
-import { registerStorageRoutes } from '../../lib/routes/storage.ts';
-import { registerCoursePackageRoutes, handleCoursePackageRequest } from '../../lib/routes/course-package.ts';
-import { registerCoverRoutes } from '../../lib/routes/cover.ts';
-import { withLibraryLogin, routeError } from '../../lib/routes/http.ts';
-import { registerLibraryRoutes } from '../../lib/routes/library.ts';
-import { registerAttemptRoutes, registerAnnotationRoutes, registerProgressRoutes } from '../../lib/routes/records.ts';
-import { registerPersonalizationRoutes } from '../../lib/routes/personalization.ts';
-import { registerUsageRoutes } from '../../lib/routes/usage.ts';
-import { registerQaSettingsRoutes } from '../../lib/routes/qa-settings.ts';
-import { createWorkspaceScope, enableLibraryLogin } from '../../lib/workspace/configuration.ts';
-import { writeAtomicFile } from '../../lib/workspace/atomic-file.ts';
-import { configFile, readConfigObject, setWorkspaceOverride, setWorkspaceWriter, resolveWorkspace } from '../../lib/workspace/workspace.ts';
+import { COURSE_BASE, READER_ROUTES } from '../../../lib/core/contracts.ts';
+import { registerWorkspaceRoutes } from '../../../lib/routes/workspace.ts';
+import { registerStorageRoutes } from '../../../lib/routes/storage.ts';
+import { registerCoursePackageRoutes, handleCoursePackageRequest } from '../../../lib/routes/course-package.ts';
+import { registerCoverRoutes } from '../../../lib/routes/cover.ts';
+import { withLibraryLogin, routeError } from '../../../lib/routes/http.ts';
+import { registerLibraryRoutes } from '../../../lib/routes/library.ts';
+import { registerAttemptRoutes, registerAnnotationRoutes, registerProgressRoutes } from '../../../lib/routes/records.ts';
+import { registerPersonalizationRoutes } from '../../../lib/routes/personalization.ts';
+import { registerUsageRoutes } from '../../../lib/routes/usage.ts';
+import { registerQaSettingsRoutes } from '../../../lib/routes/qa-settings.ts';
+import { createWorkspaceScope, enableLibraryLogin } from '../../../lib/workspace/configuration.ts';
+import { writeAtomicFile } from '../../../lib/workspace/atomic-file.ts';
+import { configFile, readConfigObject, setWorkspaceOverride, setWorkspaceWriter, resolveWorkspace } from '../../../lib/workspace/workspace.ts';
 
 // 只在内存中分派阅读器请求，保留原路由的版本冲突、幂等和工作区检查。
 function readerRoutes(host, changes) {
@@ -94,7 +94,7 @@ const failure = text => ({ ...message(text), isError: true });
 serveStdio(() => {
   const server = new McpServer({ name: 'marmuse', version: MARMUSE_VERSION });
   const configured = process.env.MARMUSE_WORKSPACE?.trim() || '';
-  const run = createWorkspaceScope(process.env.PLUGIN_DATA, 'antigravity');
+  const run = createWorkspaceScope(process.env.PLUGIN_DATA, 'antigravity', { resumeDraft: true });
   const changes = libraryChanges();
   let cli, host, routes;
   run(() => {

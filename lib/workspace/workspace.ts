@@ -106,7 +106,7 @@ function stringField(file: string, key: string): string {
  *
  * 为什么是模块级的「来源」而不是给每个调用点加参数：读工作区的调用点有几十处
  *（阅读端路由、原生工具、监听…），让它们各自认识「原生 config」等于把同一份
- * 优先级判断抄几十遍。这里只留一处，`lib/plugin/dsh-plugin.ts` 在 apply 时接上 volatile 引用。
+ * 优先级判断抄几十遍。这里只留一处，`hosts/dsh/server/dsh-plugin.ts` 在 apply 时接上 volatile 引用。
  * 引用为空 / 抛错时**静默退回** YAML——沿用本地书库配置。
  */
 /**

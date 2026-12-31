@@ -1,7 +1,7 @@
 // 兼容既有服务注入。其他宿主直接提供 teachingHost，无需模拟预设表与模型注册表。
 import { createDshSessions } from './dsh-session.ts';
 import type { SessionServices } from './dsh-session.ts';
-import type { TeachingHost } from './contracts.ts';
+import type { TeachingHost } from '../../../lib/host/contracts.ts';
 export interface HostContext {
   teachingHost?: TeachingHost;
   get?: (name: string) => unknown;
@@ -45,3 +45,5 @@ export function connectionHost(root: HostContext, child: HostContext) {
 export function teachingHostFor(deps: SessionServices & { teachingHost?: TeachingHost }) {
   return providedHost(deps) ?? createDshSessions(deps);
 }
+
+export type { AskAgents, AskAgentHandle, AskDefaultModel, AskPresetRegistry, AskSessionTitle } from './dsh-session.ts';

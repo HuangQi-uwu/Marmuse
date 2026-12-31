@@ -114,7 +114,7 @@ function hostTokenCss() {
 }
 
 function buildFixture(dir, payload) {
-  const css = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+  const css = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
   const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   const html = `<!doctype html>
 <html lang="zh">
@@ -138,7 +138,7 @@ function buildFixture(dir, payload) {
     return Promise.resolve({ ok: false, status: 404, json: function () { return Promise.resolve({ error: '夹具没有这条接口：' + url }); } });
   };
   // 变更推送那条 EventSource 在 file:// 下注定失败，而推送不在这一面的验收面上：收掉它
-  // （dist/client.js 认这个早退）。这条通道由 watch_push_test.mjs 覆盖。
+  // （.build/dsh/client.js 认这个早退）。这条通道由 watch_push_test.mjs 覆盖。
   window.EventSource = undefined;
   // mini-react 每次重渲染整树重建 DOM，被 effect 闭住的旧节点一脱离文档就报 0 宽——于是
   // LessonPage 的 ResizeObserver 会把画布宽量成 0、两条栏永远打不开。垫片只在 observe 时
@@ -155,11 +155,11 @@ function buildFixture(dir, payload) {
 <body>
 <div id="root"></div>
 <script src="${pathToFileURL(path.join(HERE, '..', 'fixtures', 'mini-react.js')).href}"></script>
-<script src="${pathToFileURL(path.join(ROOT, 'dist', 'client.js')).href}"></script>
+<script src="${pathToFileURL(path.join(ROOT, '.build', 'dsh', 'client.js')).href}"></script>
 <script>
   (function () {
     var spec = window.__MarmuseSpec;
-    if (!spec) throw new Error('dist/client.js 没有向 window.__ModuleLoader__ 登记');
+    if (!spec) throw new Error('.build/dsh/client.js 没有向 window.__ModuleLoader__ 登记');
     var mod = spec.factory(function (name) { return name === 'react' ? window.MiniReact : undefined; });
     var Main = null;
     mod.apply({

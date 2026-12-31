@@ -130,7 +130,7 @@ test('词表自身：排序、去重、形态都对（它是给人读的契约�
 /* ── 3. 两端一致：客户端读的就是这两个字段 ────────────────────────────── */
 
 test('客户端只从 error.code / error.message 取值（它是手写 JS，不进 tsc）', () => {
-  const client = fs.readFileSync(path.join(ROOT, 'dist/client.js'), 'utf8');
+  const client = fs.readFileSync(path.join(ROOT, '.build/dsh/client.js'), 'utf8');
   assert.match(client, /const routeCode = \(body\) =>/, '客户端少了 routeCode');
   assert.match(client, /error\.code/, 'routeCode 要从 error.code 取码');
   assert.match(client, /error\.message/, 'routeMessage 要从 error.message 取那句话');

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeAtomicFile } from './atomic-file.ts';
-import { ownSession } from './configuration.ts';
+import { ownSession, workspaceConfig } from './configuration.ts';
 import { RevisionError } from './revision-error.ts';
 
 export const lessonPrefix = 'marmuse-lesson-';
@@ -208,7 +208,7 @@ export function generationStatus(dir: string, job: Generation | null, phase: str
     : phase === 'blocked' ? '制作已阻断，请查看制作会话。'
     : signed ? '发布中断，可复验原稿，无需重新制作。' : '制作中断，请先核对制作会话是否已结束。';
   return {
-    ...(phase === 'writing-quiz' && !active && !stale && job.host === 'antigravity' && ownSession(job)
+    ...(phase === 'writing-quiz' && !active && !stale && workspaceConfig().resumeDraft && ownSession(job)
       && { resumable: true }),
     node: job.node, active, recoverable: !active && signed && !stale,
     phase: active ? (phase === 'copying' ? 'publishing' : signed ? 'review' : 'writing') : 'failed',

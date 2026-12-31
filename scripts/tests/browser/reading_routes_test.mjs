@@ -1,14 +1,14 @@
 import { removeTree } from '../fixtures/fs-rm.mjs';
 /* 阅读端**三路由 × 三档视口**的渲染套件。
    ────────────────────────────────────────────────────────────────────────────────
-   为什么单开一条：同目录的 reading_test.mjs 恒定 1440×960，于是 `dist/client.js` 里两条
+   为什么单开一条：同目录的 reading_test.mjs 恒定 1440×960，于是 `.build/dsh/client.js` 里两条
    `@media (max-width: 900px)` 的响应式规则**从来没被执行过**（父 原有的「现状与差距」
    四把它记成覆盖缺口）。这一条按**路由**取景：今天学什么 / 科目主页 / 课件页
    各一个场景，三档视口各跑一遍；亮暗两套的实测对比度与动效四档也在这里。
    第三档（紧档 700×900）用于验证布局：课件页的右栏在那一档并排装不下，必须是
    「盖在正文上 + 说明 + 收起」的抽屉，确保窄屏仍可访问题目。
 
-   夹具怎么搭与 reading_test.mjs 同一套（真 `dist/client.js` + `fixtures/mini-react.js` +
+   夹具怎么搭与 reading_test.mjs 同一套（真 `.build/dsh/client.js` + `fixtures/mini-react.js` +
    `fixtures/host-theme-tokens.json` 的宿主 token + 现抠的内联 CSS + stub 掉 `fetch`/`EventSource`），
    差别只有三处：
      · 课件页那份夹具**带公式、配图、代码块与题目**（三个面的取景要有真东西可看）；
@@ -81,7 +81,7 @@ const VIEWPORTS = [
 
 /** 三档各自的课件页几何：右栏该是并排还是抽屉、中栏该保底多少。宽档/窄档并排，紧档只能抽屉。 */
 const PANE_MODES = { wide: 'column', narrow: 'column', tight: 'drawer' };
-/** 中栏保底（`dist/client.js` 的 MIN_CENTER）。 */
+/** 中栏保底（`.build/dsh/client.js` 的 MIN_CENTER）。 */
 const MIN_CENTER = 420;
 /** 没拖动过时浏览器本地偏好里记着的栏宽（`PANE_LIMITS` 的两个 fallback）。 */
 const STORED_PANES = '{"left":264,"right":372,"widthVersion":3}';
@@ -409,7 +409,7 @@ function hostTokenCss() {
 }
 
 function buildFixture(dir, payload, name = 'reading-routes-fixture.html') {
-  const css = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+  const css = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
   const json = JSON.stringify(payload).replace(/</g, '\\u003c');
   const html = `<!doctype html>
 <html lang="zh">
@@ -440,7 +440,7 @@ function buildFixture(dir, payload, name = 'reading-routes-fixture.html') {
     });
   };
   // 变更推送：阅读端挂载即订阅 /plugins/marmuse/events。夹具页走 file://，那条请求只会
-  // 被拦掉、变成一条「失败请求」——而推送不在这一面的验收面上。dist/client.js 认这个早退
+  // 被拦掉、变成一条「失败请求」——而推送不在这一面的验收面上。.build/dsh/client.js 认这个早退
   // （typeof EventSource !== 'function' 就不订阅），所以收掉它，别让注定失败的请求污染判据。
   // 这条通道本身由 browser/watch_push_test.mjs 与真 DSH 探针覆盖。
   window.EventSource = undefined;
@@ -457,7 +457,7 @@ function buildFixture(dir, payload, name = 'reading-routes-fixture.html') {
   };
   /* mini-react 每次重渲染都**整树重建 DOM**（不 diff），所以「把节点闭进 effect 里、之后还去量它」
      的代码在夹具里量到的是已经被换掉的旧节点：LessonPage 的 ResizeObserver 量画布宽
-     （dist/client.js 的 measure），旧节点一脱离文档就报 0，画布宽被写成 0，两条栏于是永远打不开。
+     （.build/dsh/client.js 的 measure），旧节点一脱离文档就报 0，画布宽被写成 0，两条栏于是永远打不开。
      真 React 里节点不换，那段代码本身是对的。这里把 ResizeObserver 换成「observe 时同步报一次
      真实尺寸、之后不再报」：一次场景里窗口尺寸不会变，这与真 React 下「只有真的变了才回调」等价，
      而不会把夹具的重建当成一次缩放。 */
@@ -473,11 +473,11 @@ function buildFixture(dir, payload, name = 'reading-routes-fixture.html') {
 <body>
 <div id="root"></div>
 <script src="${pathToFileURL(path.join(HERE, '..', 'fixtures', 'mini-react.js')).href}"></script>
-<script src="${pathToFileURL(path.join(ROOT, 'dist', 'client.js')).href}"></script>
+<script src="${pathToFileURL(path.join(ROOT, '.build', 'dsh', 'client.js')).href}"></script>
 <script>
   (function () {
     var spec = window.__MarmuseSpec;
-    if (!spec) throw new Error('dist/client.js 没有向 window.__ModuleLoader__ 登记');
+    if (!spec) throw new Error('.build/dsh/client.js 没有向 window.__ModuleLoader__ 登记');
     var mod = spec.factory(function (name) { return name === 'react' ? window.MiniReact : undefined; });
     var Main = null;
     mod.apply({
@@ -1444,7 +1444,7 @@ try {
      把手要落在栏的内侧边缘上（窄轨宽只有 CSS 一处定义，脚本量出来再用），正文列要占得住
      中栏——这三样都是「换个视口就变」的事，只有跨档比才看得出来。
 
-     把三条**死声明**修活之后，这里从「只记不判」升成断言：`dist/client.js` 原来把
+     把三条**死声明**修活之后，这里从「只记不判」升成断言：`.build/dsh/client.js` 原来把
      `@media (max-width: 900px)` 拆成两块写在被覆盖的基础规则**前面**（.mm-wrap /
      .mm-crumb / .mm-continue__bar 的定义之前），同特异度下后写的赢——于是「正文列
      内边距压小」「面包屑上限收窄」「接着上次的进度条占满一行」窄档下量到的与宽档一模一样。

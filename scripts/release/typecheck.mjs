@@ -5,7 +5,7 @@
 // 「先跑 npm install」写清楚，并且**绝不**在缺依赖时静默跳过检查：跳过等于门禁形同虚设。
 //
 // typescript 与 @types/node 都在 devDependencies 里（发布产物不带它们：
-// files 白名单只收 bin/ 与 lib/ 的源码，scripts/release/ 本来就不发货）。
+// 引擎源码来自 bin/、lib/ 和 hosts/dsh/server/，scripts/release/ 本来就不发货）。
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

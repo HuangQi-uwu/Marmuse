@@ -11,7 +11,7 @@ import { READER_ROUTES } from '../../lib/core/contracts.ts';
 import { tempDir, writeSubject } from './fixtures/tools.mjs';
 import { findBrowser } from './browser/harness.mjs';
 
-const plugin = path.resolve(process.env.MARMUSE_TEST_AGY_ROOT || 'dist/antigravity');
+const plugin = path.resolve(process.env.MARMUSE_TEST_AGY_ROOT || '.build/antigravity');
 const uri = 'ui://marmuse/reader.html';
 const mime = 'text/html;profile=mcp-app';
 const capabilities = { extensions: { 'io.modelcontextprotocol/ui': { mimeTypes: [mime] } } };

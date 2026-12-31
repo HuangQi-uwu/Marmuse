@@ -1,7 +1,7 @@
 /* 主观题展开面板**按题型给字段**· **阅读端这一半**
    ────────────────────────────────────────────────────────────────────────
    判分要点（`criteria`）是**共享字段**：出题规范要求每题的判分要点都写进它，不只开放题。
-   所以在 Node 里跑真的 `dist/client.js`（`fixtures/client_harness.mjs`，React 是桩），把
+   所以在 Node 里跑真的 `.build/dsh/client.js`（`fixtures/client_harness.mjs`，React 是桩），把
    `SubjectiveBody` 这一支逐题型调起来，断言：
 
      · **预测验证 / 开放题**展开后有「判分要点」那一块（带 criteria 时）；

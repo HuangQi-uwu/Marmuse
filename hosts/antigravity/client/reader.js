@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@modelcontextprotocol/ext-apps';
-import { MarmuseApp } from '../../client/src/app.js';
-import { installReaderHost } from '../../client/src/reader-host.js';
-import { workspaceRequest } from '../../client/src/storage-api.js';
-import { COURSE_BASE, READER_ROUTES } from '../../client/src/contract.js';
+import { MarmuseApp } from '../../../client/src/app.js';
+import { installReaderHost } from '../../../client/src/reader-host.js';
+import { workspaceRequest } from '../../../client/src/storage-api.js';
+import { COURSE_BASE, READER_ROUTES } from '../../../client/src/contract.js';
 import { readerChanges } from './watch.js';
 import { readerSessions, encodeFile } from './sessions.js';
-import { CSS } from '../../client/src/styles.js';
+import { CSS } from '../../../client/src/styles.js';
 import { loadPreferences } from './storage.js';
 
 const app = new App({ name: 'marmuse', version: MARMUSE_VERSION }, {}, { autoResize: false });
@@ -79,7 +79,8 @@ async function start() {
   document.head.appendChild(style);
   installReaderHost({
     exportCourse: query => request('/export?' + query, { method: 'POST' }),
-    teaching: !!sessions, storageNamespace: 'antigravity', request, Image: ReaderImage, ...sessions?.adapter,
+    capabilities: { teaching: !!sessions, teachingService: 'agy', repairPreview: !!sessions, refreshOnFocus: true },
+    storageNamespace: 'antigravity', request, Image: ReaderImage, ...sessions?.adapter,
     questionRelay: app.getHostCapabilities()?.message?.text ? {
       canStartNew: true,
       hint: '未检测到可用的 agy，当前使用侧栏转发。问题、课名与所选引用默认发到当前 Antigravity 对话，回复在对话中查看。',
@@ -93,7 +94,7 @@ async function start() {
         if (result.isError) throw new Error('对话未接收问题，草稿已保留。');
       },
     } : { hint: '栖白未找到可用的 agy。请检查 CLI 安装或 MARMUSE_AGY 设置，运行安装包中的 Install.cmd 补齐插件文件，再重新打开栖白。也可在已有对话的侧栏中转发问题。' },
-    watch: changes.watch, refreshOnFocus: true,
+    watch: changes.watch,
   });
   createRoot(root).render(React.createElement(MarmuseApp));
 }

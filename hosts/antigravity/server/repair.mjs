@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { parseYaml } from '../../lib/core/yaml.ts';
-import { validateSubject } from '../../lib/core/validate-subject.ts';
-import { validateCurriculum } from '../../lib/core/validate-curriculum.ts';
-import { courseDirectory } from '../../lib/workspace/course-settings.ts';
-import { revisionFile } from '../../lib/workspace/revisions.ts';
-import { isSubjectBusy } from '../../lib/workspace/course-busy.ts';
-import { writeAtomicFile } from '../../lib/workspace/atomic-file.ts';
+import { parseYaml } from '../../../lib/core/yaml.ts';
+import { validateSubject } from '../../../lib/core/validate-subject.ts';
+import { validateCurriculum } from '../../../lib/core/validate-curriculum.ts';
+import { courseDirectory } from '../../../lib/workspace/course-settings.ts';
+import { revisionFile } from '../../../lib/workspace/revisions.ts';
+import { isSubjectBusy } from '../../../lib/workspace/course-busy.ts';
+import { writeAtomicFile } from '../../../lib/workspace/atomic-file.ts';
 import { object, skill } from './author.mjs';
 
 const checks = new Map([['subject.yaml', validateSubject], ['curriculum.yaml', validateCurriculum]]);

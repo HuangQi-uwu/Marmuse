@@ -1,4 +1,4 @@
-import { activeStudyMain } from './reader-focus.js';
+import { activeStudyMain } from '../../../client/src/reader-focus.js';
 // Windows 桌面版通过 native keyboard 直接调用命令，可能根本没有 DOM keydown。
 // 只适配当前宿主的 settings.open，保留原生菜单、其他页面、其他绑定及卸载行为。
 export function bindDesktopSettings(shortcuts) {

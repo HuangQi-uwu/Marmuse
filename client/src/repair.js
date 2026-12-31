@@ -38,7 +38,7 @@ function revokeRepairEntries(entries) {
 export function RepairPanel({ workspace, subjects = [], onLibraryChange, onClose }) {
   const [selection, setSelection] = useState('');
   useReaderServices();
-  const diagnostic = readerHost().repairPreview;
+  const diagnostic = readerHost().capabilities?.repairPreview;
   const history = diagnostic ? allMarmuseSessionRows(readerHost().sessions, workspace)
     .filter(row => row.id.startsWith('marmuse-repair-')) : [];
   const [report, setReport] = useState('');

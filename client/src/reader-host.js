@@ -12,7 +12,9 @@ export function readerHost() {
 }
 
 // 只有明确关闭教学服务的宿主隐藏制作入口，已有课件和课程包仍可使用。
-export function teachingAvailable() { return activeReaderHost?.teaching !== false; }
+export function teachingAvailable() { return activeReaderHost?.capabilities?.teaching !== false; }
+
+export function teachingService() { return activeReaderHost?.capabilities?.teachingService ?? 'Agent'; }
 
 // 沙箱视图没有 HTTP 资源地址，按需由宿主组件读取图片。
 export function readerImage(src) {

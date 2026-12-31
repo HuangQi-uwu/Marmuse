@@ -107,7 +107,7 @@
 # 这一行之前，那批工具注册在插件所在的 profile 根上（`docs/规范/工程约束.md` §二 记的
 # #87 已知偏离）；宿主没有「按预设注册工具」的接口，能收窄的只有预设自己这条插件行。
 # 宿主层的东西（工作区文件监听）仍留在 profile 根，
-# 由 `lib/plugin/dsh-plugin.ts` 的 `registerMarmuseHost` 挂。
+# 由 `hosts/dsh/server/dsh-plugin.ts` 的 `registerMarmuseHost` 挂。
 
 # ── goals ───────────────────────────────────────────────────────────────────
 

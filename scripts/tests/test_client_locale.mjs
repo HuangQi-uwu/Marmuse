@@ -127,7 +127,7 @@ test('阅读端词典键与占位符成对，英文不含漏译中文，原始�
       assert.doesNotMatch(en[key], /[\u3400-\u9fff]/u, key);
       assert.deepEqual(placeholders(zh[key]), placeholders(en[key]), key);
     }
-    const source = fs.readFileSync(new URL('../../dist/client.js', import.meta.url), 'utf8');
+    const source = fs.readFileSync(new URL('../../.build/dsh/client.js', import.meta.url), 'utf8');
     for (const [, key] of source.matchAll(/\brt\('([^']+)'/g)) assert.ok(Object.hasOwn(en, key), key);
     const diagnostic = 'curriculum.yaml:99:8: 不支持锚点 &';
     const text = renderWithState(f.parts.Unreadable, { items: [{ dir: '中文目录', error: diagnostic }] });

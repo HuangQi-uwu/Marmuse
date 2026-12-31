@@ -3,7 +3,7 @@
    左栏底部原三块附件折叠已移除；本套件守卫保留的术语表主体 `GlossaryBody`
    以及科目主页「参考资料」`ReferenceSection`（整合 `reference/` 与采集清单 `RESOURCES.md`）。
 
-   渲染函数在 `dist/client.js` 的工厂闭包里，靠 `client_harness.mjs` 的 React 桩调起来。
+   渲染函数在 `.build/dsh/client.js` 的工厂闭包里，靠 `client_harness.mjs` 的 React 桩调起来。
    数据按需创建并在测试后清理，不依赖真实工作区。
    ───────────────────────────────────────────────────────────────────────── */
 import test from 'node:test';

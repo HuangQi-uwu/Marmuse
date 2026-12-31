@@ -1,7 +1,7 @@
 import { removeTree } from '../fixtures/fs-rm.mjs';
 /* 验证 真浏览器里走一遍「作答 → 落盘 → 刷新仍在 → 别人改过之后再作答」
    ────────────────────────────────────────────────────────────────────────────────
-   这一条把**真的 dist/client.js**挂在夹具页里，用**真的 HTTP**
+   这一条把**真的 .build/dsh/client.js**挂在夹具页里，用**真的 HTTP**
    打到**真的 服务端**（`lib/routes/records.ts` 注册出来的那条路由 + `lib/workspace/attempts.ts` 写盘），
    落到**真的工作区文件**上。夹具页与 mini-react 借用 原有的浏览器 QA 骨架
    （`scripts/tests/browser/harness.mjs` + `fixtures/mini-react.js`），浏览器二进制探测不到就
@@ -97,7 +97,7 @@ function hostTokenCss() {
 }
 
 function fixtureHtml() {
-  const css = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+  const css = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
   return `<!doctype html>
 <html lang="zh">
 <head>
@@ -118,7 +118,7 @@ ${hostTokenCss()}</style>
 <script>
   (function () {
     var spec = window.__MarmuseSpec;
-    if (!spec) throw new Error('dist/client.js 没有向 window.__ModuleLoader__ 登记');
+    if (!spec) throw new Error('.build/dsh/client.js 没有向 window.__ModuleLoader__ 登记');
     var mod = spec.factory(function (name) { return name === 'react' ? window.MiniReact : undefined; });
     var Main = null;
     mod.apply({
@@ -160,7 +160,7 @@ async function startHost(workspace) {
     try {
       if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
       if (url.pathname === '/fixture.html' || url.pathname === '/') return send(200, html, 'text/html; charset=utf-8');
-      if (url.pathname === '/client.js') return send(200, fs.readFileSync(path.join(ROOT, 'dist', 'client.js')), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/client.js') return send(200, fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js')), 'text/javascript; charset=utf-8');
       if (url.pathname === '/mini-react.js') return send(200, fs.readFileSync(path.join(HERE, '..', 'fixtures', 'mini-react.js')), 'text/javascript; charset=utf-8');
       if (url.pathname === '/api/marmuse/personalization') {
         return send(200, JSON.stringify({ workspace, profile: { values: {} } }), 'application/json');

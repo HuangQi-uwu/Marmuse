@@ -4,7 +4,7 @@ import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { writeAtomicFile } from '../../lib/workspace/atomic-file.ts';
+import { writeAtomicFile } from '../../../lib/workspace/atomic-file.ts';
 
 export function findCli() {
   const explicit = process.env.MARMUSE_AGY?.trim();

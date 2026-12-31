@@ -17,7 +17,7 @@ export function checkClient(root, tsc) {
   if (contract.status !== 0) throw new Error(contract.stdout + contract.stderr);
   const result = spawnSync(process.execPath, [tsc, '--ignoreConfig', '--noEmit', '--allowJs', '--checkJs',
     '--strict', 'false', '--noUnusedLocals', '--skipLibCheck', '--target', 'es2022', '--module', 'esnext',
-    '--moduleResolution', 'bundler', '--pretty', 'false', 'client/src/entry.js'],
+    '--moduleResolution', 'bundler', '--pretty', 'false', 'hosts/dsh/client/entry.js'],
   { cwd: root, encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
   if (result.error) throw result.error;
   const output = result.stdout + result.stderr;

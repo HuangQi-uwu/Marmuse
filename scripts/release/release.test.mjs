@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { checkHostInputs, checkPreviewFiles } from '../desktop-boundaries.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -187,7 +188,7 @@ test('npm publication waiting tolerates delayed registry visibility and reports 
   assert.throws(() => publishWaitSeconds(), /RELEASE_NPM_WAIT_SECONDS/);
 });
 
-// 正式包里的客户端产物：exports["./client"] → dist/client.js。
+// 正式包里的客户端产物：exports["./client"] → .build/dsh/client.js。
 const labFiles = ['templates/lab/README.md', 'templates/lab/0000-示例/任务单.md',
   'templates/lab/0000-示例/作答/任务1.txt', 'templates/lab/0000-示例/探针/样本.txt',
   'templates/lab/solutions/0000-示例/参考解说明.md', 'templates/lab/solutions/0000-示例/作答/任务1.txt'];
@@ -223,7 +224,8 @@ const notices = [
 ];
 const guides = ['README.md', 'docs/images/architecture.png', 'docs/使用/安装.md', 'docs/使用/使用说明.md', 'docs/使用/课程包.md', 'docs/使用/releasing.md'];
 const tarballFiles = [...notices, ...guides, 'package.json', 'cordis.patch.yml', CLIENT_ENTRY,
-  'lib/plugin/dsh-plugin.ts', 'bin/marmuse.mjs',
+  'hosts/dsh/server/dsh-plugin.ts', 'hosts/dsh/server/dsh-session.ts', 'hosts/dsh/server/session-access.ts',
+  'hosts/dsh/server/dsh-tools.ts', 'bin/marmuse.mjs',
   'bin/dsh-plugin.mjs', 'bin/typescript-runtime.mjs', 'bin/learning-preset.mjs', 'bin/qa-preset.mjs',
   'lib/workspace/install.mjs', 'lib/workspace/notices.mjs',
   'locale/en.json', 'locale/zh.json', 'docs/images/icon.png',
@@ -265,7 +267,7 @@ test('tarball inspection rejects personal workspace, credentials and incomplete 
     assert.throws(() => validatePack({ ...pack, files: pack.files.filter(file => file.path !== required) }),
       error => error.message === `npm tarball is missing ${required}.`);
   }
-  for (const required of [...notices, ...guides, ...labFiles, 'cordis.patch.yml', 'lib/plugin/dsh-plugin.ts']) {
+  for (const required of [...notices, ...guides, ...labFiles, 'cordis.patch.yml', 'hosts/dsh/server/dsh-plugin.ts']) {
     assert.throws(() => validatePack({ ...pack, files: pack.files.filter(file => file.path !== required) }),
       error => error.message === `npm tarball is missing ${required}.`);
   }
@@ -273,9 +275,10 @@ test('tarball inspection rejects personal workspace, credentials and incomplete 
 
 test('the DSH client ships and retired artifacts are rejected', () => {
   const pack = tarballPack();
-  assert.throws(() => validatePack({ ...pack, files: pack.files.filter(entry => entry.path !== CLIENT_ENTRY) }), /missing dist\/client\.js/);
-  for (const path of ['dist/client.js.map', 'dist/client.notes.js', 'dist/client-notices.txt',
-    'lib/notes/store.ts', 'bin/openai-plugin.mjs', 'bin/antigravity-plugin.mjs',
+  assert.throws(() => validatePack({ ...pack, files: pack.files.filter(entry => entry.path !== CLIENT_ENTRY) }), /missing \.build\/dsh\/client\.js/);
+  for (const path of ['.build/dsh/client.js.map', 'dist/client.notes.js', 'dist/client-notices.txt',
+    'lib/host/antigravity.ts', 'lib/host/agy/session.ts', 'lib/notes/store.ts', 'bin/openai-plugin.mjs', 'bin/antigravity-plugin.mjs',
+    'hosts/antigravity/server/server.mjs', '.build/antigravity/reader.html', 'hosts/dsh/client/entry.js',
     'openai/marmuse/.codex-plugin/plugin.json', 'antigravity/marmuse/plugin.json']) {
     assert.throws(() => validatePack({ ...pack, files: [...pack.files, { path }] }), /Unexpected or private/, path);
   }
@@ -309,7 +312,7 @@ test('the real npm pack call always builds the client first: build, then pack --
   assert.ok(build >= 0, 'packPackage 必须自己构建客户端产物');
   assert.ok(pack > build, '构建必须在 npm pack 之前，且同一段里紧挨着');
   const packageInfo = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-  assert.equal(packageInfo.exports['./client'], './dist/client.js');
+  assert.equal(packageInfo.exports['./client'], './.build/dsh/client.js');
   assert.ok(packageInfo.files.includes(CLIENT_ENTRY));
   assert.equal(packageInfo.dependencies, undefined);
 });
@@ -404,4 +407,19 @@ test('GitHub 附件上传同一份包，重试时校验已有附件且不覆盖'
   release.assets.push(asset);
   assert.equal(await ensureReleaseAsset(release, '0.1.0', bytes, assert.fail), asset);
   await assert.rejects(ensureReleaseAsset(release, '0.1.0', Buffer.from('other'), assert.fail), /Conflicting/);
+});
+
+test('双端打包拒绝跨宿主依赖和伪装在资源目录中的运行代码', () => {
+  checkHostInputs('antigravity', ['client/src/app.js', 'lib/host/session.ts', 'hosts/antigravity/server/teaching.mjs']);
+  checkHostInputs('dsh', ['hosts/dsh/client/entry.js', 'client/src/app.js']);
+  for (const file of ['hosts/dsh/server/dsh-session.ts', 'hosts/dsh/client/entry.js', 'node_modules/@deepseek-ai/schemastery/index.js']) {
+    assert.throws(() => checkHostInputs('antigravity', [file]), /其他宿主/);
+  }
+  for (const file of ['hosts/antigravity/client/reader.js', 'node_modules/@modelcontextprotocol/core/index.js']) {
+    assert.throws(() => checkHostInputs('dsh', [file]), /其他宿主/);
+  }
+  for (const file of ['marmuse/hosts/dsh/server/dsh-plugin.ts', 'marmuse/cordis.patch.yml',
+    'marmuse/schemas/dsh.js', 'marmuse/preset/qa/agent.cordis.yml', 'marmuse/bin/agy.exe', 'marmuse/.learning/config.json']) {
+    assert.throws(() => checkPreviewFiles(new Set([file])), /额外文件/);
+  }
 });

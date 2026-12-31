@@ -1,7 +1,5 @@
 import { workspaceConfig } from '../workspace/configuration.ts';
 import { resolveWorkspace } from '../workspace/workspace.ts';
-import { toolHostFor } from '../host/dsh-tools.ts';
-import type { ToolContext } from '../host/dsh-tools.ts';
 import { createAccess, assertDeclaration } from '../guard/access.ts';
 import type { Declaration, DomainAccess } from '../guard/access.ts';
 import { unmetRequirement } from '../core/model.ts';
@@ -169,10 +167,4 @@ export function defineStudyTool(ctx: ServiceReader, spec: StudyToolSpec): ToolDe
       requires,
     },
   };
-}
-
-export function registerStudyTool(ctx: ServiceReader & ToolContext, spec: StudyToolSpec): void {
-  const host = toolHostFor(ctx);
-  const definition = defineStudyTool(ctx, spec);
-  host.register(spec.name, definition);
 }

@@ -96,7 +96,7 @@ async function startLocaleFixture(library) {
   const routes = new Map([
     ['/', ['text/html; charset=utf-8', html]],
     ['/host.js', ['text/javascript', host.contents]],
-    ['/client.js', ['text/javascript', fs.readFileSync(path.join(root, 'dist/client.js'))]],
+    ['/client.js', ['text/javascript', fs.readFileSync(path.join(root, '.build/dsh/client.js'))]],
     ['/api/marmuse/personalization', ['application/json', JSON.stringify({ workspace: library.workspace, profile: { values: {} } })]],
     ['/api/marmuse/library', ['application/json', JSON.stringify(library)]],
   ]);

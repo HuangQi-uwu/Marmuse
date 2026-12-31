@@ -141,7 +141,7 @@ test('编解码：原文 + 来源锚点往返逐字相等（引号、换行、�
 test('编解码：不是我们编的、坏掉的 ref 一律给 null（别拦发送）', () => {
   const bad = [
     ['空串（空选区）', ''],
-    ['宿主官方 @ 的那条 mention', '@src/dist/client.js'],
+    ['宿主官方 @ 的那条 mention', '@src/.build/dsh/client.js'],
     ['JSON 但 kind 不对', JSON.stringify({ kind: 'someone.else', text: 'x' })],
     ['JSON 但正文是空的', JSON.stringify({ v: 1, kind: QUOTE_REF_KIND, text: '' })],
     ['半截 JSON', '{"v":1,"kind":"marmuse.quote"'],

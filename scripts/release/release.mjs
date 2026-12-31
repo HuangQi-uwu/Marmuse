@@ -183,7 +183,7 @@ function requireWorkflow() {
 }
 
 // 正式客户端入口由 build:client 从阅读端源码生成。
-export const CLIENT_ENTRY = 'dist/client.js';
+export const CLIENT_ENTRY = '.build/dsh/client.js';
 
 /**
  * `npm pack --json` 的载荷。npm 11 及以前打出来是**数组**，npm 12 起改成**以包名为键的对象**：
@@ -217,12 +217,17 @@ export function validateDistribution(pack, root = process.cwd(), name = LOCAL_PA
   if (pkg.name !== pack.name || pkg.version !== pack.version || pkg.license !== 'MIT') {
     throw new Error('插件名称、版本或许可与分发配置不一致');
   }
+  if (pkg.exports?.['./client'] !== './' + CLIENT_ENTRY ||
+      pkg.imports?.['#marmuse/sessions'] !== './hosts/dsh/server/session-access.ts' ||
+      pkg.imports?.['#marmuse/tools'] !== './hosts/dsh/server/dsh-tools.ts') {
+    throw new Error('DSH 阅读器或会话适配器入口不匹配');
+  }
   if (pkg.bin?.marmuse || pkg.dsh?.bundle?.patch !== './cordis.patch.yml' || pkg.exports?.['.'] !== './bin/dsh-plugin.mjs'
       || pkg.exports?.['./learning-preset'] !== './bin/learning-preset.mjs' || pkg.exports?.['./qa-preset'] !== './bin/qa-preset.mjs') {
     throw new Error('栖白仅支持 DSH 原生插件入口');
   }
   for (const { path } of pack.files) {
-    if (!/^(dist|lib|locale|preset|templates|bin)\//.test(path)) continue;
+    if (!/^(\.build|hosts|lib|locale|preset|templates|bin)\//.test(path)) continue;
     const text = readFileSync(join(root, path), 'utf8');
     if (/bin\/marmuse\.mjs install|--mode standalone|StudyMate 工作台|企鹅三段|牛津金框|普林斯顿几何|岩波腰封|剑桥双线|斯普林格侧柱/.test(text)) {
       throw new Error('存在过期的安装或展示文案：' + path);
@@ -240,14 +245,16 @@ export function validatePack(pack, name = LOCAL_PACKAGE) {
   if (pack.name !== name || !VERSION.test(pack.version)) throw new Error('Unexpected npm package identity.');
   const files = pack.files.map(file => file.path);
   // npm 可能自动包含根目录的 README、LICENSE 和 COPYING 文件，校验时允许这些文件。
-  const allowed = /^(?:package\.json|cordis\.patch\.yml|CHANGELOG\.md|PROVENANCE\.md|README(?:\.[^/]*)?|LICEN[CS]E(?:\.[^/]*)?|COPYING(?:\.[^/]*)?|locale\/[^/]+\.json|dist\/client\.js|client\/vendor\/katex\/.+|bin\/[^/]+\.mjs|lib\/.+|preset\/(?:learning|qa|skills)\/.+|schemas\/[^/]+\.json|templates\/.+|docs\/README\.md|docs\/规范\/(?:文件归属|Agent交接协议|课件内容格式)\.md|docs\/images\/[^/]+\.(?:png|webp))$/u;
+  const allowed = /^(?:package\.json|cordis\.patch\.yml|CHANGELOG\.md|PROVENANCE\.md|README(?:\.[^/]*)?|LICEN[CS]E(?:\.[^/]*)?|COPYING(?:\.[^/]*)?|locale\/[^/]+\.json|\.build\/dsh\/client\.js|client\/vendor\/katex\/.+|bin\/[^/]+\.mjs|hosts\/dsh\/server\/[\w-]+\.ts|lib\/.+|preset\/(?:learning|qa|skills)\/.+|schemas\/[^/]+\.json|templates\/.+|docs\/README\.md|docs\/规范\/(?:文件归属|Agent交接协议|课件内容格式)\.md|docs\/images\/[^/]+\.(?:png|webp))$/u;
   for (const file of files) {
-    if (file === 'lib/workspace/skill-compat.mjs' || file.split('/').includes('..') || privatePath(file)
+    if (/^lib\/(?:[^/]+\/)*(?:antigravity(?:[-./]|$)|agy(?:[-./]|$)|mcp_config\.json$)/i.test(file)
+        || file === 'lib/workspace/skill-compat.mjs' || file.split('/').includes('..') || privatePath(file)
         || (!allowed.test(file) && !requiredNotices.includes(file) && !userGuides.includes(file)) || /^(?:lib\/notes\/|bin\/(?:openai-|antigravity-|zip\.mjs$))/.test(file) || /(^|\/)(?:\.env(?:\..*)?|\.npmrc|\.git|node_modules|__pycache__|\.DS_Store|[^/]+\.pyc)(\/|$)/.test(file)) {
       throw new Error(`Unexpected or private file in npm tarball: ${file}.`);
     }
   }
-  for (const required of [...requiredNotices, ...userGuides, 'README.md', 'PROVENANCE.md', 'cordis.patch.yml', CLIENT_ENTRY, 'lib/plugin/dsh-plugin.ts', 'bin/marmuse.mjs',
+  for (const required of [...requiredNotices, ...userGuides, 'README.md', 'PROVENANCE.md', 'cordis.patch.yml', CLIENT_ENTRY, 'hosts/dsh/server/dsh-plugin.ts',
+    'hosts/dsh/server/dsh-session.ts', 'hosts/dsh/server/session-access.ts', 'hosts/dsh/server/dsh-tools.ts', 'bin/marmuse.mjs',
     'bin/dsh-plugin.mjs', 'bin/typescript-runtime.mjs', 'bin/learning-preset.mjs', 'bin/qa-preset.mjs',
     'lib/workspace/install.mjs', 'lib/workspace/notices.mjs', 'lib/workspace/preset.ts', 'locale/en.json', 'locale/zh.json', 'docs/images/icon.png', 'docs/images/architecture.png', 'preset/learning/agent.cordis.yml', 'preset/qa/agent.cordis.yml', 'preset/skills/learning-system/SKILL.md']) {
     if (!files.includes(required)) throw new Error(`npm tarball is missing ${required}.`);
@@ -272,33 +279,37 @@ const bundleFiles = [
   'preset/learning/agent.cordis.yml', 'preset/qa/agent.cordis.yml',
 ];
 
+function runtimeManifest(source) {
+  const { scripts, devDependencies, ...manifest } = source;
+  return manifest;
+}
+
 export function publicManifest(source, version) {
   if (source.name !== LOCAL_PACKAGE || source.private !== true || !VERSION.test(version)) {
     throw new Error('Expected a private marmuse-local source and a stable release version.');
   }
-  const pkg = { ...source, name: PACKAGE, version };
+  const pkg = { ...runtimeManifest(source), name: PACKAGE, version };
   delete pkg.private;
-  delete pkg.scripts;
-  delete pkg.devDependencies;
   pkg.repository = { ...pkg.repository, url: pkg.repository.url.replace(/^https:/, 'git+https:') };
   assertPublishable(pkg);
   return pkg;
 }
 
-export function packPackage({ version, build = buildClient, execute = command } = {}) {
+export function packPackage({ version, local = false, build = buildClient, execute = command } = {}) {
   // --ignore-scripts 跳过了 prepack，因此先构建，避免打入旧的客户端。
   build(execute);
   const directory = mkdtempSync(join(process.env.RUNNER_TEMP || tmpdir(), 'marmuse-pack-'));
   const stage = join(directory, 'package');
   const list = packEntry(execute('npm', ['pack', '--json', '--ignore-scripts', '--dry-run', '--offline']).stdout);
   validateDistribution(list);
-  const manifest = publicManifest(jsonFile('package.json'), version ?? list.version);
+  const source = jsonFile('package.json');
+  const manifest = local ? runtimeManifest(source) : publicManifest(source, version ?? list.version);
   for (const { path } of list.files) {
     const target = join(stage, path);
     mkdirSync(dirname(target), { recursive: true });
     if (path === 'package.json') {
       writeJson(target, manifest);
-    } else if (bundleFiles.includes(path)) {
+    } else if (!local && bundleFiles.includes(path)) {
       const text = readFileSync(path, 'utf8');
       if (!text.includes(LOCAL_PACKAGE)) throw new Error('Missing local bundle reference in ' + path);
       writeFileSync(target, text.replaceAll(LOCAL_PACKAGE, PACKAGE));
@@ -308,20 +319,20 @@ export function packPackage({ version, build = buildClient, execute = command } 
   }
   const pack = packEntry(execute('npm', ['pack', '--json', '--ignore-scripts', '--offline',
     '--pack-destination', directory], { cwd: stage }).stdout);
-  validateDistribution(pack, stage, PACKAGE);
+  validateDistribution(pack, stage, manifest.name);
   const packed = new Set(pack.files.map(entry => entry.path));
-  if (list.files.some(entry => !packed.has(entry.path))) throw new Error('Public package lost files during staging.');
-  if (pack.filename !== `${PACKAGE}-${manifest.version}.tgz`) throw new Error('Unexpected tarball filename.');
+  if (list.files.some(entry => !packed.has(entry.path))) throw new Error('Package lost files during staging.');
+  if (pack.filename !== `${manifest.name}-${manifest.version}.tgz`) throw new Error('Unexpected tarball filename.');
   const file = join(directory, pack.filename);
   const integrity = `sha512-${createHash('sha512').update(readFileSync(file)).digest('base64')}`;
   if (integrity !== pack.integrity) throw new Error('Packed tarball does not match npm integrity.');
   return { ...pack, file, directory };
 }
 
-function preview(bump) {
+function preview(bump, local = false) {
   const version = bump ? releasePlan(process.cwd(), git(['rev-parse', 'HEAD']), bump).version : jsonFile('package.json').version;
-  const pack = packPackage({ version });
-  const out = resolve('.preview', pack.filename);
+  const pack = packPackage({ version, local });
+  const out = resolve(local ? 'dist' : '.preview', pack.filename);
   try {
     mkdirSync(dirname(out), { recursive: true });
     copyFileSync(pack.file, out);
@@ -553,6 +564,7 @@ async function publish() {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
     if (process.argv[2] === 'preview') preview(process.argv[3]);
+    else if (process.argv[2] === 'local') preview(undefined, true);
     else if (process.argv[2] === 'prepare') await prepare();
     else if (process.argv[2] === 'publish') await publish();
     else throw new Error('Usage: npm run release:preview or prepare|publish (GitHub Actions only)');

@@ -1,6 +1,6 @@
 /* 公式排版· **阅读端这一半**：题库字段接上同一个排版器、降级态可读、只接数学式
    ────────────────────────────────────────────────────────────────────────
-   这一张套件在 Node 里跑**真的 dist/client.js**（`fixtures/client_harness.mjs`），React 是桩：
+   这一张套件在 Node 里跑**真的 .build/dsh/client.js**（`fixtures/client_harness.mjs`），React 是桩：
    没有 DOM、`useEffect` 不执行。所以这里断言的是「页面里会长成什么元素树」，不是排版结果——
    排版结果与按需加载在 `scripts/tests/browser/math_test.mjs`（真 Chrome）里验。
 

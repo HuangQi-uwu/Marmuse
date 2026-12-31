@@ -1,16 +1,17 @@
 // 生产包沿用零依赖构建。只在显式运行体积对照时加载 esbuild。
+import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildClientSource, collectModules } from '../build-client.mjs';
 
 const list = text => text.split(',').map(name => name.trim()).filter(Boolean);
 
-// 和打包器一样，阅读端只支持同目录、具名静态导入，工厂直接调用 createPlugin。
+// 和打包器一样，阅读端只支持相对路径的具名静态导入，工厂直接调用 createPlugin。
 export function unusedExports(modules) {
-  const used = new Set(['entry.js:createPlugin']);
+  const used = new Set(['hosts/dsh/client/entry.js:createPlugin', 'entry.js:createPlugin']);
   const declared = [];
   for (const { name, source } of modules) {
-    for (const [, names, from] of source.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)['"]/gm)) {
-      for (const item of list(names)) used.add(from + ':' + item);
+    for (const [, names, from] of source.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"](\.{1,2}\/[^'"]+)['"]/gm)) {
+      for (const item of list(names)) used.add(path.posix.join(path.posix.dirname(name), from) + ':' + item);
     }
     for (const [, symbol, destructured] of source.matchAll(/^export\s+(?:async\s+)?(?:function|class|const|let|var)\s+(?:(\w+)|\{([^}]+)\})/gm)) {
       for (const item of list(symbol || destructured)) declared.push(name + ':' + item);
@@ -36,7 +37,7 @@ export function moduleReport(modules) {
 
 async function compare() {
   const { build } = await import('esbuild');
-  const resolveDir = fileURLToPath(new URL('../../client/src/', import.meta.url));
+  const resolveDir = fileURLToPath(new URL('../../hosts/dsh/client/', import.meta.url));
   const sizes = [];
   for (const treeShaking of [false, true]) {
     const result = await build({

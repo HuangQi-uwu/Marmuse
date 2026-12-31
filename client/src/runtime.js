@@ -1,4 +1,4 @@
-/* 宿主模块加载器提供的 React 运行时（由 dist/client.js 的 factory(require) 注入）。 */
+/* 宿主模块加载器提供的 React 运行时（由 .build/dsh/client.js 的 factory(require) 注入）。 */
 export const React = require('react');
 
 /**

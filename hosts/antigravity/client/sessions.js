@@ -94,7 +94,7 @@ export function readerSessions(request) {
       onServices(listener) { observers.add(listener); return () => observers.delete(listener); },
       production: (workspace, subject) => command({ workspace, subject, action: 'production' }),
       stopTask: id => command({ workspace, action: 'stop', id }),
-      repairPreview: true, coursePollMs: 1500,
+      coursePollMs: 1500,
     },
   };
 }

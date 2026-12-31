@@ -1,7 +1,7 @@
 // 阅读位置浏览器套件的夹具（不是断言套件，由 reading_position_test.mjs 加载）。
 //
 // 干两件事：
-//   1. 把 `dist/client.js` 原文包成能在浏览器里跑的**最小宿主**：冻结模块表里只有 react
+//   1. 把 `.build/dsh/client.js` 原文包成能在浏览器里跑的**最小宿主**：冻结模块表里只有 react
 //      一个键（照 package.json 的 exports["./client"] 与宿主的装载契约），别的一律没有；
 //   2. 造一份 `GET /api/marmuse/library` 的应答——形状抄 `lib/workspace/library.ts` 的
 //      `buildLibrary()` 返回值，锚点四态抄 `lib/core/anchors.ts` 的判定规则
@@ -309,7 +309,7 @@ window.addEventListener('error', function (event) { window.__marmuseBoot.push('e
 <script>window.__marmuseModules['react-dom/client'] = window.__marmuseModule.exports; window.__marmuseModule = { exports: {} };</script>
 
 <script>
-/* ④ 被测对象：dist/client.js 原文（一个字都不改）。它执行时只做两件事——
+/* ④ 被测对象：.build/dsh/client.js 原文（一个字都不改）。它执行时只做两件事——
       往 __ModuleLoader__ 登记工厂、把样式注进 <head>；工厂要等第一次 require 才跑。 */
 ${clientSource}
 </script>
@@ -435,7 +435,7 @@ window.__marmuse = {
 /* ── 资源表：交给 CDP 的 Fetch.fulfillRequest 逐条作答 ──────────────── */
 
 /**
- * @param {string} clientSource `dist/client.js` 原文
+ * @param {string} clientSource `.build/dsh/client.js` 原文
  * @returns {{path: string, type: string, body: string}[]}
  */
 export function buildAssets(clientSource) {

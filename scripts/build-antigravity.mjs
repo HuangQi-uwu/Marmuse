@@ -1,13 +1,14 @@
+import { checkHostInputs, checkPreviewFiles, previewSkills } from './desktop-boundaries.mjs';
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, cpSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const desktop = process.argv.includes('--desktop');
-// 从空目录构建桌面包，避免混入本机 dist 中的其他文件。
+// 从空目录构建桌面包，避免混入本地调试目录中的其他文件。
 using stage = desktop ? mkdtempDisposableSync(path.join(tmpdir(), 'marmuse-desktop-')) : null;
-const out = desktop ? path.join(stage.path, 'marmuse') : 'dist/antigravity';
+const out = desktop ? path.join(stage.path, 'marmuse') : '.build/antigravity';
 const source = 'hosts/antigravity';
 const katex = 'client/vendor/katex';
 const read = file => readFileSync(file, 'utf8');
@@ -17,11 +18,14 @@ const shared = {
   define: { MARMUSE_VERSION: JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
 };
 const [reader, server] = await Promise.all([
-  build({ ...shared, entryPoints: [source + '/reader.js'], platform: 'browser',
-    inject: [source + '/storage.js'] }),
-  build({ ...shared, entryPoints: [source + '/server.mjs'], platform: 'node', format: 'esm',
+  build({ ...shared, entryPoints: [source + '/client/reader.js'], platform: 'browser',
+    inject: [source + '/client/storage.js'] }),
+  build({ ...shared, entryPoints: [source + '/server/server.mjs'], platform: 'node', format: 'esm',
+    alias: { '#marmuse/sessions': './' + source + '/server/session-access.mjs' },
     banner: { js: 'import { createRequire } from "node:module";const require=createRequire(import.meta.url);' } }),
 ]);
+
+for (const result of [reader, server]) checkHostInputs('antigravity', Object.keys(result.metafile.inputs));
 
 const css = read(katex + '/katex.min.css').replace(/url\((fonts\/[\w-]+\.woff2)\)/g,
   (_, file) => 'url(data:font/woff2;base64,' + readFileSync(katex + '/' + file).toString('base64') + ')');
@@ -43,7 +47,7 @@ cpSync('docs/images/icon.png', out + '/icon.png');
 for (const file of ['schemas', 'LICENSE', 'LICENSES', 'THIRD_PARTY_NOTICES.md', 'PROVENANCE.md']) {
   cpSync(file, out + '/' + file, { recursive: true });
 }
-for (const name of ['learning-system', 'local-qa', 'lesson-design', 'layered-practice', 'repair-agent']) {
+for (const name of previewSkills) {
   const file = 'preset/skills/' + name + '/SKILL.md';
   cpSync(file, out + '/' + file);
 }
@@ -72,6 +76,10 @@ if (desktop) {
   for (const file of ['Install.cmd', 'README.txt']) {
     writeFileSync(path.join(stage.path, file), read(source + '/' + file).replace(/\r?\n/g, '\r\n'));
   }
+  const files = readdirSync(stage.path, { recursive: true, withFileTypes: true })
+    .filter(entry => !entry.isDirectory())
+    .map(entry => path.relative(stage.path, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
+  checkPreviewFiles(new Set(files));
   execFileSync(process.platform === 'win32' ? 'tar.exe' : 'bsdtar',
     ['-a', '-cf', archive, '--options', 'zip:hdrcharset=UTF-8', 'Install.cmd', 'README.txt', 'marmuse'], { cwd: stage.path });
   console.log('已生成 Antigravity 桌面包', archive);

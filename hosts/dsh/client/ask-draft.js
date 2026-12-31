@@ -1,4 +1,4 @@
-import { QUOTE_SOURCE_NAME } from './constants.js';
+import { QUOTE_SOURCE_NAME } from '../../../client/src/constants.js';
 import { referenceInsertFor, quoteSlots } from './dsh-reference.js';
 import { dshInputFacade } from './ask-host.js';
 const QUOTE_CHIP_DETECT_LENGTH = 1;

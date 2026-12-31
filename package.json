@@ -8,11 +8,15 @@
   "bin": {
     "marmuse-course": "bin/course-package.mjs"
   },
+  "imports": {
+    "#marmuse/sessions": "./hosts/dsh/server/session-access.ts",
+    "#marmuse/tools": "./hosts/dsh/server/dsh-tools.ts"
+  },
   "exports": {
     ".": "./bin/dsh-plugin.mjs",
     "./learning-preset": "./bin/learning-preset.mjs",
     "./qa-preset": "./bin/qa-preset.mjs",
-    "./client": "./dist/client.js",
+    "./client": "./.build/dsh/client.js",
     "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
@@ -38,9 +42,10 @@
   },
   "files": [
     "cordis.patch.yml",
-    "dist/client.js",
+    ".build/dsh/client.js",
     "client/vendor/katex/**",
     "lib/**",
+    "hosts/dsh/server/*.ts",
     "bin/*.mjs",
     "locale/*.json",
     "preset/skills/**",
@@ -73,7 +78,8 @@
     "build:client": "node scripts/build-client.mjs",
     "build:antigravity": "node scripts/build-antigravity.mjs",
     "pack:antigravity": "node scripts/build-antigravity.mjs --desktop",
-    "pack:desktop": "npm run pack:antigravity && npm pack --silent --pack-destination dist && node scripts/verify-desktop.mjs",
+    "pack:dsh": "node scripts/release/release.mjs local",
+    "pack:desktop": "npm run pack:antigravity && npm run pack:dsh && node scripts/verify-desktop.mjs",
     "test:antigravity": "npm run build:antigravity && node --test scripts/tests/test_antigravity.mjs",
     "prepack": "npm run build:client && npm run check:distribution",
     "check:privacy": "node scripts/release/privacy.mjs",

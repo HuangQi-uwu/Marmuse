@@ -1,6 +1,6 @@
 /* 三栏几何：让位顺序 +「装不下不许静默」的降级。
    ────────────────────────────────────────────────────────────────────────────────
-   为什么单开一条：三栏宽度分配那几个函数活在 `dist/client.js` 的工厂闭包里，浏览器里
+   为什么单开一条：三栏宽度分配那几个函数活在 `.build/dsh/client.js` 的工厂闭包里，浏览器里
    只有截图能看，而「任何画布宽度下都有一栏打得开」「并排的栏加起来不挤破中栏保底」
    这类话是**代数**，不是像素——用真浏览器一条条试太慢、也太脆。所以把分配写成纯函数
    （与 `test_client_pure.mjs` 同一套 `window.__MARMUSE_PURE__` 钩子），在这里按
@@ -26,7 +26,7 @@ import { clientTestSource } from './fixtures/client_test_source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8');
+const SOURCE = fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8');
 const CSS = extractCss(SOURCE);
 
 /** 把插件源码在 vm 里跑一遍，拿回它挂出来的纯函数（与 test_client_pure.mjs 同一套口径）。 */
@@ -41,7 +41,7 @@ function loadPure(storage, capture) {
   sandbox.globalThis = sandbox;
   sandbox.window.localStorage = storage;
   sandbox.__marmuse_client_internals = capture;
-  vm.runInNewContext(clientTestSource(), vm.createContext(sandbox), { filename: 'dist/client.js' });
+  vm.runInNewContext(clientTestSource(), vm.createContext(sandbox), { filename: '.build/dsh/client.js' });
   assert.ok(spec && typeof spec.factory === 'function', '插件没有调 window.__ModuleLoader__.load({factory})');
   const react = {
     createElement: () => null,

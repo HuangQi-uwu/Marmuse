@@ -1,6 +1,6 @@
 /* 在答疑预设内注册只读课件工具，不注册学习预设中的写入工具。技能和联网工具由 preset/qa/agent.cordis.yml 声明。 */
 
-import { registerStudyTool } from './define.ts';
+import { registerStudyTool } from './register.ts';
 import { lessonReadTool } from './lesson-read.ts';
 import type { ServiceReader } from '../core/model.ts';
 

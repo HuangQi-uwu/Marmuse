@@ -1,10 +1,10 @@
 import { removeTree } from '../fixtures/fs-rm.mjs';
-// 课件页阅读位置三级恢复· 真 Chrome 里跑真 `dist/client.js`
+// 课件页阅读位置三级恢复· 真 Chrome 里跑真 `.build/dsh/client.js`
 //
 //   node scripts/tests/browser/reading_position_test.mjs
 //
 // 为什么值得单写一套：位置恢复的另一半（量 DOM、读写本地偏好、切视图不丢）只有真浏览器
-// 跑得出来。这里**不测夹具**——把 `dist/client.js` 原文喂给一个最小的模块装载器
+// 跑得出来。这里**不测夹具**——把 `.build/dsh/client.js` 原文喂给一个最小的模块装载器
 // （照宿主冻结模块表的样子，只有 react 一个键），用真 React 挂出 `MarmuseApp` 本体，
 // 再用 CDP 点真按钮、滚真滚动区、读真 DOM 属性。
 //
@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { requireBrowser } from './harness.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CLIENT = path.join(HERE, '..', '..', '..', 'dist', 'client.js');   // scripts/tests/browser → 仓库根
+const CLIENT = path.join(HERE, '..', '..', '..', '.build', 'dsh', 'client.js');   // scripts/tests/browser → 仓库根
 const FIXTURE = path.join(HERE, '..', 'fixtures', 'reading_position_fixture.mjs');
 
 const TOLERANCE = 10;         // 像素容差：clamp 与重排都会差几个像素，差一整屏才是错
@@ -34,7 +34,7 @@ const SETTLE_MS = 1800;       // 实现里的恢复重试窗口是 1500ms，留�
    （`requireBrowser` 内部按 `EXIT_SKIP` 退出，退出码 3 不算通过）。 */
 const chrome = requireBrowser('reading_position');   // { path, source }
 
-/* ── 夹具：`dist/client.js` + 最小装载器 → 一份能上屏的资源表 ─────────── */
+/* ── 夹具：`.build/dsh/client.js` + 最小装载器 → 一份能上屏的资源表 ─────────── */
 
 /* 说明符必须是 `file://` URL：Windows 上 `import('C:\\…')` 会被当成协议 `c:` 直接报错
    （`ERR_UNSUPPORTED_ESM_URL_SCHEME`）。这一行以前被上面那个「永远跳过」的探测挡着，没机会跑到。 */

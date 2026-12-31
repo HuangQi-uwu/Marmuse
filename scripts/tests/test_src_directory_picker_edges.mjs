@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canPickDirectory, selectDirectory } from '../../client/src/directory-picker.js';
+import { canPickDirectory, selectDirectory } from '../../hosts/dsh/client/directory-picker.js';
 
 test('能力判断识别服务并拒绝缺失选择器', async () => {
   assert.equal(canPickDirectory({ pickDirectory() { return null; } }), true);

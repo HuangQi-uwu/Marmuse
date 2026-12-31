@@ -1,4 +1,4 @@
-import type { ToolHost } from './contracts.ts';
+import type { ToolHost } from '../../../lib/host/contracts.ts';
 
 export interface ToolContext {
   toolHost?: ToolHost;

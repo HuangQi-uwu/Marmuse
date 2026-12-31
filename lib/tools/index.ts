@@ -1,12 +1,12 @@
 /* 插件入口在宿主层注册工作区监听，学习预设在自己的作用域内注册学习工具。
    registerMarmuse 保留同时注册两者的兼容行为。答疑工具由独立预设注册。 */
 
-import { registerStudyTool } from './define.ts';
+import { registerStudyTool } from './register.ts';
+export { registerStudyTool };
 
 // 转出去给「往注册点加一行」的子系统与测试用：造工具、域词表、越权错误。
-// （`registerStudyTool` 自己也在下面被用到，所以这里是 import + export 两件事。）
 export { createAccess, DomainViolationError, matchesPattern } from '../guard/access.ts';
-export { defineStudyTool, registerStudyTool, UNAVAILABLE_SCHEMA } from './define.ts';
+export { defineStudyTool, UNAVAILABLE_SCHEMA } from './define.ts';
 export { DOMAINS } from '../guard/domains.ts';
 export { probeModel } from '../core/model.ts';
 export type { Domain } from '../guard/domains.ts';
@@ -24,7 +24,7 @@ import { LESSON_READ_TOOL_NAME } from './lesson-read.ts';
 import { learningMemoryTool } from './learning-memory.ts';
 
 /** `ctx.inject(['tools'], …)` 给的那层上下文：只用得到这几个成员。 */
-import type { ToolContext } from '../host/dsh-tools.ts';
+import type { ToolContext } from '#marmuse/tools';
 export interface StudyPluginContext extends ServiceReader, ToolContext {}
 
 /* ── 各子系统的注册函数 ────────────────────────────────────────────────── */
@@ -74,7 +74,7 @@ export function registerMarmuseTools(ctx: StudyPluginContext): void {
 
 /**
  * **宿主层**：注册进插件所在的 **profile 根**——进程级工作区文件监听
- * （工作区一变就往通知总线上发一条；推给打开的页面由 `lib/plugin/dsh-plugin.ts` 那条 SSE 路由负责）。
+ * （工作区一变就往通知总线上发一条；推给打开的页面由 `hosts/dsh/server/dsh-plugin.ts` 那条 SSE 路由负责）。
  */
 export function registerMarmuseHost(ctx: StudyPluginContext): void {
   registerWatch(ctx);

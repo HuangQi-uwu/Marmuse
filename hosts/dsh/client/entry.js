@@ -1,18 +1,18 @@
-import { withChatSurface } from './chat-surface.js';
-import { MarmuseApp, MarmuseIcon } from './app.js';
-import { installReaderHost } from './reader-host.js';
+import { withChatSurface } from '../../../client/src/chat-surface.js';
+import { MarmuseApp, MarmuseIcon } from '../../../client/src/app.js';
+import { installReaderHost } from '../../../client/src/reader-host.js';
 import { dshReaderHost } from './dsh-reader.js';
 import { hostServices, setService } from './ask-host.js';
 import { quoteReferenceSource } from './dsh-reference.js';
-import { PAGE_NS } from './constants.js';
+import { PAGE_NS } from '../../../client/src/constants.js';
 import { hostService } from './dsh-service.js';
 import { bindDshLocale } from './dsh-locale.js';
-import { registerReaderLocale, rt, subscribeReaderLocale, useReaderLocale } from './reader-locale.js';
-import { RenderBoundary } from './render-boundary.js';
-import { h } from './runtime.js';
+import { registerReaderLocale, rt, subscribeReaderLocale, useReaderLocale } from '../../../client/src/reader-locale.js';
+import { RenderBoundary } from '../../../client/src/render-boundary.js';
+import { h } from '../../../client/src/runtime.js';
 import { bindDesktopSettings } from './desktop-settings.js';
 import { DSH_CSS } from './dsh-styles.js';
-import { CSS, injectStyles } from './styles.js';
+import { CSS, injectStyles } from '../../../client/src/styles.js';
 
 installReaderHost(dshReaderHost);
 

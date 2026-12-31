@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { writeAtomicFile } from '../../lib/workspace/atomic-file.ts';
-import { revisionFile } from '../../lib/workspace/revisions.ts';
-import { parseAnchors } from '../../lib/core/anchors.ts';
-import { readYaml } from '../../lib/workspace/library-files.ts';
-import { buildSubject } from '../../lib/workspace/library.ts';
-import { courseDirectory } from '../../lib/workspace/course-settings.ts';
-import { readSupplementRequest } from '../../lib/workspace/supplements.ts';
+import { writeAtomicFile } from '../../../lib/workspace/atomic-file.ts';
+import { revisionFile } from '../../../lib/workspace/revisions.ts';
+import { parseAnchors } from '../../../lib/core/anchors.ts';
+import { readYaml } from '../../../lib/workspace/library-files.ts';
+import { buildSubject } from '../../../lib/workspace/library.ts';
+import { courseDirectory } from '../../../lib/workspace/course-settings.ts';
+import { readSupplementRequest } from '../../../lib/workspace/supplements.ts';
 
 const read = file => fs.readFileSync(file, 'utf8');
 const json = (file, value) => writeAtomicFile(file, JSON.stringify(value, null, 2));

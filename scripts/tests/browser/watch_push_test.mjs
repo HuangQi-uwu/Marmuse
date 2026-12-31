@@ -3,13 +3,13 @@ import { removeTree } from '../fixtures/fs-rm.mjs';
    ────────────────────────────────────────────────────────────────────────────────
    为什么要有这一条：这张 ticket 的验收第一条是「改一个课件文件：打开的页面收到推送并更新，
    **无需手动刷新**」。服务端那一节在真 DSH 探针里验过（改文件 → 收到通知），页面那一节在
-   Node 里用同一份 dist/client.js 验过（通知 → 静默重取 → 沿用旧引用）。剩下唯一没被真东西
+   Node 里用同一份 .build/dsh/client.js 验过（通知 → 静默重取 → 沿用旧引用）。剩下唯一没被真东西
    连起来的一段是**浏览器的 EventSource ↔ 默认 webServer 推送路由**：这条只有真浏览器能验。
 
    夹具怎么搭：
      · 一个**真 HTTP 服务**：/ 给夹具页，/api/marmuse/library 现读临时工作区，
        /plugins/marmuse/events 直接走 lib/watch 注册的 webServer 处理器；
-     · 页面里是真的 fetch 与真的 EventSource（**不 stub**），插件本体是从 dist/client.js
+     · 页面里是真的 fetch 与真的 EventSource（**不 stub**），插件本体是从 .build/dsh/client.js
        现取的（不手抄一份标记）；
      · 监听走 Node fs.watch 后端（这台机器上有没有 ctx.fs 不由我们定），DSH_HOME 指向
        临时配置，工作区现造、跑完即弃。
@@ -63,7 +63,7 @@ function makeWorkspace() {
 /* ── 真 HTTP 服务：页面 + 数据 + SSE ───────────────────────────────────── */
 
 function buildPage() {
-  const source = fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8');
+  const source = fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8');
   const css = extractCss(source);
   return `<!doctype html>
 <html lang="zh">
@@ -90,7 +90,7 @@ function buildPage() {
 <script>
   (function () {
     var spec = window.__MarmuseSpec;
-    if (!spec) throw new Error('dist/client.js 没有向 window.__ModuleLoader__ 登记');
+    if (!spec) throw new Error('.build/dsh/client.js 没有向 window.__ModuleLoader__ 登记');
     var mod = spec.factory(function (name) { return name === 'react' ? window.MiniReact : undefined; });
     var Main = null;
     mod.apply({
@@ -126,7 +126,7 @@ async function serve({ workspace, sseRoute, page, miniReact }) {
         if (pathname === '/client.js' || pathname === '/mini-react.js') {
           res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
           res.end(pathname === '/client.js'
-            ? fs.readFileSync(path.join(ROOT, 'dist', 'client.js'))
+            ? fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'))
             : fs.readFileSync(miniReact));
           return;
         }

@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
-import { validateCurriculum } from '../../lib/core/validate-curriculum.ts';
-import { courseDirectory } from '../../lib/workspace/course-settings.ts';
-import { readYaml } from '../../lib/workspace/library-files.ts';
-import { revisionFile } from '../../lib/workspace/revisions.ts';
-import { writeAtomicFile } from '../../lib/workspace/atomic-file.ts';
+import { validateCurriculum } from '../../../lib/core/validate-curriculum.ts';
+import { courseDirectory } from '../../../lib/workspace/course-settings.ts';
+import { readYaml } from '../../../lib/workspace/library-files.ts';
+import { revisionFile } from '../../../lib/workspace/revisions.ts';
+import { writeAtomicFile } from '../../../lib/workspace/atomic-file.ts';
 import { object } from './author.mjs';
 
 const resource = file => fs.readFileSync(new URL('../../' + file, import.meta.url), 'utf8');

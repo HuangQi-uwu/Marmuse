@@ -41,12 +41,16 @@ const DOMAIN_RULES = {
   vendor:    { allow: [], builtin: false, package: false },  // 随包发的第三方资源（client/vendor/katex/**）
 };
 
-const CLIENT_MODULE = 'client/src/entry.js';
-const SCAN_ROOTS = ['lib', 'bin', 'client'];
+const CLIENT_MODULE = 'hosts/dsh/client/entry.js';
+const SCAN_ROOTS = ['lib', 'bin', 'client', 'hosts/dsh'];
 const MODULE_EXTENSIONS = ['.ts', '.mts', '.cts', '.js', '.mjs', '.cjs'];
 
 function domainOf(relativePath) {
   const parts = relativePath.split('/');
+  if (parts[0] === 'hosts' && parts[1] === 'dsh') {
+    if (parts[2] === 'client') return 'client';
+    if (parts[2] === 'server') return parts[3] === 'dsh-plugin.ts' ? 'plugin' : 'host';
+  }
   if (parts[0] === 'client') return parts[1] === 'vendor' ? 'vendor' : 'client';
   if (parts[0] === 'lib') return parts.length === 2 ? 'lib' : parts[1];
   return parts[0];
@@ -191,6 +195,7 @@ function resolveRelative(fromFile, specifier) {
 }
 
 function buildGraph() {
+  const aliases = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).imports;
   const modules = [...MODULE_FILES].sort();
   const edges = [];
   const externals = [];
@@ -202,6 +207,12 @@ function buildGraph() {
     const { specifiers, dynamic } = importsOf(source);
     const domain = domainOf(file);
     for (const specifier of specifiers) {
+      if (specifier.startsWith('#marmuse/')) {
+        const target = aliases[specifier].slice(2);
+        assert.ok(MODULE_FILES.has(target), target);
+        edges.push({ from: file, to: target, specifier });
+        continue;
+      }
       if (specifier.startsWith('node:')) { externals.push({ from: file, domain, specifier, kind: 'builtin' }); continue; }
       if (!RELATIVE_SPECIFIER.test(specifier)) { externals.push({ from: file, domain, specifier, kind: 'package' }); continue; }
       const resolved = resolveRelative(file, specifier);
@@ -564,14 +575,12 @@ test('域规则表自洽：键是域、allow 指向已登记的域、每个域�
 });
 
 test('业务模块不能直接挂载 DSH 会话、调用宿主网络或访问聊天组件', () => {
-  const adapters = new Set(['entry.js', 'ask-host.js', 'ask-draft.js', 'directory-picker.js', 'desktop-settings.js',
-    'dsh-reader.js', 'dsh-reference.js', 'dsh-locale.js', 'dsh-service.js', 'dsh-styles.js']);
   for (const file of fs.readdirSync(path.join(ROOT, 'client/src'), { recursive: true })) {
-    if (!file.endsWith('.js') || adapters.has(file)) continue;
+    if (!file.endsWith('.js')) continue;
     const source = fs.readFileSync(path.join(ROOT, 'client/src', file), 'utf8');
     const { code } = maskSource(source);
     for (const target of importsOf(source).specifiers) {
-      assert.ok(!adapters.has(path.basename(target)) && !target.includes('@deepseek-ai/'), file + ' → ' + target);
+      assert.ok(!target.includes('hosts/') && !target.includes('@deepseek-ai/'), file + ' → ' + target);
     }
     assert.doesNotMatch(source, /--(?:dsw|dsh)-|__DSH_|data-(?:conversation-variant|composer-seat)/, file);
     assert.doesNotMatch(code, /\b(?:hostKit|hostService|draftRev|insertReference|hostServices|SessionProvider|renderFactorySlot|dshReaderHost|EventSource)\b|\bfetch\s*\(|\.retain\s*\(/, file);

@@ -128,7 +128,7 @@ test('路由挂得上：路径、方法、请求体，以及缺 connection 时�
   assert.equal(routes.length, 1);
   const [route] = routes;
   assert.equal(route.path, ATTEMPTS_PATH);
-  assert.equal(route.path, '/api/marmuse/attempts', '阅读端 dist/client.js 的 ATTEMPTS_ENDPOINT 必须与它逐字一致');
+  assert.equal(route.path, '/api/marmuse/attempts', '阅读端 .build/dsh/client.js 的 ATTEMPTS_ENDPOINT 必须与它逐字一致');
   assert.deepEqual(route.methods, ['POST'], '只开写；读走 payload 的 node.attempts，不另开一条读路径');
   assert.equal(route.requestBody, 'buffered');
   assert.equal(typeof route.fetch, 'function');

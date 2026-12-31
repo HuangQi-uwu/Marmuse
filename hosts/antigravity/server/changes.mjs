@@ -1,7 +1,7 @@
-import { nodeObserver, startTreeWatch } from '../../lib/watch/tree.ts';
-import { isSubjectSlug } from '../../lib/workspace/paths.ts';
-import { workspaceConfig } from '../../lib/workspace/configuration.ts';
-import { resolveWorkspace } from '../../lib/workspace/workspace.ts';
+import { nodeObserver, startTreeWatch } from '../../../lib/watch/tree.ts';
+import { isSubjectSlug } from '../../../lib/workspace/paths.ts';
+import { workspaceConfig } from '../../../lib/workspace/configuration.ts';
+import { resolveWorkspace } from '../../../lib/workspace/workspace.ts';
 
 // 同一 MCP 服务的全页与侧栏共用目录句柄。等待通知不占书库任务锁。
 export function libraryChanges() {

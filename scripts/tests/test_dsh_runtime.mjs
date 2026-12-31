@@ -329,7 +329,7 @@ async function probeNativeTools(app, home, presetTools, presetScope) {
      3. 改一个课件文件 / 新建一个科目 → 通知真的推过来（`{kind:'changed',domains,at,seq}`）。
 
    **不验**：浏览器里的 EventSource（那要真浏览器）。页面侧的接线由
-   scripts/tests/test_watch_client.mjs 拿同一份 dist/client.js 在 VM 里跑过。
+   scripts/tests/test_watch_client.mjs 拿同一份 .build/dsh/client.js 在 VM 里跑过。
    `modelRequestsIssued: 0` 这条边界不变。 */
 function prepareWatchWorkspace(home) {
   // 工作区用**夹具那一个**（MARMUSE_WORKSPACE）：插件 apply 时跑的 installPayload 会按

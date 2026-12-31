@@ -13,7 +13,7 @@ import { packEntry, validateDistribution } from '../release/release.mjs';
 import { COPY_ALL } from './fixtures/copy.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const plugin = pathToFileURL(path.join(root, 'lib/plugin/dsh-plugin.ts')).href;
+const plugin = pathToFileURL(path.join(root, 'hosts/dsh/server/dsh-plugin.ts')).href;
 // 原生加载下引擎就是**已安装的包自身**——package.json 与 package.json 里 files 带的
 // scripts/、templates/、schemas/、docs/、preset/skills 都在这个目录里。
 const packageSkills = path.join(root, 'preset', 'skills').split(path.sep).join('/');
@@ -209,7 +209,7 @@ test('registry failures are reported without stopping the host or deleting learn
 });
 
 test('public entry re-exports the plugin contract (inject / apply / Config)', async () => {
-  // 宿主读的是 package.json exports["."] 那个 `.mjs`，不是 `lib/plugin/dsh-plugin.ts`：
+  // 宿主读的是 package.json exports["."] 那个 `.mjs`，不是 `hosts/dsh/server/dsh-plugin.ts`：
   // Config 只写在 TS 里、入口忘了转出去，schema 就永远读不到（Config provider 报 absent）。
   const entry = await import(pathToFileURL(path.join(root, 'bin', 'dsh-plugin.mjs')).href);
   assert.deepEqual(entry.inject, ['agentPresets']);
@@ -219,12 +219,12 @@ test('public entry re-exports the plugin contract (inject / apply / Config)', as
 
 test('an install-boundary failure is reported without stopping the host or creating installation files', t => {
   const f = fixture(t);
-  const pluginDir = path.join(f.dir, 'plugin');
-  const workspaceDir = path.join(f.dir, 'workspace');
+  const pluginDir = path.join(f.dir, 'hosts/dsh/server');
+  const workspaceDir = path.join(f.dir, 'lib/workspace');
   fs.mkdirSync(pluginDir, { recursive: true });
   fs.mkdirSync(workspaceDir, { recursive: true });
   const copied = path.join(pluginDir, 'dsh-plugin.ts');
-  fs.copyFileSync(path.join(root, 'lib/plugin/dsh-plugin.ts'), copied);
+  fs.copyFileSync(path.join(root, 'hosts/dsh/server/dsh-plugin.ts'), copied);
   // schemastery 由宿主提供：放进临时目录，模拟「宿主在，但插件安装边界失败」。
   provideHostSchema(f.dir);
   fs.writeFileSync(path.join(workspaceDir, 'install.mjs'),

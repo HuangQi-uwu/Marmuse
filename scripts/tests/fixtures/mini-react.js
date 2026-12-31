@@ -1,8 +1,8 @@
 /* 迷你 React：**只够跑 Marmuse 阅读端**的小渲染器，给浏览器 QA 的夹具页用。
    ────────────────────────────────────────────────────────────────────────────────
-   为什么要有它：`dist/client.js` 是构建后的插件，它只从宿主的冻结模块表里拿
+   为什么要有它：`.build/dsh/client.js` 是构建后的插件，它只从宿主的冻结模块表里拿
    `react`。QA 夹具里没有宿主，也没有 React（仓库不装 react，宿主那份是打包进 bundle 的），
-   而我们要跑的是**真的 dist/client.js**——不是把标记抄一份到夹具里（那样两份立刻漂移）。
+   而我们要跑的是**真的 .build/dsh/client.js**——不是把标记抄一份到夹具里（那样两份立刻漂移）。
 
    所以写一个够用的替身，覆盖插件实际用到的那一面（`grep` 过：只用
    createElement / Fragment + useState/useEffect/useMemo/useRef/useCallback）：
@@ -254,7 +254,7 @@
       if (key === 'key' || key === 'children' || value === null || value === undefined) continue;
       if (key === 'ref') {
         // **回调 ref 也要认**（React 两种都支持）：阅读端把正文滚动区挂成回调 ref
-        // （`useReadingPosition` 的 attach，dist/client.js 的 .mm-center__body），它顺手记下
+        // （`useReadingPosition` 的 attach，.build/dsh/client.js 的 .mm-center__body），它顺手记下
         // `bodyRef.current` —— 问答引用的捕获就靠这个节点判「选区在不在正文里」。
         // 只认对象 ref 的话 `bodyRef.current` 恒为 null，引用永远捕不到，看上去像客户端坏了。
         // 夹具每次重渲染整树重建，所以每次都会拿新节点调一次——真 React 只在挂载/卸载时调，

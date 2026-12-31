@@ -1,4 +1,4 @@
-import { teachingAvailable } from './reader-host.js';
+import { teachingAvailable, teachingService } from './reader-host.js';
 import { BookCover } from './book-cover.js';
 import { badge, noticeBox } from './ui-feedback.js';
 import { lastReadLesson } from './position-storage.js';
@@ -220,7 +220,7 @@ export function SubjectPage({
           h('h2.mm-planning-empty__title', null, '大纲正在规划中'),
           h('p.mm-planning-empty__desc', null, '与学习总控确认学习范围、基础与节奏后，这里会自动生成完整的章节目录。'),
           teaching ? h('button.mm-desk__cta', { type: 'button', onClick: openCoachTab }, '回到建纲对话 →')
-            : h('p.mm-meta', null, '连接 agy 后可继续建纲。'))
+            : h('p.mm-meta', null, '连接 ' + teachingService() + ' 后可继续建纲。'))
         : [
           teaching && supplement ? h(SupplementForm, { key: 'supp-form', subject, workspace, onClose: () => setSupplement(false),
             onSubmitted: result => { setSubmitted(result); setSupplement(false); openCoachTab(); } }) : null,

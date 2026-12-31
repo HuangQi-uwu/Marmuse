@@ -1,7 +1,7 @@
 import { removeTree } from '../fixtures/fs-rm.mjs';
 /* 验收（③ 阅读端标注）· 真浏览器里走一遍「划选 → CSS.highlights 绘色 → 点击高亮读注释 → 刷新仍在 → 失效重绑」
    ────────────────────────────────────────────────────────────────────────────────
-   这一条把**真的 dist/client.js**挂在夹具页里，页面与宿主之间走**真 HTTP**：GET payload 由本进程的
+   这一条把**真的 .build/dsh/client.js**挂在夹具页里，页面与宿主之间走**真 HTTP**：GET payload 由本进程的
    迷你宿主现读工作区给，POST 走**本进程实现的 `/api/marmuse/annotations` 契约**（前后端同构
    `{ node, operationId, updatedAt, items }` + `expectedVersion`）。
    浏览器二进制探测不到就明确跳过（退出码 3），不是静默绿。
@@ -89,7 +89,7 @@ function hostTokenCss() {
 }
 
 function fixtureHtml() {
-  const css = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+  const css = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
   return `<!doctype html>
 <html lang="zh">
 <head>
@@ -110,7 +110,7 @@ ${hostTokenCss()}</style>
 <script>
   (function () {
     var spec = window.__MarmuseSpec;
-    if (!spec) throw new Error('dist/client.js 没有向 window.__ModuleLoader__ 登记');
+    if (!spec) throw new Error('.build/dsh/client.js 没有向 window.__ModuleLoader__ 登记');
     var mod = spec.factory(function (name) { return name === 'react' ? window.MiniReact : undefined; });
     var Main = null;
     mod.apply({
@@ -156,7 +156,7 @@ function startHost(workspace, state, reads) {
     try {
       if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
       if (url.pathname === '/fixture.html' || url.pathname === '/') return send(200, html, 'text/html; charset=utf-8');
-      if (url.pathname === '/client.js') return send(200, fs.readFileSync(path.join(ROOT, 'dist', 'client.js')), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/client.js') return send(200, fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js')), 'text/javascript; charset=utf-8');
       if (url.pathname === '/mini-react.js') return send(200, fs.readFileSync(path.join(HERE, '..', 'fixtures', 'mini-react.js')), 'text/javascript; charset=utf-8');
       if (url.pathname === '/api/marmuse/personalization') {
         return send(200, JSON.stringify({ workspace, profile: { values: {} } }), 'application/json');

@@ -6,9 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../..', import.meta.url));
-const CLIENT_FILE = path.join(ROOT, 'dist', 'client.js');
+const CLIENT_FILE = path.join(ROOT, '.build', 'dsh', 'client.js');
 
-/** 宿主冻结模块表恰好 9 个键；`dist/client.js` 按插件规范只许用 `react`。 */
+/** 宿主冻结模块表恰好 9 个键；`.build/dsh/client.js` 按插件规范只许用 `react`。 */
 const RUNTIME_MODULES = ['react'];
 
 /**
@@ -103,11 +103,11 @@ export function loadClient(options) {
      宿主那边是「工厂永远不执行」，比语法错更难查。 */
   const isModuleSyntax = /^\s*(import|export)\s|\bimport\.meta\b/m.test(source);
   if (isModuleSyntax) {
-    throw new Error('dist/client.js 出现了 ESM 语法（import / export / import.meta）：'
+    throw new Error('.build/dsh/client.js 出现了 ESM 语法（import / export / import.meta）：'
       + '宿主按 exports["./client"] 把它当浏览器插件加载，加了 export 就不再执行工厂');
   }
   new Function('window', 'document', 'navigator', source)(sandbox, undefined, undefined);
-  if (loaded.length !== 1) throw new Error(`dist/client.js 应该恰好注册一次，实际 ${loaded.length} 次`);
+  if (loaded.length !== 1) throw new Error(`.build/dsh/client.js 应该恰好注册一次，实际 ${loaded.length} 次`);
   const entry = loaded[0];
   if (typeof entry.factory !== 'function') throw new Error('注册项里没有 factory');
 

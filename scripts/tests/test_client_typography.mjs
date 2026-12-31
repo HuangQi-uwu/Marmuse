@@ -27,7 +27,7 @@ import { extractCss, parseTokenBlock } from './fixtures/client-css.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 
-const CSS = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+const CSS = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
 const TOKENS = parseTokenBlock(CSS);
 
 /** 控件与元信息档的天花板：固定界面字号（≤ 15px，即小号正文档）允许写字面 px，超过则必须引阶梯 token。 */
@@ -202,7 +202,7 @@ test('面包屑的宽度上限按全角字算（em），不按 ch', () => {
      · 复位规则漏掉一类容器，提示卡与列表项里的字跟着正文一起缩进，层级叠成三级；
      · 复位规则写在 `.mm-doc p` **前面**——同特异度下后写的赢，那几条从来没生效过。
    这四条都是**取值与位置**，静态读 CSS 就读得出来，所以断在这里，不靠人看截图。
-   取值口径（首行 2 字符、每级 2 字符）的出处写在 `dist/client.js` 的 token 块里：
+   取值口径（首行 2 字符、每级 2 字符）的出处写在 `.build/dsh/client.js` 的 token 块里：
    Word 的 `firstLineChars="200"` 与列表族 `left="360"/"720"/"1080"` 指向同一个数。 */
 
 /** 取一条 token 的字面值（没有这个 token 直接判失败——它是缩进的唯一落点）。 */

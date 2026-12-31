@@ -63,15 +63,15 @@ function materialize(source) {
 
 test('正式包只交付一个客户端入口，不引入 Host 运行时依赖', () => {
   const info = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-  assert.equal(info.exports['./client'], './dist/client.js');
+  assert.equal(info.exports['./client'], './.build/dsh/client.js');
   assert.deepEqual(Object.keys(info.exports).filter(key => key.startsWith('./client/')), []);
-  assert.deepEqual(info.files.filter(item => item.startsWith('dist/')).sort(), ['dist/client.js']);
+  assert.deepEqual(info.files.filter(item => item.startsWith('.build/')).sort(), ['.build/dsh/client.js']);
   assert.deepEqual(Object.keys(info.dependencies || {}), []);
   assert.deepEqual(Object.keys(info.optionalDependencies || {}), []);
 });
 
 test('真实入口产物是单次正式登记的普通脚本，未夹带构建机器路径', () => {
-  const source = fs.readFileSync(path.join(root, 'dist/client.js'), 'utf8');
+  const source = fs.readFileSync(path.join(root, '.build/dsh/client.js'), 'utf8');
   assert.equal(source, buildClientSource());
   assert.equal(buildClientSource(), source, "重复构建逐字节一致");
   assert.doesNotMatch(source, /__marmuse_client_internals|\bTEST_HOOK\b|\bmdAttrs\b|reading-position/);
@@ -86,7 +86,7 @@ test('真实入口产物是单次正式登记的普通脚本，未夹带构建�
 });
 
 test('正式构建仅在右栏服务可用时注册原生开始项，与旧全宽入口共用阅读端', () => {
-  const source = fs.readFileSync(path.join(root, 'dist/client.js'), 'utf8');
+  const source = fs.readFileSync(path.join(root, '.build/dsh/client.js'), 'utf8');
   const { plugin, ctx, effects, requested } = materialize(source);
   assert.deepEqual(requested, ['react']);
   const slots = new Map();

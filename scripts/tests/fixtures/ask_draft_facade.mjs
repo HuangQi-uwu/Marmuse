@@ -1,7 +1,7 @@
 /* Node 侧的薄壳：把共用假门面（浏览器脚本 `ask_draft_facade.js`）取出来。
    ────────────────────────────────────────────────────────────────────────
    浏览器夹具要用 `<script src>` 原样加载那一份（它不能有 ESM 语法），所以 Node 这一侧照
-   `client_harness.mjs` 加载 `dist/client.js` 的**同一姿势**把它跑一遍：`new Function(源码)()`。
+   `client_harness.mjs` 加载 `.build/dsh/client.js` 的**同一姿势**把它跑一遍：`new Function(源码)()`。
    两套投影因此只写一遍——`test_client_ask_chip.mjs` 与 `browser/ask_quote_test.mjs` 共用同一份。
    ───────────────────────────────────────────────────────────────────────── */
 import fs from 'node:fs';

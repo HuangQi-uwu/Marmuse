@@ -14,7 +14,7 @@
      3. **站内那一支不开新窗口**：它是 `<button data-node>`（点了走既有的 `openLesson`），
         没有 `href`、没有 `target="_blank"`；外链那一支仍然是 `target="_blank"` 的 `<a>`。
 
-   怎么拿到工厂里的东西：`dist/client.js` 没有 export，判据与渲染函数都活在工厂闭包里
+   怎么拿到工厂里的东西：`.build/dsh/client.js` 没有 export，判据与渲染函数都活在工厂闭包里
    ——走 `fixtures/client_harness.mjs` 那条共用的内部件钩子。
    数据按需创建并在测试后清理。 */
 import test from 'node:test';

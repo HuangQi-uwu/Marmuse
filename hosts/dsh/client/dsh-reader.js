@@ -1,6 +1,6 @@
 import { dshQuestion } from './dsh-question.js';
 import { nativeDraft } from './ask-draft.js';
-import { h } from './runtime.js';
+import { h } from '../../../client/src/runtime.js';
 import { hostServices, serviceSnapshot, subscribeServices } from './ask-host.js';
 import { canPickDirectory, selectDirectory } from './directory-picker.js';
 
@@ -145,6 +145,7 @@ function sessionAdapter(svc) {
 }
 
 export const dshReaderHost = {
+  capabilities: { teaching: true },
   serviceVersion: serviceSnapshot,
   onServices: subscribeServices,
   request: (url, options) => fetch(url, options),

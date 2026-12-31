@@ -82,7 +82,7 @@ function looksLikeRepoPath(text) {
   if (/^[A-Za-z]:[\\/]/.test(text)) return false;   // Windows 绝对路径
   if (text.startsWith('/') || text.startsWith('~')) return false;
   if (text.startsWith('.learning/') || text.startsWith('workspace/')) return false;
-  if (text.startsWith('dist/') || text.startsWith('.preview/') || text.startsWith('.stage/')) return false;
+  if (text.startsWith('.build/') || text.startsWith('dist/') || text.startsWith('.preview/') || text.startsWith('.stage/')) return false;
   // 必须有「像个路径」的样子：
   //   · 带斜杠的，首段要是仓库里真实存在的一级目录（`lib/…`、`docs/…`）；
   //   · 不带斜杠的，**必须在仓库根真实存在**——`curriculum.yaml`、`SKILL.md` 这类是工作区里
@@ -102,7 +102,7 @@ function repoPathCandidate(raw) {
 /* ── 源码注释里的路径引用 ────────────────────────────────────────────────
    扫描根与架构边界测试同源（`lib/`、`bin/`、`client/src/`）：随包发货的源码。
    ——它是阅读端构建产物，注释同样会指着已改名的文件。 */
-const SOURCE_ROOTS = ['lib', 'bin', 'client'];
+const SOURCE_ROOTS = ['lib', 'bin', 'client', 'hosts'];
 const SOURCE_EXTENSIONS = ['.ts', '.mts', '.cts', '.js', '.mjs', '.cjs'];
 
 function sourceFiles() {
@@ -192,7 +192,7 @@ test('检查自身不空转：范围里确实有文档，且真的抓到过引�
 
 test('检查自身不空转：源码注释里的路径引用真的被扫到了', () => {
   const files = sourceFiles();
-  assert.ok(files.includes('client/src/entry.js'), '阅读端入口要在扫描范围里');
+  assert.ok(files.includes('hosts/dsh/client/entry.js'), '阅读端入口要在扫描范围里');
   assert.ok(files.length >= 60, `只扫到 ${files.length} 份源码，范围可疑`);
   const references = files.flatMap(commentPathReferences);
   assert.ok(references.length >= 30, `注释里只扫到 ${references.length} 条仓库路径引用，判据可能已经失效`);

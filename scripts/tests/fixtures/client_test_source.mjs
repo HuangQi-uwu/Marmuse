@@ -70,6 +70,6 @@ function instrumentClientSource(source) {
 }
 
 export function clientTestSource() {
-  const source = fs.readFileSync(new URL('../../../dist/client.js', import.meta.url), 'utf8');
+  const source = fs.readFileSync(new URL('../../../.build/dsh/client.js', import.meta.url), 'utf8');
   return instrumentClientSource(source);
 }

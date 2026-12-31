@@ -73,7 +73,7 @@ export interface AttemptsRead {
   file: string;
 }
 
-/** 拒绝写入：HTTP 语义由调用方（`lib/plugin/dsh-plugin.ts` 一类）映射成状态码。
+/** 拒绝写入：HTTP 语义由调用方（`hosts/dsh/server/dsh-plugin.ts` 一类）映射成状态码。
  *  形状就是阅读端路由的唯一错误信封（`lib/routes/http.ts`）：`error` 是
  *  `{ code, message }` 而不是一个字符串——客户端既要按码分支、也要取那句话给人看。 */
 export interface AttemptsRefusal extends RouteErrorEnvelope {

@@ -152,7 +152,7 @@ export function useLibrary() {
   }, [generating, load, state.data?.workspace]);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.addEventListener) return undefined;
-    if (generating === '[]' && !readerHost().refreshOnFocus) return undefined;
+    if (generating === '[]' && !readerHost().capabilities?.refreshOnFocus) return undefined;
     const refresh = () => { load(true); };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);

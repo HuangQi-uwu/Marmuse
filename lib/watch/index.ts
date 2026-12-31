@@ -14,7 +14,7 @@
 
    注册点：
      · `lib/tools/index.ts` 的 `registerMarmuse(ctx)` 里一行 `registerWatch(ctx)`；
-     · `lib/plugin/dsh-plugin.ts` 的 `ctx.inject(['connection'], …)` 清单里一行 `registerWatchChannel(...)`。
+     · `hosts/dsh/server/dsh-plugin.ts` 的 `ctx.inject(['connection'], …)` 清单里一行 `registerWatchChannel(...)`。
 
    一切都**不许往外抛**：监听/推送起不来只写一行警告，插件其余部分照常（验收第 4 条）。
    ───────────────────────────────────────────────────────────────────────── */
@@ -50,7 +50,7 @@ export type { PushChannel, SseClient } from './channel.ts';
 
 /**
  * 注册这两条线时用得着的宿主面。**全部可选**：headless / 更老的宿主 / 单测传进来的
- * 是一个残缺的 ctx，下面每一步都在运行期自己判一次（与 lib/plugin/dsh-plugin.ts 同一姿势）。
+ * 是一个残缺的 ctx，下面每一步都在运行期自己判一次（与 hosts/dsh/server/dsh-plugin.ts 同一姿势）。
  */
 export interface WatchContext {
   get?: (name: string) => unknown;
@@ -77,7 +77,7 @@ function warn(message: string): void {
   console.warn(`Marmuse：${message}`);
 }
 
-/** 从 ctx 上取一个服务：先 `ctx.get`，再反射读（lib/plugin/dsh-plugin.ts 用的就是反射读）。 */
+/** 从 ctx 上取一个服务：先 `ctx.get`，再反射读（hosts/dsh/server/dsh-plugin.ts 用的就是反射读）。 */
 function readService(ctx: WatchContext, name: string): unknown {
   if (typeof ctx.get === 'function') {
     const found = ctx.get(name);
@@ -408,7 +408,7 @@ function openChannel(ctx: WatchContext, options: ChannelOptions): () => void {
 }
 
 /**
- * 注册变更推送通道。放在 `lib/plugin/dsh-plugin.ts` 的 `ctx.inject(['connection'], …)` 清单里
+ * 注册变更推送通道。放在 `hosts/dsh/server/dsh-plugin.ts` 的 `ctx.inject(['connection'], …)` 清单里
  * 生产在 connection 生命周期下额外订阅 webServer，晚到或重载时重新挂默认路由。
  * 返回 disposer：路由与所有已连上的页面一起收掉。
  */

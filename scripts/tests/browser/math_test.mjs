@@ -7,7 +7,7 @@ import { removeTree } from '../fixtures/fs-rm.mjs';
    这一套要的是**真排版**：夹具是一个说 HTTP 的迷你宿主（照 attempts_test.mjs 的骨架），
    它把**包里那份 KaTeX dist** 按 `lib/routes/math.ts` 注册出来的路由原样投送（注册走真
    `registerMathRoute`，所以这里也在验「路由真的挂得上、路径与字节都对」）。页面跑的是真
-   `dist/client.js` + mini-react。
+   `.build/dsh/client.js` + mini-react。
 
    五个场景各对一条验收：
      · `math-prose`：正文的行内与块级公式**排出来了**（.katex 在、字体真的加载、TeX 不在外面）；
@@ -104,7 +104,7 @@ function makeWorkspace() {
 /* ── 夹具页 ────────────────────────────────────────────────────────────── */
 
 function fixtureHtml() {
-  const css = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+  const css = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
   return `<!doctype html>
 <html lang="zh">
 <head>
@@ -124,7 +124,7 @@ function fixtureHtml() {
 <script>
   (function () {
     var spec = window.__MarmuseSpec;
-    if (!spec) throw new Error('dist/client.js 没有向 window.__ModuleLoader__ 登记');
+    if (!spec) throw new Error('.build/dsh/client.js 没有向 window.__ModuleLoader__ 登记');
     var mod = spec.factory(function (name) { return name === 'react' ? window.MiniReact : undefined; });
     var Main = null;
     mod.apply({
@@ -166,7 +166,7 @@ async function startHost(workspace) {
     try {
       if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
       if (url.pathname === '/fixture.html' || url.pathname === '/') return send(200, html, 'text/html; charset=utf-8');
-      if (url.pathname === '/client.js') return send(200, fs.readFileSync(path.join(ROOT, 'dist', 'client.js')), 'text/javascript; charset=utf-8');
+      if (url.pathname === '/client.js') return send(200, fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js')), 'text/javascript; charset=utf-8');
       if (url.pathname === '/mini-react.js') return send(200, fs.readFileSync(path.join(HERE, '..', 'fixtures', 'mini-react.js')), 'text/javascript; charset=utf-8');
       if (url.pathname === '/api/marmuse/personalization') {
         return send(200, JSON.stringify({ workspace, profile: { values: {} } }), 'application/json');

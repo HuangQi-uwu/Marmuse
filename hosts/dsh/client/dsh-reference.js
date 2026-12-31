@@ -1,6 +1,6 @@
-import { QUOTE_SOURCE_NAME, QUOTE_TRIGGER } from './constants.js';
-import { encodeQuoteRef, decodeQuoteRef, shortQuote, quoteForModel } from './ask-reference.js';
-import { quoteSource } from './quote.js';
+import { QUOTE_SOURCE_NAME, QUOTE_TRIGGER } from '../../../client/src/constants.js';
+import { encodeQuoteRef, decodeQuoteRef, shortQuote, quoteForModel } from '../../../client/src/ask-reference.js';
+import { quoteSource } from '../../../client/src/quote.js';
 
 // 同一份短标题用于输入框和剪贴板。只有读取已有引用时才需要解码。
 function quotePresentation(quote) {

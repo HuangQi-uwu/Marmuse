@@ -324,7 +324,7 @@ test('工具的注册面在「学习模式」预设里，profile 根上一个都
   const scopedNames = [];
   const { STUDY_TOOL_NAMES } = await import(pathToFileURL(path.join(ROOT, 'lib', 'tools', 'index.ts')).href);
   try {
-    const { apply } = await import(pathToFileURL(path.join(ROOT, 'lib', 'plugin', 'dsh-plugin.ts')).href);
+    const { apply } = await import(pathToFileURL(path.join(ROOT, 'hosts', 'dsh', 'server', 'dsh-plugin.ts')).href);
     await apply({
       // 插件拿到的是**插件所在 profile 的根 ctx**（`profileContext` 就是它的凭据）。
       get: () => ({ name: 'web', home: process.env.DSH_HOME }),

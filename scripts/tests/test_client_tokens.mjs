@@ -2,7 +2,7 @@
    九套配色全测（目标态规格 §4.2、§10.3，对齐 F8）。
    ────────────────────────────────────────────────────────────────────────────────
    两边数据都不手抄：
-     · 我们的 token 块：从 dist/client.js 的内联 CSS 里解析（scripts/tests/fixtures/client-css.mjs）；
+     · 我们的 token 块：从 .build/dsh/client.js 的内联 CSS 里解析（scripts/tests/fixtures/client-css.mjs）；
      · 九套阅读配色：从 client/src/appearance-store.js 的 READER_PALETTES 直接解析；
      · 宿主快照：scripts/tests/fixtures/host-theme-tokens.json（若 CSS 引用了任何 --dsw-*，核对它真实存在）。
 */
@@ -19,7 +19,7 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
 
-const CSS = extractCss(fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8'));
+const CSS = extractCss(fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8'));
 const TOKENS = parseTokenBlock(CSS);
 const READER_PALETTES = parseReaderPalettes(fs.readFileSync(path.join(ROOT, 'client', 'src', 'appearance-store.js'), 'utf8'));
 const SNAPSHOT = JSON.parse(fs.readFileSync(path.join(HERE, 'fixtures', 'host-theme-tokens.json'), 'utf8'));

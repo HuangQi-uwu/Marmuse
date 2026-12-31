@@ -6,7 +6,7 @@
 
 | 想核对什么 | 先读 | 实现入口 |
 | --- | --- | --- |
-| 插件如何启动、各层怎样通信 | [系统架构](设计/目标态规格.md)、[宿主适配](设计/宿主适配.md)、[工程约束](规范/工程约束.md) | [宿主装配](../lib/plugin/dsh-plugin.ts)、[阅读端入口](../client/src/entry.js) |
+| 插件如何启动、各层怎样通信 | [系统架构](设计/目标态规格.md)、[宿主适配](设计/宿主适配.md)、[工程约束](规范/工程约束.md) | [宿主装配](../hosts/dsh/server/dsh-plugin.ts)、[阅读端入口](../hosts/dsh/client/entry.js) |
 | 哪些文件属于科目、由谁写入 | [文件归属](规范/文件归属.md)、[领域词表](../GLOSSARY.md) | [学习库](../lib/workspace/library.ts)、[数据格式](../schemas/) |
 | 大纲、讲解、出题与交稿 | [角色和技能](设计/Agent调用与Skill注入流程.md)、[课件格式](规范/课件内容格式.md)、[交接协议](规范/Agent交接协议.md) | [制作调度](../lib/ask/course.ts)、[交稿验收](../lib/plugin/course-delivery.ts) |
 | 学习工具与只读答疑的边界 | [工具说明](../preset/skills/learning-system/references/tools.md) | [工具注册表](../lib/tools/index.ts)、[答疑会话](../lib/ask/session.ts) |

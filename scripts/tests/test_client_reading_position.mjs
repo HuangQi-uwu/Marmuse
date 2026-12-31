@@ -1,6 +1,6 @@
 /* 课件页阅读位置三级恢复· 纯数学那一半
    ────────────────────────────────────────────────────────────────────────
-   阅读端（`dist/client.js`）构建后不公开内部函数，纯函数没有 module 导出可用。
+   阅读端（`.build/dsh/client.js`）构建后不公开内部函数，纯函数没有 module 导出可用。
    这里按源码里的两个标记把**位置内核那一段原文**切出来，在只给 ECMAScript 内建对象的
    `vm` 沙箱里求值——顺手也就证明了这一段真的不碰 DOM、不碰存储、不读时钟：
    沙箱里没有 window / document / localStorage / Date，碰一个就 ReferenceError。
@@ -54,7 +54,7 @@ test('阅读存档兼容旧键，清除时保留其他科目，存储不可用�
 });
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const CLIENT = path.join(ROOT, 'dist', 'client.js');
+const CLIENT = path.join(ROOT, '.build', 'dsh', 'client.js');
 
 const START = '/* -- MARMUSE_POSITION_KERNEL_START -- */';
 const END = '/* -- MARMUSE_POSITION_KERNEL_END -- */';
@@ -64,8 +64,8 @@ function kernelSource() {
   const source = fs.readFileSync(CLIENT, 'utf8');
   const from = source.indexOf(START);
   const to = source.indexOf(END);
-  assert.ok(from >= 0, `dist/client.js 里找不到 ${START}`);
-  assert.ok(to > from, `dist/client.js 里找不到 ${END}`);
+  assert.ok(from >= 0, `.build/dsh/client.js 里找不到 ${START}`);
+  assert.ok(to > from, `.build/dsh/client.js 里找不到 ${END}`);
   return source.slice(from + START.length, to);
 }
 
@@ -78,7 +78,7 @@ function loadKernel() {
   return vm.runInContext(
     kernelSource() + '\n;({ topmostSectionIndex, activeSectionIndex, resolveReadingTargets, readingPositionOf, readingPositionSettled, POSITION_TIERS });',
     context,
-    { filename: 'dist/client.js#reading-position-kernel' },
+    { filename: '.build/dsh/client.js#reading-position-kernel' },
   );
 }
 

@@ -1,5 +1,5 @@
 import { clientTestSource } from './fixtures/client_test_source.mjs';
-// 阅读端「未变即同引用」—— 直接跑 dist/client.js 里那份**生产代码**。
+// 阅读端「未变即同引用」—— 直接跑 .build/dsh/client.js 里那份**生产代码**。
 //
 // 这个文件是手写 JS、没有导出面，所以在 VM 里按宿主的方式物化它
 // （`window.__ModuleLoader__.load({id, factory})` → `factory(require)`），
@@ -80,7 +80,7 @@ function hooksRuntime() {
   };
 }
 
-/** 按宿主的方式物化 dist/client.js，返回内部件与配套的 hook 运行时。 */
+/** 按宿主的方式物化 .build/dsh/client.js，返回内部件与配套的 hook 运行时。 */
 function materialize(context) {
   const source = clientTestSource();
   let registration = null;
@@ -92,8 +92,8 @@ function materialize(context) {
     __marmuse_client_internals: (value) => Object.assign(internals, value),
     window: { __ModuleLoader__: { load(options) { registration = options; } } },
   };
-  vm.runInNewContext(source, vm.createContext(sandbox), { filename: 'dist/client.js' });
-  assert.ok(registration, 'dist/client.js 要通过 window.__ModuleLoader__.load 登记');
+  vm.runInNewContext(source, vm.createContext(sandbox), { filename: '.build/dsh/client.js' });
+  assert.ok(registration, '.build/dsh/client.js 要通过 window.__ModuleLoader__.load 登记');
   assert.equal(registration.id, 'marmuse-local');
   const runtime = hooksRuntime();
   registration.factory((name) => {

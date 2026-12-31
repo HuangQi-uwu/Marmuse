@@ -6,7 +6,8 @@ import { LibraryLogin } from './login.ts';
 
 type WorkspaceConfig = {
   login?: LibraryLogin;
-  host?: 'antigravity';
+  host?: string;
+  resumeDraft?: boolean;
   directory?: string;
   runtimeWorkspace: string;
   workspaceOverride?: (() => string) | null;
@@ -25,9 +26,10 @@ export function workspaceConfig(): WorkspaceConfig {
 }
 
 /** 一个实例创建一次，路由、工具与后台任务都由返回的 run 函数进入同一配置域。 */
-export function createWorkspaceScope(directory: string, host?: 'antigravity') {
+export function createWorkspaceScope(directory: string, host?: string, capabilities: { resumeDraft?: boolean } = {}) {
   if (!path.isAbsolute(directory)) throw new Error('配置目录必须是绝对路径');
-  const state: WorkspaceConfig = { host, directory: path.resolve(directory), runtimeWorkspace: '' };
+  if (host !== undefined && !/^[a-z][a-z0-9-]*$/.test(host)) throw new Error('宿主标识无效');
+  const state: WorkspaceConfig = { host, resumeDraft: capabilities.resumeDraft, directory: path.resolve(directory), runtimeWorkspace: '' };
   return function run<T>(operation: () => T): T {
     return scopes.run(state, operation);
   };

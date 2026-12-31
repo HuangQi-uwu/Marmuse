@@ -58,7 +58,7 @@ pnpm -v
 离线安装可从 [GitHub Releases](https://github.com/HuangQi-uwu/Marmuse/releases) 下载对应版本的 `.tgz` 附件；参与开发请按下方[从源码构建](#从源码构建)生成 `marmuse-local` 本地开发包：
 
 1. 将插件包解压到一个**固定目录**。DSH 会从这里加载插件，请保留该目录。
-2. 打开 DSH 的本地插件安装入口，选择**同时包含** `package.json`、`cordis.patch.yml` 和 `dist/client.js` 的目录（若解压后外层多了一层 `package` 文件夹，请进入该文件夹再选）。
+2. 打开 DSH 的本地插件安装入口，选择**同时包含** `package.json`、`cordis.patch.yml` 和 `.build/dsh/client.js` 的目录（若解压后外层多了一层 `package` 文件夹，请进入该文件夹再选）。
 3. **彻底退出 DSH 后重新打开**，点击侧边栏的「栖白」即可进入书架。
 
 同一 DSH 档位只装一种（不要同时加载 `marmuse` 与 `marmuse-local`）。切换安装来源前请先备份书库并移除旧插件，详见[安装与更新](docs/使用/安装.md)。
@@ -85,7 +85,7 @@ pnpm -v
 ## 常见排查
 
 - **按包名安装提示版本过旧或 `declares no dsh.bundle`**：新版本刚发布时国内镜像源可能存在短暂同步延迟，在 DSH 添加插件弹窗右下角将「安装源」切换为 npm 官方源重试，或稍后等待镜像同步完成。
-- **DSH 提示找不到插件入口**：确认所选目录内同时存在 `package.json`、`cordis.patch.yml` 与 `dist/client.js`（直接选源码仓库根或未进入 `package/` 子目录都会失败）。
+- **DSH 提示找不到插件入口**：确认所选目录内同时存在 `package.json`、`cordis.patch.yml` 与 `.build/dsh/client.js`（直接选源码仓库根或未进入 `package/` 子目录都会失败）。
 - **装完侧边栏没出现「栖白」**：确认不是最小化到托盘，而是完全退出 DSH 进程后重开；同时确认终端里 `pnpm -v` 可正常执行。
 - **备份与更新**：学习数据保存在所选书库目录（含隐藏的 `.learning/`），换机或大版本更新前先备份整个书库；更新插件时将新版解压到新目录加载并重启，确认无误后再清理旧目录。
 
@@ -95,7 +95,7 @@ pnpm -v
 
 ![栖白产品层通过课程核心读写本地学习工作区，通过 DSH 适配层使用宿主的模型、会话与原生输入栏](docs/images/architecture.png)
 
-在源码仓库中，阅读界面位于 `client/src/`，教学调度和技能分别位于 `lib/ask/` 与 `preset/skills/`。课程规则和文件读写分别由 `lib/core/`、`lib/workspace/` 处理。服务端宿主适配位于 `lib/host/`，阅读端通过 `client/src/dsh-reader.js` 对接 DSH。
+在源码仓库中，阅读界面位于 `client/src/`，教学调度和技能分别位于 `lib/ask/` 与 `preset/skills/`。课程规则和文件读写分别由 `lib/core/`、`lib/workspace/` 处理。服务端宿主适配位于 `lib/host/`，阅读端通过 `hosts/dsh/client/dsh-reader.js` 对接 DSH。
 
 ## 从源码构建
 
@@ -103,12 +103,12 @@ pnpm -v
 
 ```sh
 npm ci
-npm run build:client
-npm run check:distribution
-npm pack
+npm run pack:dsh
 ```
 
-最后一条命令会在当前目录生成 `marmuse-local-版本号.tgz`。接下来按[在 DSH 中安装本地包](#在-dsh-中安装本地包)的步骤解压并加载插件。
+最后一条命令会在 `dist/` 生成 `marmuse-local-版本号.tgz`。接下来按[在 DSH 中安装本地包](#在-dsh-中安装本地包)的步骤解压并加载插件。
+
+本地双端试用可运行 `npm run pack:desktop`，同时生成 DSH 的 TGZ 和 Antigravity 的预览 ZIP。详见[打包与核验](docs/使用/releasing.md)。
 
 开发者可以从源码仓库的 `docs/README.md` 查找模块入口，提交改动前请阅读 `CONTRIBUTING.md` 和 `scripts/tests/README.md`。
 

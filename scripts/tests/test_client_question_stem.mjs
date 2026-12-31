@@ -2,7 +2,7 @@
 //
 //   node --test scripts/tests/test_client_question_stem.mjs
 //
-// `dist/client.js` 里 `Question` 组件原来直接 `item.q.split('\n')`：题库里 `q` 缺字段时那个
+// `.build/dsh/client.js` 里 `Question` 组件原来直接 `item.q.split('\n')`：题库里 `q` 缺字段时那个
 // `undefined.split` 直接把整个 slot 打掉（宿主记 `slot entry crashed in 'main'`，正文 + 左右栏
 // 一起消失，之后点「学习」也重挂不回来，只能刷页）。这条钉住「渲染之前先问一句」的那个判定：
 // 什么算读得到、什么算缺、什么算坏类型。
@@ -17,7 +17,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CLIENT = path.join(HERE, '..', '..', 'dist', 'client.js');
+const CLIENT = path.join(HERE, '..', '..', '.build', 'dsh', 'client.js');
 const BEGIN = '/* -- MARMUSE_QUESTION_KERNEL_START -- */';
 const END = '/* -- MARMUSE_QUESTION_KERNEL_END -- */';
 
@@ -26,7 +26,7 @@ function kernelSource() {
   const source = fs.readFileSync(CLIENT, 'utf8');
   const from = source.indexOf(BEGIN);
   const to = source.indexOf(END);
-  if (from < 0 || to < 0 || to <= from) throw new Error('dist/client.js 里的题干内核标记找不到了');
+  if (from < 0 || to < 0 || to <= from) throw new Error('.build/dsh/client.js 里的题干内核标记找不到了');
   return source.slice(from + BEGIN.length, to);
 }
 
@@ -37,7 +37,7 @@ function loadKernel() {
   return vm.runInContext(
     kernelSource() + '\n;({ questionStem });',
     context,
-    { filename: 'dist/client.js#question-kernel' },
+    { filename: '.build/dsh/client.js#question-kernel' },
   );
 }
 

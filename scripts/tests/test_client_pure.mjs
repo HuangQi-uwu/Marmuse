@@ -1,4 +1,4 @@
-/* dist/client.js 的纯函数与「CSS 常量」对账：固定动效、字号四档。
+/* .build/dsh/client.js 的纯函数与「CSS 常量」对账：固定动效、字号四档。
    ────────────────────────────────────────────────────────────────────────────────
    被测的两样都要求在**不碰 DOM** 的前提下可单测（规格 §4.4：固定动效、字号四档）。
 
@@ -22,7 +22,7 @@ import { extractCss, parseTokenBlock } from './fixtures/client-css.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
-const SOURCE = fs.readFileSync(path.join(ROOT, 'dist', 'client.js'), 'utf8');
+const SOURCE = fs.readFileSync(path.join(ROOT, '.build', 'dsh', 'client.js'), 'utf8');
 const CSS = extractCss(SOURCE);
 const TOKENS = parseTokenBlock(CSS);
 
@@ -37,7 +37,7 @@ function loadPure(saved) {
     },
   };
   sandbox.globalThis = sandbox;
-  vm.runInNewContext(clientTestSource(), vm.createContext(sandbox), { filename: 'dist/client.js' });
+  vm.runInNewContext(clientTestSource(), vm.createContext(sandbox), { filename: '.build/dsh/client.js' });
   assert.ok(spec && typeof spec.factory === 'function', '插件没有调 window.__ModuleLoader__.load({factory})');
   // 工厂只 require 冻结模块表里的 react；这里给一个不碰 DOM 的桩。
   const react = {

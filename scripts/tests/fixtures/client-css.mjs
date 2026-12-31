@@ -1,4 +1,4 @@
-/* 从 `dist/client.js` 里那串内联 CSS 里读 token、算颜色与对比度。
+/* 从 `.build/dsh/client.js` 里那串内联 CSS 里读 token、算颜色与对比度。
    ────────────────────────────────────────────────────────────────────────────────
    为什么单开一个模块：对比度测试（scripts/tests/test_client_tokens.mjs）与浏览器 QA
    （scripts/tests/browser/reading_test.mjs）都要这份 CSS 与这张 token 表。
@@ -18,7 +18,7 @@ import fs from 'node:fs';
 export function extractCss(source) {
   const literal = name => {
     const match = new RegExp('const ' + name + ' = `([\\s\\S]*?)`;').exec(source);
-    if (!match) throw new Error('dist/client.js 里找不到 CSS 字符串 ' + name);
+    if (!match) throw new Error('.build/dsh/client.js 里找不到 CSS 字符串 ' + name);
     return match[1];
   };
   return expand('CSS') + (source.includes('const DSH_CSS =') ? expand('DSH_CSS') : '');

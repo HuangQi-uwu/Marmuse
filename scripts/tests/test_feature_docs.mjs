@@ -135,7 +135,7 @@ test('README 与安装指南的环境要求和代码相符', () => {
   const major = engines.node.match(/^>=(\d+)/)[1];
   assert.ok(read('README.md').includes('Node.js ' + major + ' 或更高版本'));
   const install = read('docs/使用/安装.md');
-  const minimum = read('lib/plugin/dsh-plugin.ts').match(/原生插件接口（需要 ([^+]+)\+）/)[1];
+  const minimum = read('hosts/dsh/server/dsh-plugin.ts').match(/原生插件接口（需要 ([^+]+)\+）/)[1];
   assert.ok(install.includes(code(minimum) + ' 及以上'), minimum);
 });
 

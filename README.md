@@ -108,7 +108,7 @@ npm run pack:dsh
 
 最后一条命令会在 `dist/` 生成 `marmuse-local-版本号.tgz`。接下来按[在 DSH 中安装本地包](#在-dsh-中安装本地包)的步骤解压并加载插件。
 
-本地双端试用可运行 `npm run pack:desktop`，同时生成 DSH 的 TGZ 和 Antigravity 的预览 ZIP。详见[打包与核验](docs/使用/releasing.md)。
+本地双端试用可运行 `npm run pack:desktop`，同时生成 DSH 的 TGZ 和 Antigravity 的预览 ZIP。运行 `npm run release:preview` 可在 `.preview/` 查看双端发行包及 SHA-256 校验文件。详见[打包与核验](docs/使用/releasing.md)。
 
 开发者可以从源码仓库的 `docs/README.md` 查找模块入口，提交改动前请阅读 `CONTRIBUTING.md` 和 `scripts/tests/README.md`。
 

@@ -9,7 +9,8 @@
 | 准备提交 | `npm run check:privacy` | Git 暂存区内的私人文件路径、常见令牌和私钥头，不输出匹配原文 |
 | 文档和源码引用 | `npm run test:docs` | 相对引用、设置分组、快捷键、答疑选项与存储、技能清单、课程包范围与限制、流程图、常用路由、原生工具和安装要求 |
 | 双端打包 | npm run pack:desktop | 从源码构建 TGZ、ZIP，检查平台依赖、成品内容与版本。保留在本地，不安装或上传 |
-| 分支版本或发布脚本 | npm run test:release | 分支编号、模拟发布、包清单和重试逻辑 |
+| 分支版本或发布脚本 | npm run test:release | 手动触发与权限、版本计划、三份附件的校验、模拟上传与重试逻辑 |
+| 双端发行预览 | npm run release:preview -- minor | 在 `.preview/` 生成下一次版本的 TGZ、ZIP 及 SHA256SUMS.txt，仅本机试算 |
 | 静态约定 | npm run test:static | 项目元数据、技能、状态词表和文档引用和功能一致性 |
 | 客户端构建 | npm run build:client | 契约漂移、模块缺失、循环依赖与构建错误 |
 

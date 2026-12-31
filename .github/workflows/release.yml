@@ -6,11 +6,11 @@ name: Release Marmuse
       bump:
         description: "版本选择（initial 沿用首版版本号，后续选择 patch、minor 或 major）"
         required: true
-        default: initial
+        default: patch
         type: choice
         options: [initial, patch, minor, major]
       publish:
-        description: "正式发布到 npm 和 GitHub（首版须先用 2FA 上传预览包）。不勾选只生成预览。"
+        description: "正式发布 DSH 到 npm，两个安装包和校验文件到 GitHub。默认仅生成预览。"
         type: boolean
         default: false
 
@@ -28,8 +28,10 @@ jobs:
 
   preview:
     needs: checks
-    if: "!inputs.publish"
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sums: ${{ steps.build.outputs.sums }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,20 +42,36 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm install -g npm@11.20.0 --ignore-scripts
-      - run: npm run release:preview -- "$RELEASE_BUMP"
+      - run: npm ci --ignore-scripts
+      - name: Build and verify DSH and Antigravity
+        id: build
+        run: npm run release:preview -- "$RELEASE_BUMP"
         env:
           RELEASE_BUMP: ${{ inputs.bump }}
+      - name: Test the packaged Antigravity plugin
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+          MARMUSE_TEST_AGY_ROOT: ${{ runner.temp }}/desktop/marmuse
+        run: |
+          unzip -q ".preview/Marmuse-Antigravity-${VERSION}-preview.zip" -d "$RUNNER_TEMP/desktop"
+          node --test scripts/tests/test_antigravity.mjs
       - uses: actions/upload-artifact@v7
         with:
           name: marmuse-preview
-          path: .preview/*.tgz
+          path: |
+            .preview/marmuse-${{ steps.build.outputs.version }}.tgz
+            .preview/Marmuse-Antigravity-${{ steps.build.outputs.version }}-preview.zip
+            .preview/SHA256SUMS.txt
+          overwrite: true
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
 
   release:
-    needs: checks
+    needs: preview
     if: inputs.publish
+    env:
+      RELEASE_SUMS_SHA256: ${{ needs.preview.outputs.sums }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -70,13 +88,17 @@ jobs:
           package-manager-cache: false
           registry-url: https://registry.npmjs.org/
       - run: npm install -g npm@11.20.0 --ignore-scripts
-      - name: Prepare version, changelog and tag
+      - uses: actions/download-artifact@v8
+        with:
+          name: marmuse-preview
+          path: .preview
+      - name: Verify both packages and prepare version, changelog and tag
         run: node scripts/release/release.mjs prepare
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_BUMP: ${{ inputs.bump }}
           RELEASE_PUBLISH: ${{ inputs.publish }}
-      - name: Publish and attach the verified tarball
+      - name: Publish DSH to npm and attach both packages and checksums to GitHub
         run: node scripts/release/release.mjs publish
         env:
           GH_TOKEN: ${{ github.token }}

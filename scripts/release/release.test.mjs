@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { checksumFile, desktopArchives, readRelease, sha256, sumsName, zipName } from './artifacts.mjs';
 import { checkHostInputs, checkPreviewFiles } from '../desktop-boundaries.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -23,7 +24,25 @@ test('发布只接受手动触发，默认预览，无写入权限', () => {
   assert.equal(workflow.permissions.contents, 'read');
   assert.equal(workflow.jobs.preview.permissions, undefined);
   assert.equal(workflow.jobs.release.if, 'inputs.publish');
-  assert.equal(workflow.jobs.release.needs, 'checks');
+  const { preview, release } = workflow.jobs;
+  assert.equal(preview.needs, 'checks');
+  assert.equal(preview.if, undefined);
+  assert.equal(release.needs, 'preview');
+  assert.equal(preview.outputs.sums, '${{ steps.build.outputs.sums }}');
+  assert.equal(release.env.RELEASE_SUMS_SHA256, '${{ needs.preview.outputs.sums }}');
+  const upload = preview.steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
+  const download = release.steps.find(step => step.uses?.startsWith('actions/download-artifact@'));
+  assert.equal(upload.with.name, download.with.name);
+  assert.equal(download.with.path, '.preview');
+  assert.deepEqual(upload.with.path.trim().split('\n'), [
+    '.preview/marmuse-${{ steps.build.outputs.version }}.tgz',
+    '.preview/Marmuse-Antigravity-${{ steps.build.outputs.version }}-preview.zip',
+    '.preview/SHA256SUMS.txt',
+  ]);
+  assert.ok(preview.steps.some(step => step.run?.includes('npm ci')));
+  assert.ok(preview.steps.some(step => step.id === 'build' && step.run.includes('release:preview')));
+  assert.ok(preview.steps.some(step => step.run?.includes('test_antigravity.mjs')));
+  assert.ok(release.steps.every(step => !/npm ci|run build|release:preview/.test(step.run ?? '')));
   assert.equal(workflow.jobs.release.permissions['id-token'], 'write');
 });
 
@@ -317,18 +336,21 @@ test('the real npm pack call always builds the client first: build, then pack --
   assert.equal(packageInfo.dependencies, undefined);
 });
 
-test('prepare validates the tarball before creating release refs', () => {
+test('prepare verifies the downloaded archives before creating release refs', () => {
   const source = readFileSync(new URL('./release.mjs', import.meta.url), 'utf8');
   const prepare = source.slice(source.indexOf('async function prepare()'), source.indexOf('export async function registryVersion'));
-  assert.ok(prepare.includes('packPackage();'));
-  assert.ok(prepare.indexOf('packPackage();') < prepare.indexOf("'commit'"));
-  assert.ok(prepare.indexOf('packPackage();') < prepare.indexOf("'tag'"));
+  assert.ok(prepare.includes('readRelease('));
+  assert.ok(!prepare.includes('packPackage('));
+  assert.ok(prepare.indexOf('readRelease(') < prepare.indexOf("'commit'"));
+  assert.ok(prepare.indexOf('readRelease(') < prepare.indexOf("'tag'"));
 });
 
 test('release installation instructions pin the DSH package version', () => {
   const body = withInstallationNotes('更新', '2.0.0');
   assert.match(body, /dsh plugin --profile web add marmuse@2\.0\.0/);
   assert.match(body, /marmuse-2\.0\.0\.tgz/);
+  assert.ok(body.includes(zipName('2.0.0')));
+  assert.ok(body.includes(sumsName));
   assert.equal(withInstallationNotes(body, '2.0.0'), body);
 });
 
@@ -393,20 +415,59 @@ test('首版必须先用 2FA 发布同一份预览包，后续版本允许由工
   assert.equal(await checkRegistry(pack, false, async () => null), null);
 });
 
-test('GitHub 附件上传同一份包，重试时校验已有附件且不覆盖', async () => {
-  const bytes = Buffer.from('tarball');
+function previewFiles(t) {
+  const directory = mkdtempSync(join(tmpdir(), 'marmuse-build-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const version = '0.2.0';
+  writeFileSync(join(directory, 'marmuse-0.2.0.tgz'), 'tarball');
+  writeFileSync(join(directory, zipName(version)), 'zip');
+  const sums = checksumFile(desktopArchives(directory, version));
+  writeFileSync(join(directory, sumsName), sums);
+  return { directory, version, digest: sha256(sums) };
+}
+
+test('只接受同一版本的两个归档和构建任务给出的校验值', t => {
+  const { directory, version, digest } = previewFiles(t);
+  const load = () => readRelease(directory, version, digest);
+  const { pack, assets } = load();
+  assert.equal(pack.file, join(directory, 'marmuse-0.2.0.tgz'));
+  assert.equal(pack.integrity, 'sha512-' + createHash('sha512').update('tarball').digest('base64'));
+  assert.deepEqual(assets.map(a => a.name), ['marmuse-0.2.0.tgz', zipName(version), sumsName]);
+  assert.equal(assets[2].bytes.toString(), sha256('tarball') + '  marmuse-0.2.0.tgz\n' +
+    sha256('zip') + '  Marmuse-Antigravity-0.2.0-preview.zip\n');
+  assert.throws(() => readRelease(directory, '0.2.1', digest), /ENOENT/);
+  assert.throws(() => readRelease(directory, version, undefined), /checksum file/);
+  for (const asset of assets) {
+    const file = join(directory, asset.name);
+    writeFileSync(file, 'changed');
+    assert.throws(load, /archives differ|checksum file/);
+    writeFileSync(file, asset.bytes);
+  }
+  rmSync(join(directory, zipName(version)));
+  assert.throws(load, /ENOENT/);
+});
+
+test('GitHub 逐个核验三份附件，重试只补缺失文件，拒绝同名冲突', async t => {
+  const { directory, version, digest } = previewFiles(t);
+  const { assets } = readRelease(directory, version, digest);
   const release = { id: 12, assets: [] };
-  const asset = { name: 'marmuse-0.1.0.tgz', state: 'uploaded', digest: 'sha256:' + createHash('sha256').update(bytes).digest('hex') };
+  const calls = [];
   const upload = async (url, options) => {
-    assert.equal(url, 'https://uploads.github.com/repos/example/marmuse/releases/12/assets?name=' + asset.name);
+    const target = new URL(url);
+    const name = target.searchParams.get('name');
+    assert.equal(target.origin + target.pathname, 'https://uploads.github.com/repos/example/marmuse/releases/12/assets');
     assert.equal(options.method, 'POST');
-    assert.equal(options.body, bytes);
-    return { ok: true, json: async () => asset };
+    assert.equal(options.body, assets.find(item => item.name === name).bytes);
+    calls.push([name, options.headers['Content-Type']]);
+    return { ok: true, json: async () => ({ name, state: 'uploaded', digest: 'sha256:' + sha256(options.body) }) };
   };
-  assert.equal(await ensureReleaseAsset(release, '0.1.0', bytes, upload), asset);
-  release.assets.push(asset);
-  assert.equal(await ensureReleaseAsset(release, '0.1.0', bytes, assert.fail), asset);
-  await assert.rejects(ensureReleaseAsset(release, '0.1.0', Buffer.from('other'), assert.fail), /Conflicting/);
+  release.assets.push(await ensureReleaseAsset(release, assets[0], upload));
+  for (const asset of assets) await ensureReleaseAsset(release, asset, upload);
+  assert.deepEqual(calls, [['marmuse-0.2.0.tgz', 'application/gzip'], [zipName(version), 'application/zip'], [sumsName, 'text/plain']]);
+  await assert.rejects(ensureReleaseAsset(release, { ...assets[0], bytes: Buffer.from('other') }, assert.fail), /Conflicting/);
+  await assert.rejects(ensureReleaseAsset(release, assets[1], async () => ({
+    ok: true, json: async () => ({ name: assets[1].name, state: 'uploaded', digest: 'wrong' }),
+  })), /verification failed/);
 });
 
 test('双端打包拒绝跨宿主依赖和伪装在资源目录中的运行代码', () => {

@@ -1,3 +1,4 @@
+import { checksumFile, desktopArchives, readRelease, sha256, sumsName, zipName } from './artifacts.mjs';
 import { privatePath } from './privacy.mjs';
 import { verifyProvenance } from './provenance.mjs';
 import { requiredNotices, verifyNotices } from '../../lib/workspace/notices.mjs';
@@ -330,16 +331,37 @@ export function packPackage({ version, local = false, build = buildClient, execu
 }
 
 function preview(bump, local = false) {
-  const version = bump ? releasePlan(process.cwd(), git(['rev-parse', 'HEAD']), bump).version : jsonFile('package.json').version;
+  const current = jsonFile('package.json').version;
+  // 离线试算不用同步标签。云端按完整的标签历史检查版本和重试归属。
+  const version = !bump ? current : process.env.GITHUB_ACTIONS === 'true'
+    ? releasePlan(process.cwd(), git(['rev-parse', 'HEAD']), bump).version
+    : bump === 'initial' ? current : bumpVersion(current, bump);
   const pack = packPackage({ version, local });
-  const out = resolve(local ? 'dist' : '.preview', pack.filename);
+  const out = resolve(local ? 'dist' : '.preview');
   try {
-    mkdirSync(dirname(out), { recursive: true });
-    copyFileSync(pack.file, out);
+    mkdirSync(out, { recursive: true });
+    if (local) {
+      copyFileSync(pack.file, join(out, pack.filename));
+      console.log('已生成 DSH 本地包', pack.filename);
+      return;
+    }
+    // 两个宿主只构建一次。先验证暂存目录中的实际归档，再将它们交给 Actions。
+    command(process.execPath, ['scripts/build-antigravity.mjs', '--desktop', version, pack.directory]);
+    command(process.execPath, ['scripts/verify-desktop.mjs', pack.directory, version]);
+    const archives = desktopArchives(pack.directory, version);
+    const sums = checksumFile(archives);
+    for (const { file, name } of archives) copyFileSync(file, join(out, name));
+    writeFileSync(join(out, sumsName), sums);
+    const digest = sha256(sums);
+    const { pack: verified } = readRelease(out, version, digest);
+    if (verified.integrity !== pack.integrity) throw new Error('DSH tarball changed after packing.');
+    if (process.env.GITHUB_OUTPUT) {
+      appendFileSync(process.env.GITHUB_OUTPUT, `version=${version}\nsums=${digest}\n`);
+    }
+    summary(`已核验 **v${version}** 的两个安装包。\n\n\`\`\`text\n${sums}\`\`\``);
   } finally {
     removeTreeSync(pack.directory);
   }
-  summary(`Preview only: \`${out}\` (${pack.files.length} files). No tag or publication.\n\n${pack.integrity}`);
 }
 
 export function withInstallationNotes(body, version) {
@@ -347,7 +369,9 @@ export function withInstallationNotes(body, version) {
     `在 DSH 插件管理器中按 npm 包名安装 \`${PACKAGE}\`，后续在插件管理器中升级。\n\n` +
     `命令行安装本版：\n\n\`\`\`sh\ndsh plugin --profile web add ${PACKAGE}@${version}\n\`\`\`\n\n` +
     `也可下载附件 \`${PACKAGE}-${version}.tgz\`，解压后从 DSH 本地安装入口选择 package 目录。\n\n` +
-    `两种方式任选一种。切换来源前先移除原插件，保留书库，安装后完全退出并重启 DSH。\n${INSTALLATION_END}`;
+    `两种方式任选一种。切换来源前先移除原插件，保留书库，安装后完全退出并重启 DSH。\n\n` +
+    `**Antigravity 桌面预览版（Windows）** 请下载 \`${zipName(version)}\`，完整解压后按 README.txt 安装。升级前先停用栖白，更新后重新启用，无需退出 Antigravity。\n\n` +
+    `两个安装包的 SHA-256 摘要见附件 \`${sumsName}\`。\n${INSTALLATION_END}`;
   const start = body.indexOf(INSTALLATION_START);
   const end = body.indexOf(INSTALLATION_END);
   if (start < 0 && end < 0) return `${body.trim()}\n\n${installation}\n`;
@@ -410,11 +434,11 @@ async function prepare() {
   if (git(['status', '--porcelain'])) throw new Error('Release checkout must be clean.');
   git(['fetch', 'origin', 'main', '--tags']);
   const plan = releasePlan(process.cwd(), process.env.GITHUB_SHA, process.env.RELEASE_BUMP);
-  let pack;
+  const digest = process.env.RELEASE_SUMS_SHA256;
+  const { pack } = readRelease(resolve('.preview'), plan.version, digest);
   if (plan.retry) {
     if (optionalGit(['merge-base', '--is-ancestor', plan.commit, 'origin/main']) === null) throw new Error('Existing release commit is not on origin/main.');
     git(['checkout', '--detach', plan.commit]);
-    pack = packPackage();
   } else {
     if (git(['rev-parse', 'origin/main']) !== plan.source) throw new Error('main advanced during checks. Start a new release from the latest main.');
     git(['checkout', '--detach', plan.source]);
@@ -434,7 +458,6 @@ async function prepare() {
       writeJson(file, lock);
       files.push(file);
     }
-    pack = packPackage();
     await checkRegistry(pack, plan.bump === 'initial');
     git(['add', '--', ...files]);
     const identity = ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com'];
@@ -448,7 +471,7 @@ async function prepare() {
     plan.commit = git(['rev-parse', 'HEAD']);
   }
   writeJson(STATE(), { version: plan.version, tag: plan.tag, commit: plan.commit, source: plan.source,
-    pack: { file: pack.file, integrity: pack.integrity, version: pack.version }, initial: plan.bump === 'initial' });
+    digest, initial: plan.bump === 'initial' });
   summary(`Prepared **${plan.tag}** at \`${plan.commit}\`${plan.retry ? ' (resuming an existing release)' : ''}.`);
 }
 
@@ -510,9 +533,8 @@ export function verifyPublishOrder(version, latest) {
   if (difference < 0n) throw new Error(`npm latest is already ${latest.version}; refusing to replace it with older ${version}.`);
 }
 
-export async function ensureReleaseAsset(release, version, bytes, request = fetch) {
-  const filename = `${PACKAGE}-${version}.tgz`;
-  const digest = 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+export async function ensureReleaseAsset(release, { name: filename, type, bytes }, request = fetch) {
+  const digest = 'sha256:' + sha256(bytes);
   const existing = release.assets.find(asset => asset.name === filename);
   if (existing) {
     if (existing.state !== 'uploaded' || existing.digest !== digest) throw new Error('Conflicting GitHub asset: ' + filename);
@@ -521,12 +543,12 @@ export async function ensureReleaseAsset(release, version, bytes, request = fetc
   const url = `https://uploads.github.com/repos/${REPOSITORY}/releases/${release.id}/assets?name=${encodeURIComponent(filename)}`;
   const response = await request(url, {
     method: 'POST', body: bytes, signal: AbortSignal.timeout(90_000),
-    headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, 'Content-Type': 'application/gzip',
+    headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, 'Content-Type': type,
       Accept: 'application/vnd.github+json' },
   });
   if (!response.ok) throw new Error('GitHub asset upload failed: HTTP ' + response.status);
   const asset = await response.json();
-  if (asset.state !== 'uploaded' || asset.digest !== digest) throw new Error('GitHub asset verification failed.');
+  if (asset.name !== filename || asset.state !== 'uploaded' || asset.digest !== digest) throw new Error('GitHub asset verification failed.');
   return asset;
 }
 
@@ -536,11 +558,8 @@ async function publish() {
   if (state.source !== process.env.GITHUB_SHA || git(['rev-parse', 'HEAD']) !== state.commit || git(['rev-parse', `${state.tag}^{commit}`]) !== state.commit) {
     throw new Error('Release state, checkout and tag do not agree.');
   }
-  // npm 和 GitHub 使用同一份已核对的 tarball，不在两个步骤之间重新打包。
-  const { pack } = state;
-  if (pack.version !== state.version) throw new Error('Packed version differs from the prepared release.');
-  const bytes = readFileSync(pack.file);
-  if (pack.integrity !== 'sha512-' + createHash('sha512').update(bytes).digest('base64')) throw new Error('Prepared tarball changed.');
+  if (state.digest !== process.env.RELEASE_SUMS_SHA256) throw new Error('Release build changed.');
+  const { pack, assets } = readRelease(resolve('.preview'), state.version, state.digest);
   let remote = await checkRegistry(pack, state.initial);
   if (!remote) {
     const result = command('npm', ['publish', pack.file, '--access', 'public', '--provenance', '--ignore-scripts', '--registry', REGISTRY], { allowFailure: true });
@@ -557,7 +576,7 @@ async function publish() {
   verifyPublished(remote, pack);
   const notes = notesFromChangelog(readFileSync('CHANGELOG.md', 'utf8'), state.version);
   const release = await ensureGithubRelease(state, notes);
-  await ensureReleaseAsset(release, state.version, bytes);
+  for (const asset of assets) await ensureReleaseAsset(release, asset);
   summary(`Published [${PACKAGE}@${state.version}](https://www.npmjs.com/package/${PACKAGE}/v/${state.version}) and [${state.tag}](https://github.com/${REPOSITORY}/releases/tag/${state.tag}).`);
 }
 

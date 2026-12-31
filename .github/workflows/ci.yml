@@ -29,7 +29,8 @@ jobs:
       - name: Verify package contents, licenses and sources
         run: npm run check:distribution
       - run: npm run test:release
-      - name: Build the public plugin package offline
+      - name: Verify the two release archives offline
+        if: github.event_name != 'workflow_dispatch'
         run: npm run release:preview
       - name: Install Chinese fonts for browser tests
         run: |
@@ -53,6 +54,13 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: npm ci
-      - run: npm run build:client
+      - name: Build and verify both local desktop packages
+        run: npm run pack:desktop
       - run: npm run test:installer
+      - name: Check Windows upgrade and CLI detection with temporary profiles
+        run: |
+          $zip = Get-Item dist/Marmuse-Antigravity-*-preview.zip
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "$env:RUNNER_TEMP/desktop"
+          $env:MARMUSE_TEST_AGY_ROOT = "$env:RUNNER_TEMP/desktop/marmuse"
+          node --test --test-name-pattern="Windows 安装器|Windows 桌面端|补齐 agy" scripts/tests/test_antigravity.mjs
       - run: node --test scripts/tests/test_host_vault_path_boundary.mjs scripts/tests/test_privacy.mjs

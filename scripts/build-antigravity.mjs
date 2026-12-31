@@ -1,18 +1,20 @@
 import { checkHostInputs, checkPreviewFiles, previewSkills } from './desktop-boundaries.mjs';
 import { build } from 'esbuild';
-import { execFileSync } from 'node:child_process';
+import { zipSync } from 'fflate';
+import { zipName } from './release/artifacts.mjs';
 import { readdirSync, cpSync, mkdirSync, mkdtempDisposableSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const desktop = process.argv.includes('--desktop');
+const desktop = process.argv[2] === '--desktop';
 // 从空目录构建桌面包，避免混入本地调试目录中的其他文件。
 using stage = desktop ? mkdtempDisposableSync(path.join(tmpdir(), 'marmuse-desktop-')) : null;
 const out = desktop ? path.join(stage.path, 'marmuse') : '.build/antigravity';
 const source = 'hosts/antigravity';
 const katex = 'client/vendor/katex';
 const read = file => readFileSync(file, 'utf8');
-const version = JSON.parse(read('package.json')).version;
+const version = process.argv[3] ?? JSON.parse(read('package.json')).version;
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid Antigravity version.');
 const shared = {
   bundle: true, minify: true, metafile: true, write: false,
   define: { MARMUSE_VERSION: JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
@@ -71,7 +73,7 @@ for (const name of packages) {
   cpSync(path.join(dir, license), out + '/LICENSES/' + name.replace('/', '-') + '.txt');
 }
 if (desktop) {
-  const archive = path.resolve('dist', 'Marmuse-Antigravity-' + version + '-preview.zip');
+  const archive = path.resolve(process.argv[4] ?? 'dist', zipName(version));
   mkdirSync(path.dirname(archive), { recursive: true });
   for (const file of ['Install.cmd', 'README.txt']) {
     writeFileSync(path.join(stage.path, file), read(source + '/' + file).replace(/\r?\n/g, '\r\n'));
@@ -80,8 +82,9 @@ if (desktop) {
     .filter(entry => !entry.isDirectory())
     .map(entry => path.relative(stage.path, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'));
   checkPreviewFiles(new Set(files));
-  execFileSync(process.platform === 'win32' ? 'tar.exe' : 'bsdtar',
-    ['-a', '-cf', archive, '--options', 'zip:hdrcharset=UTF-8', 'Install.cmd', 'README.txt', 'marmuse'], { cwd: stage.path });
+  // 重试发布时，同一份源码应得到同一份 ZIP，避免打包时间和目录枚举顺序影响摘要。
+  const entries = Object.fromEntries(files.sort().map(file => [file, readFileSync(path.join(stage.path, file))]));
+  writeFileSync(archive, zipSync(entries, { mtime: new Date(2000, 0, 1), level: 6 }));
   console.log('已生成 Antigravity 桌面包', archive);
 } else {
   console.log('栖白 Antigravity 插件已构建', out, Math.ceil(Buffer.byteLength(html) / 1024), 'KiB HTML');

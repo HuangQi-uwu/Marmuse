@@ -8,19 +8,31 @@
 | 仅 DSH 试用 | `npm run pack:dsh` | `dist/marmuse-local-版本号.tgz` |
 | 仅 Antigravity 试用 | `npm run pack:antigravity` | `dist/Marmuse-Antigravity-版本号-preview.zip` |
 | 本地开发 | `npm pack` | 当前目录的 `marmuse-local-版本号.tgz` |
-| 本地预览正式包 | `npm run release:preview` | `.preview/marmuse-版本号.tgz` |
+| 本地预览双端发行包 | `npm run release:preview` | `.preview/` 下的 DSH 正式格式 TGZ、Antigravity 预览 ZIP 和 `SHA256SUMS.txt` |
 | 云端预览 | 选择版本类型，保持正式发布未勾选 | Actions 的 `marmuse-preview` 附件，保留 7 天 |
-| 正式发布 | 按下文选择类型并勾选正式发布 | npm 包、版本标签、更新日志和 GitHub Release 附件 |
+| 正式发布 | 按下文选择类型并勾选正式发布 | npm 上的 DSH 包、版本标签、更新日志和包含三个附件的 GitHub Release |
 
 ### 本地双端构建
 
 首次准备或依赖有变化时先运行 `npm ci`。使用 `npm run pack:desktop` 同时生成两端试用包。DSH 前端输出到 `.build/dsh/client.js`，解压时保留整个目录结构。`npm run build:antigravity` 输出可调试的 `.build/antigravity/`，ZIP 每次在空目录组装。`dist/` 只存最终安装包。这些目录均不入库。
 
-DSH 试用包保留私有标识并移除开发脚本和开发依赖声明。DSH 清单只收原生服务、编译后的前端和共享资源。Antigravity 校验依赖图并按允许的路径打包，禁止夹带 DSH 入口和宿主服务。可用 `node scripts/verify-desktop.mjs` 重新检查成品。GitHub 正式发布流程仍面向 DSH。
+DSH 试用包保留私有标识并移除开发脚本和开发依赖声明。DSH 清单只收原生服务、编译后的前端和共享资源。Antigravity 校验依赖图并按允许的路径打包，禁止夹带 DSH 入口和宿主服务。可用 `node scripts/verify-desktop.mjs` 重新检查成品。GitHub 发布沿用 DSH 正式包名 `marmuse`，Antigravity 保留预览标识。
 
-两端试用包共用根目录 `package.json` 的版本。打包后自动核对两个归档内的清单、入口文件和版本，检查有无夹带书库或本机 CLI。该命令只生成本地包，不安装或发布。Windows 使用系统 tar，其他系统需要 bsdtar。只打 Antigravity 预览包可用 `npm run pack:antigravity`。
+两端试用包共用根目录 `package.json` 的版本。打包后自动核对两个归档内的清单、入口文件和版本，检查有无夹带书库或本机 CLI。该命令只生成本地包，不安装或发布。TGZ 检查使用系统 tar。ZIP 由开发依赖 fflate 按固定顺序和时间戳生成，不再需要 bsdtar。
 
 源码包始终为 `marmuse-local`，保留 `private: true`。分发脚本在临时目录生成 `marmuse`，同步修改宿主补丁、预设引用和阅读端模块名。预览不会创建标签、推送提交或向 npm 上传内容。预览包使用正式版的插件标识，请在单独的 DSH 档位试装。
+
+## 一次构建，两个平台
+
+手动工作流先运行 Linux 和 Windows 检查。只读构建任务根据所选版本生成以下三份文件，校验包内入口与版本，并解压 ZIP 运行 Antigravity 测试。以 `0.2.0` 为例：
+
+- `marmuse-0.2.0.tgz` 供 DSH 安装。只有这一份会上传 npm。
+- `Marmuse-Antigravity-0.2.0-preview.zip` 供 Windows 桌面端安装。保留预览标识，和 DSH 使用相同版本号。
+- `SHA256SUMS.txt` 包含上述两个文件的 SHA-256 摘要。下载后在同目录运行 `sha256sum -c SHA256SUMS.txt`，或在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -Path *.tgz,*.zip` 对照。
+
+每次手动运行都会生成 `marmuse-preview`。不勾选正式发布时到此结束。勾选后，发布任务下载**同一次运行**的构建产物，按构建任务传递的摘要再次核验。它不重新构建，创建版本提交和标签前、上传前都会检查。单独发起的另一次运行会重新构建。
+
+本地 `npm run release:preview -- minor` 可按当前清单试算下一个次版本，不改源码版本、不创建标签。云端还会检查标签历史和目标提交。发布前确认 main 的版本与最近正式标签一致。两个宿主的安装与升级方法见[安装说明](安装.md)。
 
 ## 首次发布
 
@@ -38,9 +50,9 @@ DSH 试用包保留私有标识并移除开发脚本和开发依赖声明。DSH 
 
 在 `main` 上选择 `patch`（修复）、`minor`（新增功能）或 `major`（主版本升级）。例如从 `0.1.0` 分别升到 `0.1.1`、`0.2.0` 或 `1.0.0`。可以先预览，再勾选正式发布。无需手动修改版本号。
 
-云端复用现有检查，通过后更新清单、锁文件和 `CHANGELOG.md`，将版本提交和标签一起推到 main。后续通过 npm 可信发布上传，核对完整性后创建 GitHub Release 并上传安装包。仓库规则需要允许该工作流写入 main、标签和 Release。
+校验通过后，云端更新清单、锁文件和 `CHANGELOG.md`，将版本提交和标签一起推到 main。通过 npm 可信发布上传 DSH 包，核对完整性后创建 GitHub Release，附上同一份 TGZ、Antigravity ZIP 和校验文件。仓库规则需要允许该工作流写入 main、标签和 Release。
 
-如果建标签后失败，先查看 npm 和 GitHub 的已有版本。在原 Actions 运行中选择 **Re-run failed jobs**，保留原提交和发布参数。脚本只复用匹配的标签和包，遇到同名不同内容会中止。不要删除标签或覆盖已发布的版本。
+如果建标签后失败，先查看 npm 和 GitHub 的已有版本。在原 Actions 运行中选择 **Re-run failed jobs**，保留原提交和发布参数。构建附件保留 7 天。重试时只补缺失附件，已存在文件的摘要必须匹配。若构建附件已过期，需在原运行中重跑全部任务。不要删除标签或覆盖已发布的版本。
 
 ## 从固定版本构建
 

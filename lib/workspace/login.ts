@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { statSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import path from 'node:path';
+import { checkLibraryProtocol } from './library-protocol.ts';
 import { RevisionError } from './revision-error.ts';
 
 // 操作系统独占本机端点，不开 TCP 端口、不接收指令。别名和目录联接指向同一文件标识。
@@ -32,10 +33,15 @@ export class LibraryLogin {
   private pending?: Promise<void>;
   private jobs = 0;
   private paused = '';
+  private conflict = '';
   private disposed = false;
 
   owns(workspace: string) {
     return !!this.held && !!workspace && this.held.key === endpoint(workspace);
+  }
+
+  blocked(workspace: string) {
+    return this.conflict === workspace && !!workspace;
   }
 
   async enter(workspace: string, explicit = false) {
@@ -49,7 +55,10 @@ export class LibraryLogin {
     if (this.owns(workspace)) return;
     try { await this.switchTo(workspace, async () => {}); }
     catch (error) {
-      if (!this.held && error instanceof RevisionError && error.code === 'workspace-locked') this.paused = error.message;
+      if (error instanceof RevisionError && error.code === 'workspace-locked') {
+        this.conflict = workspace;
+        if (!this.held) this.paused = error.message;
+      }
       throw error;
     }
   }
@@ -63,10 +72,11 @@ export class LibraryLogin {
       const next = previous?.key === key ? previous : { key, server: await claim(key) };
       try {
         if (this.disposed) throw busy();
+        checkLibraryProtocol(workspace);
         await save();
         if (this.disposed) throw busy();
         this.held = next;
-        this.paused = '';
+        this.paused = this.conflict = '';
         if (previous !== next) previous?.server.close();
       } catch (error) {
         if (next !== previous) next.server.close();
@@ -77,12 +87,30 @@ export class LibraryLogin {
     try { await this.pending; } finally { this.pending = undefined; }
   }
 
+  // 回档替换的是整个 .learning。新目录可见之前必须持有它的物理锁。
+  async replaceTree(workspace: string, staging: string, commit: () => void) {
+    const previous = this.held;
+    if (!previous || !this.owns(workspace) || this.jobs !== 1) throw busy();
+    const key = endpoint(staging);
+    const server = await claim(key);
+    try {
+      if (this.disposed || this.jobs !== 1 || this.held !== previous || !this.owns(workspace)) throw busy();
+      commit();
+      this.held = { key, server };
+      previous.server.close();
+    } catch (error) {
+      server.close();
+      throw error;
+    }
+  }
+
   checkIdle() {
     if (this.jobs || this.pending || this.disposed) throw busy();
   }
 
   leave() {
     this.checkIdle();
+    this.conflict = '';
     this.paused = '已退出当前书库。可重新进入，或在设置中选择其他书库。';
     this.release();
   }

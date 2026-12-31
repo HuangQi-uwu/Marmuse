@@ -1,6 +1,7 @@
 // Marmuse 的 DSH 插件主入口（服务端，挂在 profile 根）。
 // 职责：声明原生 Config、注册学习/答疑两条预设、挂载宿主层工作区文件监听与全部阅读端 HTTP/SSE 路由。
 // 注意：对 lib/ 下其余子系统的加载保持动态 import，以便边界单测可单独拷贝本文件模拟缺少 lib/ 的启动失败。
+import { readFileSync } from 'node:fs';
 import z from '@deepseek-ai/schemastery';
 
 import type { RouteContext, RouteState } from '../../../lib/routes/http.ts';
@@ -175,6 +176,7 @@ export async function apply(
   load('书库', async () => {
     const { registerWorkspaceRoutes } = await import('../../../lib/routes/workspace.ts');
     registerWorkspaceRoutes(ctx, {
+      pluginVersion: JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')).version,
       onChanged: () => load('文件监听', async () => {
         const { restartWatching } = await import('../../../lib/watch/index.ts');
         restartWatching(ctx as unknown as Parameters<typeof restartWatching>[0]);
@@ -213,7 +215,16 @@ export async function apply(
     const hooks = { beforeDirMutate: releaseWatchedPrefix, withDirLock: withPausedWatchPrefix };
     registerCoursePackageRoutes(ctx, hooks);
   });
-  load('用量', async () => (await import('../../../lib/routes/usage.ts')).registerUsageRoutes(ctx));
+  load('用量', async () => {
+    const { workspaceConfig, dshHome } = await import('../../../lib/workspace/configuration.ts');
+    const { productionLog } = await import('../../../lib/workspace/production-log.ts');
+    const state = workspaceConfig();
+    ctx.effect?.(() => {
+      state.production = productionLog(profile?.home || dshHome());
+      return () => { delete state.production; };
+    }, 'marmuse: 本端制作用量');
+    (await import('../../../lib/routes/usage.ts')).registerUsageRoutes(ctx);
+  });
   load('封面', async () => (await import('../../../lib/routes/cover.ts')).registerCoverRoutes(ctx));
   load('答疑偏好', async () => (await import('../../../lib/routes/qa-settings.ts')).registerQaSettingsRoutes(ctx));
   load('会话治理', async () => (await import('../../../lib/ask/sessions-manage.ts')).registerSessionManageRoutes(ctx));

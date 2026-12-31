@@ -6,6 +6,10 @@ import { LibraryLogin } from './login.ts';
 
 type WorkspaceConfig = {
   login?: LibraryLogin;
+  production?: {
+    record(dir: string, id: string, models: string[]): void;
+    read(workspace: string, subject: string): Map<string, string[]>;
+  };
   host?: string;
   resumeDraft?: boolean;
   directory?: string;

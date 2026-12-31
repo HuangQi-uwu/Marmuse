@@ -2,6 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canPickDirectory, selectDirectory } from '../../hosts/dsh/client/directory-picker.js';
 
+test('AGY 系统选择器保留中文和空格、取消不回填、系统出错可改用粘贴', async () => {
+  const { pickDirectory } = await import('../../hosts/antigravity/server/directory-picker.mjs');
+  const selected = 'D:\\临时 书库\\A';
+  assert.equal(await pickDirectory(undefined, async (cmd, args, options) => {
+    assert.match(cmd, /powershell.exe$/i);
+    assert.ok(args.includes('-STA'));
+    assert.ok(options.windowsHide);
+    return { stdout: selected };
+  }, 'win32'), selected);
+  assert.equal(await pickDirectory(undefined, async () => ({ stdout: '' }), 'win32'), null);
+  await assert.rejects(pickDirectory(undefined, async () => { throw Error(); }, 'win32'), /粘贴绝对路径/);
+});
+
 test('能力判断识别服务并拒绝缺失选择器', async () => {
   assert.equal(canPickDirectory({ pickDirectory() { return null; } }), true);
   assert.equal(canPickDirectory(), false);

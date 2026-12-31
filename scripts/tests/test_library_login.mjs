@@ -15,7 +15,7 @@ import { defineStudyTool } from '../../lib/tools/define.ts';
 import { workspaceContextTool } from '../../lib/tools/context.ts';
 import { readLessonAuthors, saveLessonAuthor } from '../../lib/workspace/lesson-authors.ts';
 
-function reader(t, home, workspace, host) {
+function reader(t, home, workspace, host, pluginVersion) {
   const run = createWorkspaceScope(home, host);
   const routes = new Map();
   run(() => {
@@ -26,7 +26,7 @@ function reader(t, home, workspace, host) {
       effect: fn => fn(),
     }) };
     registerLibraryRoutes(ctx);
-    registerWorkspaceRoutes(ctx);
+    registerWorkspaceRoutes(ctx, { pluginVersion });
   });
   const call = (name, body) => run(() => {
     const url = new URL('/api/marmuse/' + name, 'http://localhost');
@@ -34,6 +34,57 @@ function reader(t, home, workspace, host) {
   });
   return { run, read: () => call('library'), act: body => call('workspace', body) };
 }
+
+test('不同插件版本交替进入，旧库按第一版兼容，确认登记与改名保留未知字段', async t => {
+  const root = tempDir(t, 'mm-version-');
+  const lib = path.join(root, 'library');
+  writeSubject(lib, 'demo', { current: 'var' });
+  const file = path.join(lib, '.learning/library.json');
+  fs.writeFileSync(file, '{"name":"旧库","custom":12}');
+  const dsh = reader(t, path.join(root, 'dsh'), lib, undefined, '0.2.1');
+  const agy = reader(t, path.join(root, 'agy'), lib, 'antigravity', '0.3.5');
+  assert.equal((await dsh.read()).status, 200);
+  assert.equal((await (await dsh.act()).json()).pluginVersion, '0.2.1');
+  assert.equal((await agy.read()).status, 409);
+  assert.equal((await (await agy.act()).json()).occupied, true);
+  const register = { action: 'register-protocol', workspace: lib };
+  assert.equal((await agy.act({ ...register, confirm: true })).status, 409);
+  assert.equal((await dsh.act(register)).status, 409);
+  assert.equal(JSON.parse(fs.readFileSync(file)).lockProtocol, undefined);
+  assert.equal((await dsh.act({ ...register, confirm: true })).status, 200);
+  const leave = await (await dsh.act({ action: 'leave', workspace: lib })).json();
+  assert.equal(leave.connected, false);
+  assert.equal(leave.occupied, false);
+  assert.equal((await agy.act({ action: 'enter', workspace: lib })).status, 200);
+  assert.equal((await agy.read()).status, 200);
+  const meta = await (await agy.act({ action: 'rename', workspace: lib, name: '新名称' })).json();
+  assert.equal(meta.pluginVersion, '0.3.5');
+  const saved = JSON.parse(fs.readFileSync(file));
+  assert.deepEqual([saved.libraryProtocol, saved.lockProtocol, saved.custom, saved.name], [1, 1, 12, '新名称']);
+});
+
+test('不兼容协议拦截读取、工具与切库，释放候选锁并保留原库', async t => {
+  const root = tempDir(t, 'mm-future-');
+  const a = path.join(root, 'a'), b = path.join(root, 'b');
+  for (const lib of [a, b]) writeSubject(lib, 'demo', { current: 'var' });
+  const file = path.join(b, '.learning/library.json');
+  const dsh = reader(t, path.join(root, 'dsh'), a);
+  const agy = reader(t, path.join(root, 'agy'), b, 'antigravity');
+  await dsh.read();
+  for (const raw of ['{"libraryProtocol":2}', '{"lockProtocol":3}', '{"lockProtocol":null}', '{']) {
+    fs.writeFileSync(file, raw);
+    const denied = await dsh.act({ action: 'switch', path: b });
+    assert.equal(denied.status, 409);
+    assert.equal((await denied.json()).error.code, 'workspace-protocol');
+    assert.equal((await (await agy.read()).json()).error.code, 'workspace-protocol');
+    const tool = defineStudyTool({}, workspaceContextTool({}));
+    await assert.rejects(agy.run(() => tool.execute({}, {})), { code: 'workspace-protocol' });
+    assert.equal(dsh.run(() => workspaceConfig().login.owns(a)), true);
+    assert.equal(fs.readFileSync(file, 'utf8'), raw);
+  }
+  fs.writeFileSync(file, '{"name":"正常","libraryProtocol":1,"lockProtocol":1}');
+  assert.equal((await agy.read()).status, 200);
+});
 
 test('只在用户进入后占用同一物理书库，目标冲突保留原库，退出后不因刷新重新进入', async t => {
   const root = tempDir(t, 'mm-login-');

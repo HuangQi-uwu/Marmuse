@@ -2,6 +2,7 @@ import { removeTree } from './fixtures/fs-rm.mjs';
 import { writeAttempts } from '../../lib/workspace/attempts.ts';
 import { writeProgressStatus } from '../../lib/workspace/progress.ts';
 import { openAskSession } from '../../lib/ask/session.ts';
+import { productionStages } from '../../lib/ask/production-controls.ts';
 import { emptyLearnerProfile } from '../../lib/core/personalization.ts';
 import { readLearnerProfile, readLearningObservations, saveLearnerProfile, updateLearningObservation } from '../../lib/workspace/personalization.ts';
 import { orderNewQuiz } from '../../lib/workspace/quiz-order.ts';
@@ -137,6 +138,37 @@ function fixture(t, size = 2) {
     get: key => ({ agents, agentDefaultModel: { currentSelection: () => ({ provider: 'demo', model: 'demo' }) } })[key] };
   return { workspace, ctx, read, control, dir, calls, agents, body, act: (action, extra = {}) => courseAction(ctx, workspace, action, { ...body, ...extra }, control.accept ?? acceptLesson, control.timeout ?? 5000) };
 }
+
+test('停止制作只能取消本书库对应在制任务，停笔前保留任务锁，取消后不交付', async t => {
+  const f = fixture(t);
+  const idle = Promise.withResolvers(), started = Promise.withResolvers();
+  let cancelled = 0;
+  let report;
+  f.agents.create = async () => ({ agent: {
+    dispatchTeachingTask(task) { report = task.onProgress; report('正在出题'); },
+    followup() {}, whenIdle() { started.resolve(); return idle.promise; },
+    cancel(reason) { assert.equal(reason.kind, 'user'); cancelled++; },
+  } });
+  const { sessionId: id } = await (await f.act('next')).json();
+  await started.promise;
+  const stop = extra => f.act('stop', { workspace: f.workspace, id, ...extra });
+  assert.deepEqual(productionStages(f.workspace), [{ id, subject: 'demo', node: 'n0', message: '正在出题' }]);
+  assert.deepEqual(productionStages('other'), []);
+  assert.equal((await stop({ workspace: 'other' })).status, 409);
+  assert.equal((await stop({ id: 'wrong' })).status, 409);
+  assert.equal(cancelled, 0);
+  assert.equal((await stop()).status, 200);
+  report('迟到的进度');
+  assert.equal(productionStages(f.workspace)[0].message, '正在停止制作…');
+  assert.equal((await stop()).status, 200);
+  assert.equal(cancelled, 1);
+  assert.equal(f.read().generation.active, true);
+  idle.resolve();
+  assert.match((await settled(f)).message, /已停止制作/);
+  assert.deepEqual(productionStages(f.workspace), []);
+  assert.equal((await stop()).status, 409);
+  assert.ok(!f.read().nodes[0].lesson);
+});
 
 test('有用量的课件在清理交接目录后仍为完成状态', async t => {
   const f = fixture(t);
@@ -548,15 +580,15 @@ test('制作状态路由只投影当前工作区的在制批次，禁止缓存',
   } }, acceptLesson);
   const read = async () => routes.get('/api/marmuse/course/status').fetch();
   const empty = await read();
-  assert.deepEqual(await empty.json(), { active: [] });
+  assert.deepEqual(await empty.json(), { active: [], stages: [] });
   await f.act('next');
   const response = await read();
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), { active: [['demo', 'n0', 'writing']] });
+  assert.deepEqual(await response.json(), { active: [['demo', 'n0', 'writing']], stages: [] });
   for (let i = 0; i < 50 && !f.control.submit; i++) await delay(1);
   f.control.submit();
   await settled(f);
-  assert.deepEqual(await (await read()).json(), { active: [] });
+  assert.deepEqual(await (await read()).json(), { active: [], stages: [] });
 });
 
 test('可独立补一课，核对申请、方案和生成范围，主线保持不变', async t => {

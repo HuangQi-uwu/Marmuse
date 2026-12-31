@@ -52,6 +52,8 @@ test('书库路由：新建空书库、改名和读取元数据', async () => {
   const metadata = JSON.parse(fs.readFileSync(path.join(target, '.learning', 'library.json'), 'utf8'));
   assert.equal(metadata.name, '代数书库');
   assert.equal(metadata.createdAt, before);
+  assert.equal(metadata.libraryProtocol, 1);
+  assert.equal(metadata.lockProtocol, 1);
 });
 
 test('书库路由：拒绝非空目录和不存在的切换目标', async () => {

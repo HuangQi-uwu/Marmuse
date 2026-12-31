@@ -49,7 +49,8 @@ npm test
 | `npm run test:release` | 版本计算、CHANGELOG、PR 去重、tarball 清单与发布重试保护 | 仅 Node.js |
 | `node --test scripts/tests/test_library_login.mjs` | 同一物理书库互斥、不同库并行、切换失败、后台任务与宿主会话隔离 | 临时书库与目录联接 |
 | `npm run test:antigravity` | 构建桌面预览包，在临时书库验证 stdio、跨进程占用、退出和重入，多视图文件变更通知，iframe 内的阅读、导入与提问，ACP 历史分页、续聊与停止，建纲、并行制作、中断续做、补课、修订和修复确认。默认由夹具模拟 CLI。单独运行时设置 `MARMUSE_TEST_AGY_CLI` 为已登录的 agy 绝对路径可追加两轮真实示范课答疑，同时设置 `MARMUSE_TEST_AGY_AUTHOR=1` 可制作临时示范课，`MARMUSE_TEST_AGY_OUTLINE=1` 可验证建纲至首课发布。真实测试会消耗模型额度。也随浏览器组运行 | `npm ci`，界面测试需要 Chrome / Chromium / Edge |
-| `npm run test:browser` | 真实浏览器下的阅读端三路由、对比度、正文排版、公式、标注、问答引用与 SSE 推送 | 本机 Chromium / Chrome / Edge |
+| `npm run test:browser` | 构建两端阅读器，验证阅读路由、正文排版、公式、标注、问答与 SSE 推送，再执行 Antigravity 的 MCP、沙箱界面与模拟 ACP 回归 | 本机 Chromium / Chrome / Edge |
+| `npm run test:antigravity` | 单独构建并验证 Antigravity。使用临时书库和模拟 CLI，无需登录账号 | 沙箱界面测试需 Chromium / Chrome / Edge |
 | `npm run test:dsh` | 真实 DSH 启动、原生工具派发与越权拦截、引擎路径校验 | 设置 `MARMUSE_DSH_PACKAGE` |
 | `npm run test:dsh-contract` | 使用真宿主 JSON Schema 校验器与参考源码校验工具 schema、建会话字段与预设模块 | 设置 `MARMUSE_DSH_PACKAGE` |
 | `npm run test:dsh-cli` | 真实 DSH CLI 安装、更新、切换与卸载闭环 | 设置 `MARMUSE_DSH_PACKAGE` + `pnpm` |

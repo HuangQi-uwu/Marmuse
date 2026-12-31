@@ -37,8 +37,10 @@ export interface TeachingTask {
   kind: 'outline' | 'lesson' | 'plan' | 'supplement' | 'revision';
   input: Record<string, unknown>;
   signal?: AbortSignal;
+  onProgress?(message: string): void;
 }
 export interface TeachingDispatch {
+  cancel?(reason: { kind: 'user' }): void;
   dispatchTeachingTask?(task: TeachingTask): unknown;
 }
 export interface HostAgent extends TeachingDispatch {
@@ -60,7 +62,6 @@ export interface SessionDirectory {
   };
 }
 export interface TeachingHost {
-  stages?(workspace: string): { subject: string; node: string; message: string; id: string }[];
   directory?: SessionDirectory;
   open(request: SessionRequest): Promise<HostAgent | undefined>;
   rename?(session: HostSession, title: string): Promise<boolean>;

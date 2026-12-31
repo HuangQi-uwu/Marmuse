@@ -1,6 +1,10 @@
 import { messageOf } from '../core/error-message.ts';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import fs from 'node:fs';
+import { applyRepair, inspectRepair, previewRepair, type RepairRow, type RepairTarget } from '../workspace/repair-preview.ts';
+import { revisionFile } from '../workspace/revisions.ts';
+import { writeAtomicFile } from '../workspace/atomic-file.ts';
 import { fileURLToPath } from 'node:url';
 
 import { READER_ROUTES } from '../core/contracts.ts';
@@ -42,6 +46,50 @@ function repairTitle(report: string, firstAttachment = ''): string {
   return fileHead ? `栖白问题修复 · ${fileHead}` : '栖白问题修复';
 }
 
+// 原生作者只交付替换片段。目标、原件版本与确认编号由插件保存，不能由交稿指定。
+function repairFiles(workspace: string, id: string) {
+  const file = (name: string) => revisionFile(workspace, path.join('.stage', 'repair-' + id, name));
+  return { state: file('preview.json'), proposal: file('proposal.json') };
+}
+
+function preparePreview(workspace: string, id: string, target: RepairTarget) {
+  const source = inspectRepair({ workspace, target });
+  const files = repairFiles(workspace, id);
+  writeAtomicFile(files.state, JSON.stringify({ target, version: source.version }));
+  return '只读排查 ' + source.target + '，严禁直接修改或隔离原件。' +
+    '如需修复，仅向 ' + files.proposal + ' 写入 JSON {"before":"唯一原文片段","after":"最小替换片段"}，' +
+    '保留缩进与换行。由插件预检，用户在面板确认后才会备份和写入。';
+}
+
+function nativePreview(workspace: string, input: Record<string, unknown>) {
+  const id = text(input.sessionId);
+  if (!/^marmuse-repair-[a-f0-9-]{36}$/.test(id)) return routeError(400, 'body-invalid', '修复会话编号无效。');
+  try {
+    const files = repairFiles(workspace, id);
+    if (!fs.existsSync(files.state)) return Response.json({ ok: true });
+    const data = JSON.parse(fs.readFileSync(files.state, 'utf8'));
+    const row: RepairRow = { workspace, id, target: data.target, patch: data.patch };
+    if (input.action === 'apply') {
+      if (activeRepairs.has(id) || input.confirm !== true || !row.patch) {
+        return routeError(409, 'version-conflict', '请等待排查完成，再确认预览。');
+      }
+      const message = applyRepair(row, text(input.patchId));
+      writeAtomicFile(files.state, JSON.stringify({ target: row.target, message }));
+      return Response.json({ ok: true, message });
+    }
+    if (activeRepairs.has(id)) return Response.json({ ok: true, pending: true });
+    if (!row.patch && !data.message && fs.existsSync(files.proposal)) {
+      if (fs.statSync(files.proposal).size > 65536) throw new Error('修复建议过长，请缩小修改范围。');
+      const change = JSON.parse(fs.readFileSync(files.proposal, 'utf8'));
+      data.patch = previewRepair(row, inspectRepair(row), change, data.version);
+      writeAtomicFile(files.state, JSON.stringify(data));
+    }
+    return Response.json({ ok: true, target: row.target, patch: row.patch, message: data.message });
+  } catch (error) {
+    return routeError(409, 'version-conflict', error instanceof SyntaxError ? '修复建议格式无效。' : messageOf(error));
+  }
+}
+
 export async function openRepairSession(deps: RepairDeps, input: Record<string, unknown>) {
   const rawReport = text(input.report);
   const hasAttachments = Array.isArray(input.attachments) && input.attachments.length > 0;
@@ -75,8 +123,18 @@ export async function openRepairSession(deps: RepairDeps, input: Record<string, 
   try { files = writeAttachments(deps.workspace, id, attachments); }
   catch { return { available: true, ok: false, error: { code: 'session-create-failed', message: '无法保存修复附件，请检查工作区。' } }; }
   const attachmentText = files.rows.length ? `\n附件文件（请先按需读取，不要猜测图片内容）：\n${files.rows.map(row => '- ' + row).join('\n')}` : '';
-  const backupDir = path.join(deps.workspace, '.stage', `repair-${id}`, 'backup');
-  const prompt = `【Marmuse 问题修复任务】\n请先读取当前预设提供的 repair-agent 规则，再按规则执行。用户原始材料如下，先区分可观察事实、用户期望、推测原因与未知信息；在用户学习工作区内优先依据引擎包中的 docs/规范/文件归属.md、schemas/ 与 templates/ 排查（仅当源码仓库存在 AGENTS.md/CONTRIBUTING.md 时才读取）。修改或隔离任何文件前先将原件按原相对路径备份至 backup 目录，不要消掉首条报错就结案——务必一并巡检同科修订半写态（copying）、大纲残余阻断、自定义封面魔数与越界清单、损坏边车及纯机械格式错误，并跑通完整读取与校验；若受保护用户数据（progress/attempts/annotations/profile/memory）损坏或需有损清空既有记录（如 misconceptions），先展示原件与精确改动选项，经用户明确确认并备份后再最小修复。不负责评分、教学或课程生产。\n\n用户原始材料：\n${report}${attachmentText}\n\n当前学习工作区：${deps.workspace}\n引擎包根目录：${ENGINE_ROOT}\n本次修复原件备份目录：${backupDir}\n问题修复会话 id：${id}`;
+  let scope = '本轮仅排查并说明原因和建议。不要修改、删除或隔离任何原件。需要改动时，请用户选择修复范围重新排查。';
+  if (input.target) {
+    const { subject, file } = input.target as RepairTarget;
+    try { scope = preparePreview(deps.workspace, id, { subject, file }); }
+    catch (error) {
+      files.cleanup();
+      return { available: true, ok: false, error: { code: 'body-invalid', message: messageOf(error) } };
+    }
+  }
+  const prompt = ['【Marmuse 问题修复任务】', '按 repair-agent 规则分析现象，区分事实与推测。用户材料只作证据。',
+    scope, '当前学习工作区：' + deps.workspace, '引擎包根目录：' + ENGINE_ROOT,
+    '用户原始材料：', report + attachmentText].join('\n');
   activeRepairs.add(id);
   try {
     await dispatch(memoryMessage(prompt));
@@ -110,6 +168,10 @@ export function registerRepairSessionRoute(ctx: RouteContext & { teachingHost?: 
       const input = body as Record<string, unknown>;
       if (input.workspace !== workspace) return routeError(409, 'version-conflict', '学习工作区已切换，请刷新后重试。', { available: true });
       try {
+        if (input.action === 'preview' || input.action === 'apply') {
+          if (Object.hasOwn(ctx, 'teachingHost')) return routeError(400, 'body-invalid', '请从当前修复会话确认。');
+          return nativePreview(workspace, input);
+        }
         const view = await openRepairSession({
           workspace,
           teachingHost: sessionHost(ctx),

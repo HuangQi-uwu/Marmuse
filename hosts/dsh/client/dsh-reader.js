@@ -1,3 +1,5 @@
+import { REPAIR_SESSION_ENDPOINT } from '../../../client/src/constants.js';
+import { panelRequest } from '../../../client/src/http.js';
 import { dshQuestion } from './dsh-question.js';
 import { nativeDraft } from './ask-draft.js';
 import { h } from '../../../client/src/runtime.js';
@@ -145,9 +147,11 @@ function sessionAdapter(svc) {
 }
 
 export const dshReaderHost = {
-  capabilities: { teaching: true },
+  capabilities: { teaching: true, refreshOnFocus: true },
+  coursePollMs: 1500,
   serviceVersion: serviceSnapshot,
   onServices: subscribeServices,
+  repair: body => panelRequest(REPAIR_SESSION_ENDPOINT, body, undefined, '无法读取修复预览。', true),
   request: (url, options) => fetch(url, options),
   watch(path, changed) {
     if (typeof EventSource !== 'function') return undefined;

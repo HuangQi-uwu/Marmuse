@@ -19,17 +19,34 @@ import { useSessionUsageSync } from './usage-sync.js';
 
 
 /** 右栏问答嵌入宿主会话。已插入的引用以当前会话草稿为准。 */
-function RepairPreview({ reference, onRepaired }) {
-  const [state, setState] = useState(() => reference.read());
+function RepairPreview({ reference, onRepaired, sessionId, workspace, feed }) {
+  const embedded = !!reference.applyRepair;
+  const [state, setState] = useState(() => embedded ? reference.read() : {});
   const [issue, setIssue] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    if (!embedded) {
+      let timer, closed = false;
+      const refresh = async () => {
+        clearTimeout(timer);
+        try {
+          const next = await readerHost().repair({ workspace, sessionId, action: 'preview' });
+          if (closed) return;
+          if (next.pending) timer = setTimeout(refresh, 1000);
+          else setState(next);
+        } catch (error) { if (!closed) setIssue(error.message); }
+      };
+      const off = feed.subscribe(() => { if (!feed.read()?.running) void refresh(); });
+      void refresh();
+      return () => { closed = true; clearTimeout(timer); off(); };
+    }
     const sync = () => setState(reference.read());
     const off = reference.subscribe(sync);
     sync();
     return off;
-  }, [reference]);
+  }, [reference, feed, sessionId, workspace]);
   const patch = state.patch;
+  if (state.message || issue && !state.target) return h('p.mm-settings__hint', { role: 'status' }, issue || state.message);
   if (!state.target) return null;
   return h('div.mm-repair-preview', null,
     h('b', null, state.target.subject + ' / ' + state.target.file),
@@ -38,7 +55,11 @@ function RepairPreview({ reference, onRepaired }) {
       uiButton({ disabled: busy || state.running, onClick: async () => {
         setBusy(true);
         setIssue('');
-        try { await reference.applyRepair(patch.id); onRepaired?.(); }
+        try {
+          if (embedded) await reference.applyRepair(patch.id);
+          else setState(await readerHost().repair({ workspace, sessionId, action: 'apply', patchId: patch.id, confirm: true }));
+          onRepaired?.();
+        }
         catch (error) { setIssue(error.message); }
         finally { setBusy(false); }
       } }, '确认备份并修复')),
@@ -87,7 +108,7 @@ export function AskPanel({ onRepaired, subjects = [], workspace, learnerName = '
   const feed = useMemo(() => live && createAskFeed(live), [live, servicesVersion]);
   const native = nativeId === sessionId && !!embed;
   const [preference, setPreference] = useState('');
-  const own = !!feed?.send && !native && (!repairMode || !embed);
+  const own = !!feed?.send && !native;
   const hostDraft = useMemo(() => !own && live && embed ? readerHost().draft?.(live) : null,
     [live, embed, own, servicesVersion]);
   const draft = useMemo(() => relay?.send ? questionDraft(workspace, memoryKey)
@@ -392,7 +413,8 @@ export function AskPanel({ onRepaired, subjects = [], workspace, learnerName = '
       ? h('div.mm-asksession.mm-transcript.mm-question', { key: 'question:' + live.id },
         transcript(() => h('div.mm-note', null, '暂时无法读取消息。',
           embed ? uiButton({ onClick: () => setNativeId(sessionId) }, '打开原生视图') : null)),
-        repairMode && live.reference.applyRepair && h(RepairPreview, { reference: live.reference, onRepaired }),
+        repairMode && (live.reference.applyRepair || readerHost().repair) && h(RepairPreview, {
+          key: sessionId, reference: live.reference, onRepaired, sessionId, workspace, feed }),
         h(QuestionComposer, { draft, feed,
           ...(repairMode && { label: '补充问题', placeholder: '补充现象、截图或日志…' }),
           send: (text, files) => feed.send(

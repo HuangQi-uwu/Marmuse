@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@modelcontextprotocol/ext-apps';
+import { registerReaderLocale, useReaderLocale } from '../../../client/src/reader-locale.js';
 import { MarmuseApp } from '../../../client/src/app.js';
 import { installReaderHost } from '../../../client/src/reader-host.js';
 import { workspaceRequest } from '../../../client/src/storage-api.js';
@@ -70,16 +71,33 @@ function ReaderImage({ src, onError, ...props }) {
   return React.createElement('img', { ...props, src: data.url || 'data:,', onError });
 }
 
+function Reader() {
+  useReaderLocale();
+  const [mode, setMode] = useState(app.getHostContext()?.displayMode);
+  useEffect(() => {
+    app.onhostcontextchanged = context => {
+      if (context.locale) registerReaderLocale(context.locale);
+      if (context.displayMode) setMode(context.displayMode);
+    };
+    return () => { app.onhostcontextchanged = undefined; };
+  }, []);
+  const inRightbar = mode !== 'fullscreen' && !!app.getHostCapabilities()?.message?.text;
+  return React.createElement(MarmuseApp, { inRightbar });
+}
+
 async function start() {
   await app.connect();
+  registerReaderLocale(app.getHostContext()?.locale ?? 'zh');
   await loadPreferences(request);
   window.__MARMUSE_MATH__ = { css: '', js: '' };
   const style = document.createElement('style');
   style.textContent = CSS + 'html, body, #root { height: 100%; margin: 0 }';
   document.head.appendChild(style);
   installReaderHost({
+    canPick: () => true,
+    pick: async () => (await request('/directory', { method: 'POST' })).json(),
     exportCourse: query => request('/export?' + query, { method: 'POST' }),
-    capabilities: { teaching: !!sessions, teachingService: 'agy', repairPreview: !!sessions, refreshOnFocus: true },
+    capabilities: { teaching: !!sessions, teachingService: 'agy', refreshOnFocus: true },
     storageNamespace: 'antigravity', request, Image: ReaderImage, ...sessions?.adapter,
     questionRelay: app.getHostCapabilities()?.message?.text ? {
       canStartNew: true,
@@ -96,7 +114,7 @@ async function start() {
     } : { hint: '栖白未找到可用的 agy。请检查 CLI 安装或 MARMUSE_AGY 设置，运行安装包中的 Install.cmd 补齐插件文件，再重新打开栖白。也可在已有对话的侧栏中转发问题。' },
     watch: changes.watch,
   });
-  createRoot(root).render(React.createElement(MarmuseApp));
+  createRoot(root).render(React.createElement(Reader));
 }
 
 start().catch(error => { root.textContent = '栖白阅读器连接失败，' + error.message; });

@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
+import { workspaceConfig } from './configuration.ts';
+import { checkLibraryProtocol } from './library-protocol.ts';
 import { switchDirectory } from './directory-transfer.ts';
 import { writeAtomicFile } from './atomic-file.ts';
 import { readYaml } from './library-files.ts';
@@ -48,7 +50,7 @@ function copyUsage(source: string, target: string, restore: boolean) {
   }
 }
 
-export function writeSave(root: string, body: Record<string, unknown>) {
+export async function writeSave(root: string, body: Record<string, unknown>) {
   const index = body.index;
   if (index !== 1 && index !== 2 && index !== 3) reject('请选择存档位 1 至 3。');
   const restore = body.action === 'saves-restore';
@@ -84,12 +86,11 @@ export function writeSave(root: string, body: Record<string, unknown>) {
     if (scan(learning(next)).digest !== copied.digest) reject('复制校验失败，请刷新后重试。');
     if (restore) {
       if (!('digest' in info) || copied.digest !== info.digest) reject('存档已更改。');
+      const saved = checkLibraryProtocol(next);
       const meta = path.join(learning(root), 'library.json');
       if (stat(meta)?.isFile()) {
-        const text = readText(meta);
-        let name;
-        try { name = JSON.parse(text)?.name; } catch { /* use saved metadata */ }
-        if (typeof name === 'string' && name.trim()) fs.writeFileSync(path.join(learning(next), 'library.json'), text);
+        const live = checkLibraryProtocol(root);
+        fs.writeFileSync(path.join(learning(next), 'library.json'), JSON.stringify({ ...saved, ...live }, null, 2) + '\n');
       }
     }
     copyUsage(root, next, restore);
@@ -101,18 +102,23 @@ export function writeSave(root: string, body: Record<string, unknown>) {
         format: 1, id, index, name, time: new Date().toISOString(), digest: tree.digest,
       }));
     }
-    if (identity(root) !== id || (directory(slot) ? scan(slot).digest : 'empty') !== info.token
-      || (directory(learning(root)) ? scan(learning(root)).digest : 'missing') !== before.digest) {
-      reject('操作期间文件已改变，请刷新后重试。');
-    }
-    const target = restore ? root : slot;
-    const destination = restore ? learning(root) : slot;
-    const backup = directory(destination) ? path.join(temp, 'previous') : null;
-    switchDirectory(restore ? learning(next) : next, destination, backup, () => {
-      if (scan(learning(target)).digest !== tree.digest) reject('写入校验失败。');
-      summarize(target);
-    });
-    committed = true;
+    const commit = () => {
+      if (identity(root) !== id || (directory(slot) ? scan(slot).digest : 'empty') !== info.token
+        || (directory(learning(root)) ? scan(learning(root)).digest : 'missing') !== before.digest) {
+        reject('操作期间文件已改变，请刷新后重试。');
+      }
+      const target = restore ? root : slot;
+      const destination = restore ? learning(root) : slot;
+      const backup = directory(destination) ? path.join(temp, 'previous') : null;
+      switchDirectory(restore ? learning(next) : next, destination, backup, () => {
+        if (scan(learning(target)).digest !== tree.digest) reject('写入校验失败。');
+        summarize(target);
+      });
+      committed = true;
+    };
+    const login = workspaceConfig().login;
+    if (restore && login) await login.replaceTree(root, next, commit);
+    else commit();
   } finally {
     if (committed || !stat(path.join(temp, 'previous'))) {
       try { fs.rmSync(temp, { recursive: true, force: true, maxRetries: 3 }); }

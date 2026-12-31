@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import crypto from 'node:crypto';
+import { libraryMetadata, protocols, updateLibraryMetadata, checkLibraryProtocol } from '../workspace/library-protocol.ts';
 
 import { workspaceConfig } from '../workspace/configuration.ts';
 import { READER_ROUTES } from '../core/contracts.ts';
@@ -38,35 +38,15 @@ function samePath(a: string, b: string): boolean {
   return process.platform === 'win32' ? left.toLowerCase() === right.toLowerCase() : left === right;
 }
 
-function metadataPath(workspace: string): string {
-  return path.join(workspace, '.learning', 'library.json');
-}
-
-function readMetadata(workspace: string): { name: string; createdAt?: string; starterSeeded?: boolean } {
+function readMetadata(workspace: string) {
   try {
-    const value = JSON.parse(fs.readFileSync(metadataPath(workspace), 'utf8')) as Record<string, unknown>;
-    const name = cleanName(value.name);
+    const value = libraryMetadata(workspace);
     return {
-      name: name || DEFAULT_LIBRARY_NAME,
-      ...(typeof value.createdAt === 'string' ? { createdAt: value.createdAt } : {}),
-      ...(value.starterSeeded === true ? { starterSeeded: true } : {}),
+      name: cleanName(value.name) || DEFAULT_LIBRARY_NAME,
+      createdAt: typeof value.createdAt === 'string' ? value.createdAt : '',
+      registered: value.libraryProtocol !== undefined && value.lockProtocol !== undefined,
     };
-  } catch {
-    return { name: DEFAULT_LIBRARY_NAME };
-  }
-}
-
-function writeMetadata(workspace: string, name: string, createdAt = new Date().toISOString(), starterSeeded = false): void {
-  const file = metadataPath(workspace);
-  const temp = file + '.' + crypto.randomUUID() + '.tmp';
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  try {
-    const payload = { version: 1, name, createdAt, ...(starterSeeded ? { starterSeeded: true } : {}) };
-    fs.writeFileSync(temp, JSON.stringify(payload, null, 2) + '\n', { flag: 'wx' });
-    fs.renameSync(temp, file);
-  } finally {
-    fs.rmSync(temp, { force: true });
-  }
+  } catch { return { name: DEFAULT_LIBRARY_NAME, createdAt: '', registered: false }; }
 }
 
 function initialized(workspace: string): boolean {
@@ -159,19 +139,21 @@ function initialize(workspace: string, name: string): void {
     const learning = path.join(workspace, '.learning');
     fs.mkdirSync(path.join(learning, 'subjects'), { recursive: true });
     fs.writeFileSync(path.join(learning, 'MEMORY.yaml'), '积累: {}\n', { flag: 'wx' });
-    writeMetadata(workspace, name);
+    updateLibraryMetadata(workspace, { name, createdAt: new Date().toISOString(), ...protocols });
   } catch (error) {
     if (created) fs.rmSync(workspace, { recursive: true, force: true });
     throw error;
   }
 }
 
-function workspacePayload(workspace: string) {
+function workspacePayload(workspace: string, pluginVersion?: string) {
   const ready = !!(workspace && initialized(workspace));
   const current = ready ? readMetadata(workspace) : null;
   return {
     ok: true,
     workspace: workspace || '',
+    pluginVersion, ...protocols, registered: current?.registered,
+    occupied: workspaceConfig().login?.blocked(workspace),
     connected: workspaceConfig().login?.owns(ready ? workspace : ''),
     configured: !!workspace,
     initialized: ready,
@@ -186,8 +168,9 @@ function workspacePayload(workspace: string) {
 
 export function registerWorkspaceRoutes(
   ctx: RouteContext | null | undefined,
-  options: { onChanged?: () => void } = {},
+  options: { onChanged?: () => void; pluginVersion?: string } = {},
 ): void {
+  const payload = (workspace: string) => workspacePayload(workspace, options.pluginVersion);
   registerExactRoute(ctx, {
     path: WORKSPACE_PATH,
     methods: [...READER_ROUTES.workspace.methods],
@@ -195,7 +178,7 @@ export function registerWorkspaceRoutes(
     warnName: '书库管理路由',
     fetch: async (request: Request) => {
       try {
-        if (request.method === 'GET') return Response.json(workspacePayload(resolveWorkspace()));
+        if (request.method === 'GET') return Response.json(payload(resolveWorkspace()));
         const body = await readJsonObject(request);
         if (!body) return routeError(400, 'body-invalid', '请求体需为 JSON 对象。');
         const action = typeof body.action === 'string' ? body.action : '';
@@ -210,7 +193,7 @@ export function registerWorkspaceRoutes(
           else await login.enter(current, true);
           setRuntimeWorkspace(current);
           options.onChanged?.();
-          return Response.json(workspacePayload(current));
+          return Response.json(payload(current));
         }
         async function select(target: string) {
           const save = async () => {
@@ -219,7 +202,7 @@ export function registerWorkspaceRoutes(
             setRuntimeWorkspace(target);
           };
           if (login) await login.switchTo(target, save);
-          else await save();
+          else { checkLibraryProtocol(target); await save(); }
           rememberWorkspace(target);
           options.onChanged?.();
         }
@@ -237,7 +220,14 @@ export function registerWorkspaceRoutes(
           try { initialize(target, name); }
           catch (error) { return error instanceof Error && !('code' in error) ? routeError(409, 'name-conflict', error.message) : routeFailure(error); }
           await select(target);
-          return Response.json(workspacePayload(target), { status: 201 });
+          return Response.json(payload(target), { status: 201 });
+        }
+        if (action === 'register-protocol') {
+          if (!current || body.workspace !== current || !login?.owns(current) || body.confirm !== true) {
+            return routeError(409, 'version-conflict', '请先进入书库并确认登记。');
+          }
+          updateLibraryMetadata(current, protocols);
+          return Response.json(payload(current));
         }
         if (action === 'rename') {
           if (!current || !initialized(current)) return routeError(409, 'workspace-missing', NO_WORKSPACE);
@@ -245,9 +235,9 @@ export function registerWorkspaceRoutes(
           if (!name || name.length > 80) return routeError(400, 'title-invalid', '书库名称需为 1 到 80 个字符。');
           if (login && !login.owns(current)) return routeError(409, 'workspace-locked', '请先进入此书库。');
           const existing = readMetadata(current);
-          writeMetadata(current, name, existing.createdAt || new Date().toISOString(), !!existing.starterSeeded);
+          updateLibraryMetadata(current, { name, createdAt: existing.createdAt || new Date().toISOString() });
           options.onChanged?.();
-          return Response.json(workspacePayload(current));
+          return Response.json(payload(current));
         }
         if (action === 'switch') {
           const target = absolutePath(body.path);
@@ -255,14 +245,14 @@ export function registerWorkspaceRoutes(
             return routeError(409, 'workspace-missing', '找不到可用书库。请选择包含 .learning/subjects 的目录。');
           }
           await select(target);
-          return Response.json(workspacePayload(target));
+          return Response.json(payload(target));
         }
         if (action === 'forget') {
           const target = absolutePath(body.path);
           if (!target) return routeError(400, 'path-invalid', '请提供书库目录的绝对路径。');
           if (samePath(target, current)) return routeError(409, 'name-conflict', '当前正在使用的书库不能从列表移除。');
           forgetWorkspace(target);
-          return Response.json(workspacePayload(current));
+          return Response.json(payload(current));
         }
         return routeError(400, 'body-invalid', '不支持的书库操作。');
       } catch (error) {

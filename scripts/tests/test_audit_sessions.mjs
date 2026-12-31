@@ -4,7 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { removeTree } from './fixtures/fs-rm.mjs';
-import { openRepairSession } from '../../lib/ask/repair.ts';
+import { setWorkspaceOverride } from '../../lib/workspace/workspace.ts';
+import { writeSubject } from './fixtures/tools.mjs';
+import { openRepairSession, registerRepairSessionRoute } from '../../lib/ask/repair.ts';
 import { classifySessionId, collectManagedSessions, handleSessionsRequest, resetCourseCoach } from '../../lib/ask/sessions-manage.ts';
 
 function setup(t) {
@@ -17,6 +19,57 @@ function setup(t) {
     agentPresets: { resolve: async () => undefined, mount: async () => {} },
   };
 }
+
+test('原生修复与 AGY 共用预检、确认、备份和过期拦截', async t => {
+  const deps = setup(t);
+  const { workspace } = deps;
+  writeSubject(workspace, 'demo', { current: 'var' });
+  t.after(setWorkspaceOverride(() => workspace));
+  const file = path.join(workspace, '.learning/subjects/demo/subject.yaml');
+  const original = fs.readFileSync(file, 'utf8');
+  const before = 'status: 非法', after = 'status: 进行中';
+  const broken = original.replace(after, before);
+  assert.notEqual(broken, original);
+  fs.writeFileSync(file, broken);
+  deps.agents = { create: async ({ sessionId }) => ({ agent: {
+    followup(message) {
+      assert.match(message.content[0].text, /proposal.json/);
+      fs.writeFileSync(path.join(workspace, '.stage/repair-' + sessionId, 'proposal.json'), JSON.stringify({ before, after }));
+    },
+    async whenIdle() {},
+  } }) };
+  let route;
+  registerRepairSessionRoute({ get: id => deps[id], inject: (_, cb) => cb({
+    effect: fn => fn(), connection: { fetch: { register(r) { route = r; } } },
+  }) });
+  const call = async (body, status = 200) => {
+    const res = await route.fetch(new Request('http://localhost/', { method: 'POST', body: JSON.stringify({ workspace, ...body }) }));
+    const data = await res.json();
+    assert.equal(res.status, status, JSON.stringify(data));
+    return data;
+  };
+  const { sessionId } = await call({ report: '修复', target: { subject: 'demo', file: 'subject.yaml' } });
+  await new Promise(resolve => setImmediate(resolve));
+  const { patch } = await call({ action: 'preview', sessionId });
+  assert.equal(patch.before, before);
+  const apply = { action: 'apply', sessionId, patchId: patch.id };
+  await call(apply, 409);
+  const state = path.join(workspace, '.stage/repair-' + sessionId, 'preview.json');
+  const preview = fs.readFileSync(state, 'utf8');
+  const changed = JSON.parse(preview);
+  changed.patch.after += ' # 预览后变化';
+  fs.writeFileSync(state, JSON.stringify(changed));
+  await call({ ...apply, confirm: true }, 409);
+  fs.writeFileSync(state, preview);
+  assert.equal(fs.readFileSync(file, 'utf8'), broken);
+  fs.writeFileSync(file, broken + '\n');
+  await call({ ...apply, confirm: true }, 409);
+  fs.writeFileSync(file, broken);
+  const result = await call({ ...apply, confirm: true });
+  assert.equal(fs.readFileSync(file, 'utf8'), original);
+  assert.equal(fs.readFileSync(result.message.split('原件备份在 ')[1], 'utf8'), broken);
+  await call({ ...apply, confirm: true }, 409);
+});
 
 test('修复会话按任务登记，结束释放运行状态，任何状态均不进入通用清理', async t => {
   const deps = setup(t);

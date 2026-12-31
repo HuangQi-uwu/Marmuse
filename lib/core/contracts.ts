@@ -1,6 +1,6 @@
 // 阅读端可见的值。这里不能引入工作区、文件系统或宿主服务。
 export const COURSE_BASE = '/api/marmuse/course/';
-export const COURSE_ACTIONS = ['settings', 'next', 'supplement', 'create'] as const;
+export const COURSE_ACTIONS = ['settings', 'next', 'supplement', 'create', 'stop'] as const;
 export const READER_ROUTES = {
   library: { path: '/api/marmuse/library', methods: ['GET'] },
   workspace: { path: '/api/marmuse/workspace', methods: ['GET', 'POST'] },

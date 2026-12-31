@@ -86,6 +86,10 @@ export function useLibrary() {
     };
     requestJson(LIBRARY_ENDPOINT, { cache: 'no-store', headers: { accept: 'application/json' } })
       .then(({ response, body }) => {
+        if (body?.error?.code === 'workspace-protocol') {
+          lastLibrarySnapshot = null;
+          throw Object.assign(new Error(routeMessage(body)), { incompatible: true });
+        }
         if (body?.error?.code === 'workspace-locked') {
           lastLibrarySnapshot = null;
           throw Object.assign(new Error(routeMessage(body)), { locked: body.workspace });
@@ -104,9 +108,9 @@ export function useLibrary() {
       })
       .catch((error) => {
         const message = String((error && error.message) || error);
-        setState((prev) => (silent && prev.data && !error.locked
+        setState((prev) => (silent && prev.data && !error.locked && !error.incompatible
           ? Object.assign({}, prev, { error: message })
-          : { status: 'error', data: null, error: message, locked: error.locked, readSeq: prev.readSeq }));
+          : { status: 'error', data: null, error: message, locked: error.locked, incompatible: error.incompatible, readSeq: prev.readSeq }));
         settle();
       });
   }, []);

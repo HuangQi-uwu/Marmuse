@@ -36,6 +36,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
   const [probing, setProbing] = useState(false);
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [registering, setRegistering] = useState(false);
   const [confirmForgetPath, setConfirmForgetPath] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -43,6 +44,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
   const pickerReady = readerHost().canPick?.();
 
   const load = () => {
+    setRegistering(false);
     workspaceRequest()
       .then((data) => { setMeta(data); })
       .catch((reason) => setError(reason.message));
@@ -93,7 +95,8 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
     setPicking(true);
     setError('');
     try {
-      const picked = await readerHost().pick();
+      const result = await readerHost().pick();
+      const picked = typeof result === 'string' ? result : result?.path;
       if (typeof picked === 'string' && picked.trim()) {
         const clean = picked.trim();
         if (target === 'open') setOpenPath(clean);
@@ -117,6 +120,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
     try {
       const data = await workspaceRequest({ workspace: meta?.workspace, ...body });
       setMeta(data);
+      setRegistering(false);
       setEditingName(false);
       setConfirmForgetPath('');
       if (closeDrawer) {
@@ -131,6 +135,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
       onNotice?.(success);
       if (refreshLibrary) onLibraryChange?.();
     } catch (reason) {
+      if (body.action === 'enter') load();
       setError(reason.message);
     } finally { setBusy(false); }
   }
@@ -162,6 +167,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
   }
 
   const libraries = Array.isArray(meta?.libraries) ? meta.libraries : [];
+  const connection = meta?.connected === false ? (meta.occupied ? '另一端占用' : '已选择，未进入') : '已进入';
   const createdDate = formatShortDate(meta?.createdAt);
   const canOpenSubmit = !busy && !probing && !!probe && !probe.invalid && probe.initialized && !probe.current;
   const canCreateSubmit = !busy && !!newName.trim() && !!computedNewPath.trim();
@@ -182,7 +188,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
         h('div.mm-lib-hero__top', null,
           h('div.mm-lib-emblem', { 'aria-hidden': true }, icon('library', 20)),
           h('div.mm-lib-hero__main', null,
-            h('div.mm-lib-hero__kicker', null, h('i.mm-lib-dot'), meta.connected === false ? '尚未进入' : '当前正在使用'),
+            h('div.mm-lib-hero__kicker', null, h('i.mm-lib-dot'), connection),
             h('div.mm-lib-hero__titlerow', null,
               editingName
                 ? h('div.mm-lib-hero__editrow', null,
@@ -222,6 +228,14 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
             h('h2.mm-lib-hero__name', null, '尚未选择有效书库目录'),
             h('div.mm-lib-hero__meta', null,
               meta?.workspace ? '原配置路径不可用：' + meta.workspace : '可从下方直接切回已有书库，或打开本地目录、新建书库。')))),
+
+    meta?.libraryProtocol && h('div.mm-settings__hint', null,
+      [meta.pluginVersion && '插件 v' + meta.pluginVersion, '本端支持书库协议 ' + meta.libraryProtocol, '锁协议 ' + meta.lockProtocol].filter(Boolean).join(' · '),
+      meta.connected && !meta.registered && (registering
+        ? h('div', null, '仅向 library.json 补充协议编号，未升级的旧插件仍无法互斥。',
+          uiButton({ disabled: busy, onClick: () => act({ action: 'register-protocol', confirm: true }, '已登记协议。', { refreshLibrary: false }) }, '确认登记'),
+          uiButton({ disabled: busy, onClick: () => setRegistering(false) }, '取消'))
+        : uiButton({ disabled: busy, onClick: () => setRegistering(true) }, '登记旧书库协议'))),
 
     // 2. 我的书库 + 快捷动作栏（无论当前是否初始化，都始终可打开/新建）
     h('div.mm-lib-sechead', null,
@@ -283,7 +297,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
         h('div.mm-lib-pathrow', null,
           h('input.mm-field.mm-num', {
             id: 'mm-lib-open-path', value: openPath, disabled: busy, autoFocus: true,
-            placeholder: '选择或粘贴包含 .learning/subjects 的文件夹路径',
+            placeholder: pickerReady ? '选择或粘贴包含 .learning/subjects 的文件夹路径' : '请粘贴书库的绝对路径',
             onChange: (e) => setOpenPath(e.target.value),
             onKeyDown: (e) => {
               if (e.key === 'Enter' && canOpenSubmit) {
@@ -297,7 +311,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
           className: 'mm-lib-probe' + (probe.initialized && !probe.current ? ' mm-lib-probe--ok' : !probe.current ? ' mm-lib-probe--warn' : ''),
         },
         probe.invalid ? (probe.message || '请输入完整的本地绝对路径。')
-          : probe.current ? '这就是当前正在使用的书库。'
+          : probe.current ? '所选书库 · ' + connection
             : probe.initialized ? '识别到书库「' + probe.name + '」· ' + (probe.courseCount > 0 ? '含 ' + probe.courseCount + ' 门课' : '空白书库')
               : probe.exists ? '该目录不是 Marmuse 书库（未找到 .learning/subjects）。'
                 : '找不到这个目录，请确认路径是否正确。') : null,
@@ -330,7 +344,7 @@ function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice })
                 h('div.mm-lib-row__path', { title: lib.path }, lib.path))),
             h('div.mm-lib-row__ops', null,
               isActive
-                ? h('span.mm-memory-pill', { 'data-tone': 'accent' }, '当前')
+                ? h('span.mm-memory-pill', { 'data-tone': meta.connected === false ? 'warn' : 'accent' }, connection)
                 : confirmForgetPath === lib.path
                   ? h('span.mm-frow__confirm', null,
                     uiButton({

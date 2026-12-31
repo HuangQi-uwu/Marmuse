@@ -82,7 +82,6 @@ function addUsage(previous, sample, model) {
 export function teachingHost(data, cli) {
   const cwd = prepareAgent(data);
   const live = new Map();
-  const stages = new Map();
   const dir = workspace => path.join(data, 'sessions', createHash('sha256').update(workspace).digest('hex'));
   const location = (workspace, id) => path.join(dir(workspace), id + '.json');
   function load(id) {
@@ -181,10 +180,7 @@ export function teachingHost(data, cli) {
       const progress = value => {
         partial = value;
         revision++;
-        if (task?.kind === 'lesson' || task?.kind === 'supplement') {
-          const { subject, node, stem } = task.input;
-          stages.set(file, { id, workspace, subject, node: node || stem.slice(5), message: value });
-        }
+        task?.onProgress?.(value);
       };
       const question = text?.split('【引用结束】').at(-1)?.trim() || '';
       const web = !task && !planning && ['coach', 'tutor'].includes(role)
@@ -274,7 +270,6 @@ export function teachingHost(data, cli) {
           throw new Error(reason);
         } finally {
           delete row.pending;
-          stages.delete(file);
           controller = undefined;
           partial = '';
           save();
@@ -297,6 +292,7 @@ export function teachingHost(data, cli) {
       inject(message) { row.injected.push(message); save(); },
       followup(message) { start({ text: messageText(message) }); },
       dispatchTeachingTask(task) { start({ task }); },
+      cancel() { controller?.abort(); },
       whenIdle: () => idle,
     };
     const entry = {
@@ -336,10 +332,6 @@ export function teachingHost(data, cli) {
     return entry;
   }
   const host = {
-    stages(workspace) {
-      return [...stages.values()].filter(stage => stage.workspace === workspace)
-        .map(({ id, subject, node, message }) => ({ id, subject, node, message }));
-    },
     async open({ id, role, subject, node, workspace, resume, signal }) {
       signal?.throwIfAborted();
       if (!valid.test(id) || workspace !== resolveWorkspace()) throw missing();

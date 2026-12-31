@@ -236,7 +236,7 @@ function ReaderWorkspace({ inRightbar = false, restoredText, onRestored }) {
         uiButton({ style: { marginTop: 12, marginLeft: 8 }, onClick: () => {
           setSettingsIntent(prev => ({ page: 'library', seq: prev.seq + 1 })); prefs.setOpen(true);
         } }, '打开书库设置'),
-        !library.locked && uiButton({ style: { marginTop: 12, marginLeft: 8 }, onClick: () => {
+        !library.locked && !library.incompatible && uiButton({ style: { marginTop: 12, marginLeft: 8 }, onClick: () => {
           setSettingsIntent(prev => ({ page: 'saves', seq: prev.seq + 1 })); prefs.setOpen(true);
         } }, '从存档恢复'),
         prefs.open ? h(SettingsDialog, {

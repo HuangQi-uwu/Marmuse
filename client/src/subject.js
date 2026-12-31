@@ -270,7 +270,7 @@ export function SubjectPage({
       onClose: () => setExportOpen(false),
       onExported: (res) => {
         setExportOpen(false);
-        onNotice?.(res.savedTo ? '已保存到 ' + res.savedTo : '已导出「' + res.name + '」课程包。');
+        onNotice?.(res.savedTo ? '已保存到 ' + res.savedTo : '已请求下载 ' + res.filename + '，请查看下载记录。');
       },
     }) : null,
     deleteCourseInfo ? h(DeleteCourseDialog, {

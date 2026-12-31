@@ -297,7 +297,7 @@ export function StoragePanel({
         onClose: () => setExportTarget(null),
         onExported: (res) => {
           setExportTarget(null);
-          flash(res.savedTo ? '已保存到 ' + res.savedTo : '已导出「' + res.name + '」课程包。');
+          flash(res.savedTo ? '已保存到 ' + res.savedTo : '已请求下载 ' + res.filename + '，请查看下载记录。');
         },
       }) : null,
       deleteTarget ? h(DeleteCourseDialog, {

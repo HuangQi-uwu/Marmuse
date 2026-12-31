@@ -93,7 +93,6 @@ export function readerSessions(request) {
       serviceVersion: () => version,
       onServices(listener) { observers.add(listener); return () => observers.delete(listener); },
       production: (workspace, subject) => command({ workspace, subject, action: 'production' }),
-      stopTask: id => command({ workspace, action: 'stop', id }),
       coursePollMs: 1500,
     },
   };

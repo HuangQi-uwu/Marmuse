@@ -1,3 +1,4 @@
+import { workspaceConfig } from '../workspace/configuration.ts';
 import path from 'node:path';
 
 import { READER_ROUTES } from '../core/contracts.ts';
@@ -30,7 +31,13 @@ export async function handleUsageRequest(
       const detail = (url.searchParams.get('detail') || '').trim();
       if (detail) {
         const scope = parseCourseScope(url.searchParams.get('scope'));
-        return Response.json(inspectCourseUsage(resolved, detail, scope), { headers: { 'cache-control': 'no-store' } });
+        const course = inspectCourseUsage(resolved, detail, scope);
+        const models = workspaceConfig().production?.read(resolved, detail);
+        if (models) for (const entry of course.entries) {
+          const names = models.get(entry.id);
+          if (Array.isArray(names)) Object.assign(entry, { production: [{ model: names.join(' / '), tokens: entry.totalTokens }] });
+        }
+        return Response.json(course, { headers: { 'cache-control': 'no-store' } });
       }
       return Response.json(inspectWorkspaceUsage(resolved), { headers: { 'cache-control': 'no-store' } });
     }

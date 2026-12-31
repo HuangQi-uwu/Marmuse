@@ -14,6 +14,8 @@ import {
   recordTaskUsage,
   summarizeCourseUsage,
 } from '../../lib/workspace/usage.ts';
+import { createWorkspaceScope, workspaceConfig } from '../../lib/workspace/configuration.ts';
+import { productionLog } from '../../lib/workspace/production-log.ts';
 import { handleUsageRequest } from '../../lib/routes/usage.ts';
 
 function makeWorkspace(t) {
@@ -61,6 +63,23 @@ test('addGenerationUsage 的 skipSample 避免复用会话时重复计入上一�
   assert.equal(first?.turns, 1);
   // 同一轮次重复回调不重复计入
   assert.equal(addGenerationUsage(first, nextRaw, skip), first);
+});
+
+test('DSH 制作模型仅存于本端，按书库、科目和批次匹配', async t => {
+  const { root, subjectDir } = makeWorkspace(t);
+  const home = path.join(root, 'host-profile');
+  const suffix = '?detail=linear-alg&workspace=' + encodeURIComponent(root);
+  const read = async () => (await handleUsageRequest(new Request('http://local/usage' + suffix), root)).json();
+  await createWorkspaceScope(home)(async () => {
+    workspaceConfig().production = productionLog(home);
+    recordTaskUsage(subjectDir, { key: 'main:batch', id: 'batch', kind: 'main', title: '课件',
+      usage: { totalTokens: 18, inputTokens: 15, outputTokens: 3, turns: 1, models: ['only-local'], updatedAt: new Date().toISOString() } });
+    assert.deepEqual((await read()).entries[0].production, [{ model: 'only-local', tokens: 18 }]);
+    assert.equal(productionLog(home).read(root + '-other', 'linear-alg').size, 0);
+    assert.equal(productionLog(home).read(root, 'other').size, 0);
+  });
+  assert.equal((await read()).entries[0].production, undefined);
+  assert.ok(!fs.readFileSync(path.join(subjectDir, '.stage/usage-ledger.json'), 'utf8').includes('only-local'));
 });
 
 test('全工作区与单课模型用量汇总主线/补课/修订/答疑/总控，且不暴露模型类别字段', async (t) => {

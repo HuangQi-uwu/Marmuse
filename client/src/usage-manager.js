@@ -195,7 +195,7 @@ export function UsagePanel({
                   h('div.mm-urow__meta', null,
                     [
                       date || null,
-                      entry.production?.map(item => (item.actor === 'learning-coach' ? '讲解' : '出题')
+                      entry.production?.map(item => (item.actor === 'learning-coach' ? '讲解' : item.actor === 'practice-evaluator' ? '出题' : '制作合计')
                         + ' ' + (item.model || '未知模型') + ' ' + formatTokens(item.tokens)).join(' · '),
                       entry.turns + ' 轮',
                       '输入 ' + formatTokens(entry.inputTokens) + ' / 输出 ' + formatTokens(entry.outputTokens),

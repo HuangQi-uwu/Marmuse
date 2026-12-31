@@ -1,3 +1,4 @@
+import { productionControl } from './production-controls.ts';
 import { trackWorkspaceTask } from '../workspace/configuration.ts';
 import { dispatchTeaching, sessionHost } from './host-session.ts';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -55,7 +56,9 @@ async function produce(ctx: Services, agents: Agents | undefined, workspace: str
     ...(hasSettingsContent ? { settings: subject.settings.values } : {}),
     ...(learnerProfile ? { learner_profile: learnerProfile } : {}),
   };
-  await dispatchTeaching(live, { kind: 'lesson', input: payload, signal }, '【Marmuse 单课制作】按 learning-system 的单课制作协议执行一次。'
+  using control = productionControl(live, workspace, subject.slug, node, job.session, signal);
+  await dispatchTeaching(live, { kind: 'lesson', input: payload, signal, onProgress: control.onProgress },
+    '【Marmuse 单课制作】按 learning-system 的单课制作协议执行一次。'
     + JSON.stringify(payload)
     + '。仅用指定批次和最新预设，本地制图优先。learning-coach 讲解，practice-evaluator 独立出题并签署。通过交接校验后停在 review，插件负责发布。'
     + '无法交付时将任务单 phase 置为 blocked 并说明原因。禁止改进度或继续下一课。');
@@ -67,11 +70,13 @@ async function produce(ctx: Services, agents: Agents | undefined, workspace: str
       if (!signal.aborted) captureUsage(dir, job, live.usage, targetNode?.title || job.node);
     }
     signal.throwIfAborted();
+    control.check();
     let phase = collectHandoff(dir, subject.slug, job);
     if (phase === 'blocked') throw new Error('本课制作已阻断，请查看制作会话并补齐材料。');
     if (phase === 'review') return;
     while (phase !== 'review' && phase !== 'blocked') {
       await delay(1000, undefined, { signal });
+      control.check();
       phase = collectHandoff(dir, subject.slug, job);
     }
   }

@@ -19,17 +19,23 @@ import type { SessionQuery } from './host-session.ts';
 import { createCourse } from './course-create.ts';
 import { CoachUnavailable, createLearningSession, notifyCoach, openCoach } from './course-session.ts';
 import type { Agents, CoachRegistry, Live, Services } from './course-session.ts';
+import { productionStages, stopProduction } from './production-controls.ts';
 import { enqueueLesson } from './course-production.ts';
 import type { AcceptLesson } from './course-production.ts';
 export type { LessonBatch } from '../workspace/lesson-batch.ts';
 
-export async function courseAction(ctx: Services, workspace: string, action: 'settings' | 'next' | 'supplement' | 'create',
+export async function courseAction(ctx: Services, workspace: string, action: typeof COURSE_ACTIONS[number],
   body: Record<string, unknown>, accept: AcceptLesson, timeoutMs = 30 * 60_000,
   onGenerationChanged: () => void = () => {}) {
   if (action === 'create') return createCourse(ctx, workspace, body);
   const slug = body.subject;
   const dir = courseDirectory(workspace, slug);
   if (!dir || typeof slug !== 'string') return routeError(400, 'subject-invalid', '找不到科目。');
+  if (action === 'stop') {
+    return body.workspace === workspace && stopProduction(workspace, slug, body.id)
+      ? Response.json({ ok: true })
+      : routeError(409, 'version-conflict', '制作任务已结束或已切换，请刷新。');
+  }
   if (action === 'supplement' && body.workspace !== path.resolve(workspace)) return routeError(409, 'version-conflict', '工作区已切换，请刷新后重试。');
   if (action === 'settings' && (running.has(dir) || revisionWork.has(dir) || pendingPublication(dir))) return routeError(409, 'operation-id-conflict', '本科目正在制作或修订，请完成后再试。');
   if (action === 'supplement' && body.action === 'status') {
@@ -116,7 +122,7 @@ export function registerCourseRoutes(ctx: Services, accept: AcceptLesson, onGene
           }
           for (const job of supplementJobs(dir)) if (job.phase === 'writing') active.push([slug, job.id, job.phase]);
         }
-        return Response.json({ active, stages: ctx.teachingHost?.stages?.(workspace) }, { headers: { 'cache-control': 'no-store' } });
+        return Response.json({ active, stages: productionStages(workspace) }, { headers: { 'cache-control': 'no-store' } });
       } catch (error) {
         if (error instanceof RevisionError) return routeError(error.status, error.code, error.message);
         return routeError(500, 'internal', messageOf(error));

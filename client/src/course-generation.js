@@ -1,4 +1,3 @@
-import { readerHost } from './reader-host.js';
 import { icon } from './icons.js';
 import { iconButton, uiButton } from './ui-controls.js';
 import { jsonPost, requestJson } from './http.js';
@@ -66,10 +65,9 @@ export function GenerationSummary({ subject, stages = [], onRefresh }) {
   function progress(node) {
     const stage = stages.find(item => item.subject === subject.slug && item.node === node);
     if (!stage) return null;
-    const stop = readerHost().stopTask;
-    return h('p', null, stage.message, stop && uiButton({ onClick: async () => {
+    return h('p', null, stage.message, uiButton({ onClick: async () => {
       setIssue('');
-      try { await stop(stage.id); onRefresh(); }
+      try { await postCourse('stop', subject, { id: stage.id }); onRefresh(); }
       catch (error) { setIssue(error.message); }
     } }, '停止制作'));
   }

@@ -1,6 +1,7 @@
 // 教学任务按批次合并，答疑和总控按会话及轮次合并。清理、备份必须能完整读取所有来源。
 import fs from 'node:fs';
 import path from 'node:path';
+import { workspaceConfig } from './configuration.ts';
 import { writeAtomicFile } from './atomic-file.ts';
 import { resolveCourseDir } from './course-index.ts';
 import { readGenerations } from './course-generation.ts';
@@ -270,6 +271,7 @@ export function recordTaskUsage(
       updatedAt: norm.updatedAt || new Date().toISOString(),
     });
     writeLedger(subjectDir, ledger);
+    if (entry.usage?.models?.length) workspaceConfig().production?.record(subjectDir, entry.id, entry.usage.models);
   } catch {
     // 用量账本落盘失败不阻断制课、补课或修订主流程
   }

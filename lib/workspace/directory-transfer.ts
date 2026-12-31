@@ -30,7 +30,7 @@ export async function runMaintenance<T>(
         throw new RevisionError(409, 'version-conflict', '维护目标目录已变化，请重新确认。');
       }
       if (!current()) throw new RevisionError(409, 'version-conflict', '工作区已切换，请刷新后重试。');
-      try { return apply(); }
+      try { return await apply(); }
       catch (error) {
         const code = (error as NodeJS.ErrnoException)?.code;
         if (!dir || !code || !['EPERM', 'EBUSY', 'ENOTEMPTY'].includes(code)) throw error;

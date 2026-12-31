@@ -59,11 +59,11 @@ const READER_EN = {
   font_hint: 'Font size (saved in this browser only)', font: 'Font size',
   font_standard: 'Font: small', font_medium: 'Font: medium', font_large: 'Font: large', font_xlarge: 'Font: extra large',
 };
-const readerLocale = { t: null, revision: 0, listeners: new Set() };
+const readerLocale = { t: null, strings: READER_ZH, revision: 0, listeners: new Set() };
 export function rt(key, params = {}) {
   if (readerLocale.t) return readerLocale.t(key, params);
   return Object.entries(params).reduce((text, [name, value]) =>
-    text.split('{' + name + '}').join(String(value)), READER_ZH[key] || key);
+    text.split('{' + name + '}').join(String(value)), readerLocale.strings[key] ?? READER_ZH[key] ?? key);
 }
 // 数据标识与 CSS 后缀仍用原值；只翻译已知三档的显示文字。
 export function tierText(tier) {
@@ -92,6 +92,15 @@ export function useReaderLocale() {
   }, []);
 }
 export function registerReaderLocale(locale) {
+  // MCP Apps 提供语言标签，原生宿主提供可订阅的词典服务。
+  if (typeof locale === 'string') {
+    const strings = /^en\b/i.test(locale) ? READER_EN : READER_ZH;
+    if (strings !== readerLocale.strings) {
+      readerLocale.strings = strings;
+      notifyReaderLocale();
+    }
+    return;
+  }
   const unregister = locale.register(READER_NS, { zh: READER_ZH, en: READER_EN });
   let unsubscribe;
   try {

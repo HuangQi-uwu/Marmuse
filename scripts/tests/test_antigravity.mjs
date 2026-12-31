@@ -7,7 +7,8 @@ import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { chromium } from 'playwright';
 import { LibraryLogin } from '../../lib/workspace/login.ts';
-import { READER_ROUTES } from '../../lib/core/contracts.ts';
+// 按阅读器实际使用的契约请求 MCP。浏览器套件需要先构建插件，不能被纯函数覆盖率套件引入。
+import { READER_ROUTES } from '../../client/src/contract.js';
 import { tempDir, writeSubject } from './fixtures/tools.mjs';
 import { findBrowser } from './browser/harness.mjs';
 
@@ -128,6 +129,20 @@ test('真实 MCP 子进程与另一端互斥，退出后仍能重新连接，进
   await owner.enter(workspace, true);
 });
 
+test('失效初始目录仍能加载偏好、打开书库管理、切回有效书库', async t => {
+  const missing = path.join(tempDir(t, 'mm-invalid-'), 'removed');
+  const { client, workspace } = await connect(t, true, false, false, '', { MARMUSE_WORKSPACE: missing });
+  const token = (await getHtml(client)).match(/marmuse-view" content="([^"]+)"/)[1];
+  const call = (path, body) => client.callTool({ name: 'marmuse_reader', arguments: {
+    token, path, method: body ? 'POST' : 'GET', body: JSON.stringify(body),
+  } });
+  assert.equal((await call('/preferences')).structuredContent.status, 200);
+  assert.equal((await call(READER_ROUTES.library.path)).isError, true);
+  const choose = await call(READER_ROUTES.workspace.path, { workspace: missing, action: 'switch', path: workspace });
+  assert.equal(JSON.parse(choose.structuredContent.body).connected, true);
+  assert.equal((await call(READER_ROUTES.library.path)).structuredContent.status, 200);
+});
+
 test('纯文本客户端只能打开帮助，不能读学习数据', async t => {
   const { client } = await connect(t, false);
   const result = await client.callTool({ name: 'marmuse_open', arguments: {} });
@@ -180,7 +195,9 @@ for (const acp of [false, true, 'outline']) test(acp === 'outline' ? '沙箱从�
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.exposeFunction('callTool', params => client.callTool(params));
+  const paths = [path.join(data, '临时书库'), null, path.join(data, '新目录')];
+  await page.exposeFunction('callTool', params => params.arguments.path === '/directory'
+    ? { structuredContent: { status: 200, body: JSON.stringify(paths.shift()) } } : client.callTool(params));
   await page.route('https://host.invalid/', route => route.fulfill({
     contentType: 'text/html', body: '<iframe sandbox="allow-scripts" width="1100" height="650"></iframe>',
   }));
@@ -203,7 +220,8 @@ for (const acp of [false, true, 'outline']) test(acp === 'outline' ? '沙箱从�
       }
       const result = data.method === 'ui/initialize' ? {
         protocolVersion: data.params.protocolVersion, hostInfo: { name: 'test', version: '1' },
-        hostCapabilities: { serverTools: {}, message: window.fullPage ? undefined : { text: {} } }, hostContext: {},
+        hostCapabilities: { serverTools: {}, message: window.fullPage ? undefined : { text: {} } },
+        hostContext: { locale: acp ? 'zh-CN' : 'en-US' },
       } : await window.callTool(data.params);
       source.postMessage({ jsonrpc: '2.0', id: data.id, result }, '*');
     };
@@ -212,6 +230,14 @@ for (const acp of [false, true, 'outline']) test(acp === 'outline' ? '沙箱从�
   const view = page.frameLocator('iframe');
   page.setDefaultTimeout(5000);
   try {
+    if (!acp) {
+      const shelf = view.locator('.mm-shelf h2.mm-block__title');
+      await shelf.filter({ hasText: /^Bookshelf$/ }).waitFor();
+      await page.evaluate(() => document.querySelector('iframe').contentWindow.postMessage({
+        jsonrpc: '2.0', method: 'ui/notifications/host-context-changed', params: { locale: 'zh-CN' },
+      }, '*'));
+      await shelf.filter({ hasText: /^书架$/ }).waitFor();
+    }
     if (acp === 'outline') {
       await view.locator('[data-proto="new-course"]').first().click();
       await view.getByLabel('课程名称').fill('函数');
@@ -245,10 +271,29 @@ for (const acp of [false, true, 'outline']) test(acp === 'outline' ? '沙箱从�
       assert.equal(await view.getByRole('button', { name: '会话管理' }).count(), 0);
     }
     await view.getByRole('button', { name: '书库', exact: true }).click();
+    await view.getByRole('button', { name: /打开目录/ }).click();
+    assert.equal(await view.getByRole('button', { name: /浏览/ }).count(), 1);
+    const browse = view.getByRole('button', { name: /浏览/ });
+    await browse.click();
+    await view.getByRole('button', { name: /浏览/ }).waitFor();
+    assert.equal(await view.locator('#mm-lib-open-path').inputValue(), path.join(data, '临时书库'));
+    await browse.click();
+    await view.getByRole('button', { name: /浏览/ }).waitFor();
+    assert.equal(await view.locator('#mm-lib-open-path').inputValue(), path.join(data, '临时书库'));
+    await view.getByRole('button', { name: '新建书库', exact: true }).click();
+    await view.getByRole('button', { name: '更改位置' }).click();
+    assert.equal(await view.getByRole('button', { name: /浏览/ }).count(), 1);
+    await browse.click();
+    await view.getByRole('button', { name: /浏览/ }).waitFor();
+    assert.equal(await view.locator('#mm-lib-create-path').inputValue(), path.join(data, '新目录'));
     await view.getByRole('button', { name: '退出书库' }).click();
     const close = view.getByLabel('关闭设置');
     await view.getByText('书库未连接', { exact: true }).waitFor();
-    if (await close.isVisible()) await close.click();
+    if (await close.isVisible()) {
+      await view.getByText('已选择，未进入', { exact: true }).first().waitFor();
+      assert.equal(await view.getByText('当前', { exact: true }).count(), 0);
+      await close.click();
+    }
     await view.getByRole('button', { name: '重新进入' }).click();
     await view.locator('[data-proto="nav-subject"]').click();
     await view.locator('[data-proto="resume-lesson"]').waitFor();
@@ -478,6 +523,10 @@ test('书库存档回档、导入导出、归档恢复删除、封面和资料�
   await call('storage', { action: 'cleanup', targets: ['completed-stages'], subject: 'copy' });
   await call('storage', { action: 'delete-course', subject: 'copy', confirmName: copy.name });
   await save('saves-restore');
+  const challenger = new LibraryLogin();
+  t.after(() => challenger.dispose());
+  await assert.rejects(challenger.enter(workspace), { code: 'workspace-locked' });
+  assert.equal((await call('workspace')).connected, true);
   assert.equal((await course()).slug, 'demo');
 });
 
@@ -644,7 +693,7 @@ test('制作中止后重开可沿用已写讲解，出题用量分开累计', as
   const { sessionId } = await first.call('/api/marmuse/course/next', job, 202);
   await eventually(() => fs.existsSync(path.join(first.data, 'acp/attempted')));
   assert.equal((await first.call('courseStatus')).stages[0].id, sessionId);
-  await first.call('/agent', { id: sessionId, action: 'stop' });
+  await first.call('/api/marmuse/course/stop', { subject: 'resume', id: sessionId });
   await eventually(async () => !(await first.call('courseStatus')).active.length);
   assert.equal((await course(first.call)).generation.resumable, true);
   await first.client.close();

@@ -1,3 +1,4 @@
+import { pickDirectory } from './directory-picker.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -36,7 +37,7 @@ function readerRoutes(host, changes) {
     for (const method of route.methods) routes.set(method + ' ' + route.path, route.fetch);
   } };
   const ctx = { teachingHost: host, inject: (_, mount) => mount({ connection: { fetch }, effect: start => start() }) };
-  registerWorkspaceRoutes(ctx, { onChanged: changes.close });
+  registerWorkspaceRoutes(ctx, { onChanged: changes.close, pluginVersion: MARMUSE_VERSION });
   registerLibraryRoutes(ctx, { beforeRead: changes.bind });
   registerStorageRoutes(ctx, changes);
   registerCoursePackageRoutes(ctx, changes);
@@ -150,9 +151,15 @@ serveStdio(() => {
       const body = JSON.stringify(await changes.next(url, ctx.mcpReq.signal));
       return { ...message('书库变更通知'), structuredContent: { status: 200, body } };
     }
+    if (url.pathname === '/directory' && input.method === 'POST') {
+      try {
+        const selected = await pickDirectory(ctx.mcpReq.signal);
+        return { ...message('选择目录'), structuredContent: { status: 200, body: JSON.stringify(selected) } };
+      } catch (error) { return failure(error.message); }
+    }
     const version = changes.version;
     const workspace = resolveWorkspace();
-    if (url.pathname !== READER_ROUTES.workspace.path && (!workspace || !path.isAbsolute(workspace) ||
+    if (url.pathname !== '/preferences' && url.pathname !== READER_ROUTES.workspace.path && (!workspace || !path.isAbsolute(workspace) ||
         !statSync(path.join(workspace, '.learning'), { throwIfNoEntry: false })?.isDirectory())) {
       return failure('请在栖白插件设置中填写包含 .learning 的书库绝对路径。');
     }

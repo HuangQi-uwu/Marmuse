@@ -8,7 +8,7 @@ export const ROUTE_ERROR_CODES = [
   'network', 'no-workspace', 'node-invalid', 'not-found', 'operation-id-conflict', 'operation-id-invalid',
   'path-invalid', 'preset-unavailable', 'questions-invalid', 'record-corrupt',
   'session-create-failed', 'subject-invalid', 'title-invalid',
-  'topic-invalid', 'version-conflict', 'workspace-missing', 'write-failed', 'write-verification-failed',
+  'topic-invalid', 'version-conflict', 'workspace-locked', 'workspace-missing', 'write-failed', 'write-verification-failed',
 ] as const;
 
 export interface RouteErrorEnvelope {

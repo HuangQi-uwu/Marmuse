@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "reader": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/lib/host/reader.mjs"],
+      "env": { "MARMUSE_WORKSPACE": "${MARMUSE_WORKSPACE}" },
+      "variables": [{
+        "name": "MARMUSE_WORKSPACE",
+        "title": "栖白学习工作区",
+        "description": "填入已有书库的绝对路径，选包含 .learning 的上一级目录。"
+      }]
+    }
+  }
+}

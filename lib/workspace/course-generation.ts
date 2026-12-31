@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeAtomicFile } from './atomic-file.ts';
+import { ownSession } from './configuration.ts';
 import { RevisionError } from './revision-error.ts';
 
 export const lessonPrefix = 'marmuse-lesson-';
 
 // 每个节点只保留最新批次。索引同步读改写，路径由宿主生成。
 export interface Generation {
+  host?: string;
   node: string;
   role: string;
   session: string;
@@ -38,7 +40,7 @@ export function usageSampleOf(raw: unknown): string {
   const routes = Array.isArray(value.routes) ? value.routes : [];
   const models = routes.map(route => route && typeof route === 'object' ? String((route as Record<string, unknown>).model || '') : '')
     .filter(Boolean);
-  return JSON.stringify({ inputTokens, outputTokens, totalTokens, models });
+  return JSON.stringify({ inputTokens, outputTokens, totalTokens, models, batch: value.usageBatch });
 }
 
 export function addGenerationUsage(
@@ -56,14 +58,14 @@ export function addGenerationUsage(
   const routes = Array.isArray(value.routes) ? value.routes : [];
   const models = routes.map(route => route && typeof route === 'object' ? String((route as Record<string, unknown>).model || '') : '')
     .filter(Boolean);
-  const sample = JSON.stringify({ inputTokens, outputTokens, totalTokens, models });
+  const sample = JSON.stringify({ inputTokens, outputTokens, totalTokens, models, batch: value.usageBatch });
   if (previous?.lastSample === sample) return previous;
   if (!previous && skipSample && skipSample === sample) return previous;
   return {
     totalTokens: (previous?.totalTokens || 0) + totalTokens,
     inputTokens: (previous?.inputTokens || 0) + inputTokens,
     outputTokens: (previous?.outputTokens || 0) + outputTokens,
-    turns: (previous?.turns || 0) + 1,
+    turns: (previous?.turns || 0) + (Number.isSafeInteger(value.calls) && Number(value.calls) > 0 ? Number(value.calls) : 1),
     models: [...new Set([...(previous?.models || []), ...models])],
     updatedAt: new Date().toISOString(),
     lastSample: sample,
@@ -206,6 +208,8 @@ export function generationStatus(dir: string, job: Generation | null, phase: str
     : phase === 'blocked' ? '制作已阻断，请查看制作会话。'
     : signed ? '发布中断，可复验原稿，无需重新制作。' : '制作中断，请先核对制作会话是否已结束。';
   return {
+    ...(phase === 'writing-quiz' && !active && !stale && job.host === 'antigravity' && ownSession(job)
+      && { resumable: true }),
     node: job.node, active, recoverable: !active && signed && !stale,
     phase: active ? (phase === 'copying' ? 'publishing' : signed ? 'review' : 'writing') : 'failed',
     message: active ? '' : message,

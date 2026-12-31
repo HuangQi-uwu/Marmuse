@@ -1,3 +1,4 @@
+import { teachingAvailable } from './reader-host.js';
 import { BookCover } from './book-cover.js';
 import { badge, noticeBox } from './ui-feedback.js';
 import { lastReadLesson } from './position-storage.js';
@@ -19,12 +20,13 @@ import { h, useEffect, useMemo, useRef, useState } from './runtime.js';
 import { SupplementForm, SupplementPanel } from './supplement.js';
 
 export function SubjectPage({
-  subject, workspace, applyExtra, clearApply,
+  subject, workspace, applyExtra, clearApply, stages,
   openCoach = false, clearOpenCoach,
   initialCoachSession = '', clearInitialCoach,
   onLesson, onRefresh, onProgressChange, progressState,
   onOpenStorage, onOpenUsage, onCourseArchived, onCourseDeleted, onNotice,
 }) {
+  const teaching = teachingAvailable();
   const planning = subject.nodes.length === 0;
   const lastId = useMemo(() => lastReadLesson(workspace, subject.slug), [workspace, subject.slug]);
   const available = subject.nodes.concat(subject.supplements || []).filter(hasLesson);
@@ -122,7 +124,7 @@ export function SubjectPage({
   const [outlineReadyDismissed, setOutlineReadyDismissed] = useState(false);
   const showOutlineReady = startedPlanning.current && !planning && section === '学习总控' && !outlineReadyDismissed;
 
-  const tabNames = subject.settings ? ['目录', '课程预设', '参考资料', '学习总控'] : ['目录', '参考资料', '学习总控'];
+  const tabNames = !teaching ? ['目录', '参考资料'] : subject.settings ? ['目录', '课程预设', '参考资料', '学习总控'] : ['目录', '参考资料', '学习总控'];
 
   return h('div.mm-wrap.mm-wrap--subject', null,
     h('header.mm-subhead', null,
@@ -166,7 +168,7 @@ export function SubjectPage({
                 type: 'button', role: 'menuitem', disabled: isBusy || menuBusy,
                 onClick: handleArchive,
               }, icon('archive', 15), isBusy ? '制课中暂不可归档' : '归档此课程'),
-              h('button', {
+              teaching && h('button', {
                 type: 'button', role: 'menuitem', disabled: isBusy || menuBusy,
                 onClick: handleResetCoach,
               }, icon('restore', 15), '重置学习总控'),
@@ -217,14 +219,15 @@ export function SubjectPage({
         ? h('div.mm-planning-empty', { 'data-proto': 'planning-empty-outline' },
           h('h2.mm-planning-empty__title', null, '大纲正在规划中'),
           h('p.mm-planning-empty__desc', null, '与学习总控确认学习范围、基础与节奏后，这里会自动生成完整的章节目录。'),
-          h('button.mm-desk__cta', { type: 'button', onClick: openCoachTab }, '回到建纲对话 →'))
+          teaching ? h('button.mm-desk__cta', { type: 'button', onClick: openCoachTab }, '回到建纲对话 →')
+            : h('p.mm-meta', null, '连接 agy 后可继续建纲。'))
         : [
-          supplement ? h(SupplementForm, { key: 'supp-form', subject, workspace, onClose: () => setSupplement(false),
+          teaching && supplement ? h(SupplementForm, { key: 'supp-form', subject, workspace, onClose: () => setSupplement(false),
             onSubmitted: result => { setSubmitted(result); setSupplement(false); openCoachTab(); } }) : null,
           subject.project ? noticeBox('brand', { key: 'project', as: 'section' },
             h('div', null, h('b', null, '在做的项目'), h('div', null, subject.project))) : null,
-          h(GenerationSummary, { key: 'gen', subject, onRefresh }),
-          h(Roadmap, { key: 'roadmap', subject, onRefresh, onApply: () => setSupplement(true), onNode: (id) => onLesson(subject, id), onProgressChange, progressState }),
+          h(GenerationSummary, { key: 'gen', subject, stages, onRefresh }),
+          h(Roadmap, { key: 'roadmap', subject, onRefresh: teaching ? onRefresh : null, onApply: teaching ? () => setSupplement(true) : null, onNode: (id) => onLesson(subject, id), onProgressChange, progressState }),
           subject.usage_summary?.totalTokens > 0 && onOpenUsage ? h('div.mm-usage-foot', { key: 'usage-foot' },
             h('div.mm-usage-foot__info', null,
               icon('usage', 15),
@@ -241,14 +244,14 @@ export function SubjectPage({
             }, '查看用量明细 →')) : null,
         ]),
 
-    coachMounted ? h('div', { hidden: section !== '学习总控' }, h(SupplementPanel, {
+    teaching && coachMounted ? h('div', { hidden: section !== '学习总控' }, h(SupplementPanel, {
       key: coachKey,
       subject, workspace, submitted, planning,
       initialSessionId: initialCoachSession,
       onSessionBound: clearInitialCoach,
       onRefresh, onRead: id => onLesson(subject, id),
     })) : null,
-    subject.settings ? h('div', { hidden: section !== '课程预设' }, h(CourseSettings, { key: subject.slug, subject, workspace, onRefresh, onNotice })) : null,
+    teaching && subject.settings ? h('div', { hidden: section !== '课程预设' }, h(CourseSettings, { key: subject.slug, subject, workspace, onRefresh, onNotice })) : null,
     h('div', { hidden: section !== '参考资料' }, h(ReferenceSection, { key: subject.slug, subject, workspace, onRefresh })),
     coverOpen ? h(CoverEditorDialog, {
       subject,
@@ -267,7 +270,7 @@ export function SubjectPage({
       onClose: () => setExportOpen(false),
       onExported: (res) => {
         setExportOpen(false);
-        onNotice?.('已导出「' + res.name + '」课程包。');
+        onNotice?.(res.savedTo ? '已保存到 ' + res.savedTo : '已导出「' + res.name + '」课程包。');
       },
     }) : null,
     deleteCourseInfo ? h(DeleteCourseDialog, {

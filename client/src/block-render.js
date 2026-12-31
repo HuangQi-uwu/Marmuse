@@ -1,4 +1,5 @@
 import { noticeBox } from './ui-feedback.js';
+import { readerImage } from './reader-host.js';
 import { assetUrl, relatedTarget } from './markdown.js';
 import { React, h } from './runtime.js';
 import { MathSpan } from './math.js';
@@ -121,7 +122,7 @@ export function Block({ block, ctx }) {
         : assetUrl((ctx.subject && ctx.subject.slug) || '', (ctx.node && ctx.node.lesson) || '', block.src);
       return h('figure', { className: 'mm-figure', 'data-line': line },
         h('div', { className: 'mm-figure__frame' },
-          src ? h('img', { src, alt, className: vector ? 'mm-figure__svg' : undefined, loading: vector ? 'eager' : 'lazy' }) : alt),
+          src ? h(readerImage(src), { src, alt, className: vector ? 'mm-figure__svg' : undefined, loading: vector ? 'eager' : 'lazy' }) : alt),
         caption);
     }
     case 'callout':

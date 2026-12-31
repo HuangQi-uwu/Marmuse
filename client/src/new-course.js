@@ -25,6 +25,7 @@ async function createCourseRequest(workspace, values, items = []) {
     const form = new FormData();
     form.append('workspace', workspace);
     form.append('name', values.name);
+    if (values.goal) form.append('goal', values.goal);
     if (values.slug) form.append('slug', values.slug);
     form.append('planningMode', values.planningMode);
     for (const item of items) form.append('files', item.file, item.file.name);
@@ -40,11 +41,12 @@ async function createCourseRequest(workspace, values, items = []) {
 
 /**
  * 空白课扉页（Document-as-Form）：
- * 只保留「课程名称」「建课方式（深度定制 / 快速建课）」与选填的「个人参考资料（附可选用途说明）」，
+ * 按课程名称与建课方式立册，可补充学习目标、参考资料及其用途。
  * 不强迫提前填表，立册后直接进入学习总控展开对应深度的建纲对话。
  */
 export function NewCoursePage({ workspace, onCancel, onCreated, onImported }) {
   const [name, setName] = useState('');
+  const [goal, setGoal] = useState('');
   const [mode, setMode] = useState('deep');
   const [slug, setSlug] = useState('');
   const [items, setItems] = useState([]);
@@ -95,13 +97,14 @@ export function NewCoursePage({ workspace, onCancel, onCreated, onImported }) {
       const result = await createCourseRequest(workspace, {
         name: trimmedName,
         slug: trimmedSlug,
+        ...(goal.trim() ? { goal: goal.trim() } : {}),
         planningMode: mode,
       }, items);
       onCreated({
         slug: result.subject,
         sessionId: result.sessionId,
         name: trimmedName,
-        goal: '',
+        goal: goal.trim(),
       });
     } catch (reason) {
       setError(reason?.message || String(reason));
@@ -153,6 +156,12 @@ export function NewCoursePage({ workspace, onCancel, onCreated, onImported }) {
           placeholder: '输入想学的课程名称…',
           autoComplete: 'off',
           onChange: (event) => setName(event.target.value),
+          onKeyDown: e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void submit(e); },
+        }),
+        h('textarea.mm-blank-goal', {
+          'aria-label': '学习目标', rows: 2, value: goal, disabled: busy, maxLength: 2000,
+          placeholder: '学习目标（选填） · 想解决什么问题？目前有哪些基础？',
+          onChange: e => setGoal(e.target.value),
         }),
         h('div.mm-blank-field', null,
           h('div.mm-blank-field__head', null,
@@ -175,7 +184,7 @@ export function NewCoursePage({ workspace, onCancel, onCreated, onImported }) {
         h('div.mm-blank-field', null,
           h('div.mm-blank-field__head', null,
             h('span.mm-blank-field__label', null, '附带个人资料（选填）'),
-            h('span.mm-meta', null, 'PDF、PPT、Word、Markdown、图片等，原样保存，单文件 ≤ 50 MB')),
+            h('span.mm-meta', null, 'PDF、PPT、Word、Markdown、图片等，原样保存并发给建纲模型，单文件 ≤ 50 MB')),
           h('input', {
             ref: fileInputRef,
             type: 'file',
@@ -239,7 +248,7 @@ export function NewCoursePage({ workspace, onCancel, onCreated, onImported }) {
         error ? h('p.mm-profile-banner.mm-profile-banner--error', { role: 'alert' }, error) : null,
         h('div.mm-blank-course__foot', null,
           h('button.mm-desk__cta', {
-            type: 'submit',
+            type: 'button', onClick: submit,
             'data-proto': 'create-course-submit',
             disabled: !canSubmit,
           }, busy ? '正在立册并连接总控…' : (mode === 'quick' ? '快速建课 →' : '开始深度定制 →')),

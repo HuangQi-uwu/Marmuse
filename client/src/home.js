@@ -1,5 +1,6 @@
 import { formatLessonCode, formatLessonOrd } from './constants.js';
 import { findSectionTitle } from './markdown.js';
+import { teachingAvailable } from './reader-host.js';
 import { BookCover } from './book-cover.js';
 import { badge, emptyState } from './ui-feedback.js';
 import { uiButton } from './ui-controls.js';
@@ -143,12 +144,12 @@ function AddBookSlot({ onNewCourse }) {
     h('div.mm-course__cover', null,
       h('div.mm-book-slot-add', null,
         h('span.mm-book-slot-add__plus', { 'aria-hidden': true }, '＋'),
-        h('span.mm-book-slot-add__text', null, rt('new_course'))),
+        h('span.mm-book-slot-add__text', null, teachingAvailable() ? rt('new_course') : rt('import_course'))),
       h('span.mm-course__ledge', { 'aria-hidden': true })),
     h('div.mm-course__main', null,
-      h('div.mm-course__name.mm-course__name--add', null, rt('new_course_slot')),
+      h('div.mm-course__name.mm-course__name--add', null, teachingAvailable() ? rt('new_course_slot') : rt('import_course')),
       h('div.mm-course__side', null,
-        h('span.mm-course__progress', null, rt('new_course_sub')))));
+        h('span.mm-course__progress', null, teachingAvailable() ? rt('new_course_sub') : rt('import_hint')))));
 }
 
 /** 书架底部极克制「已归档」单行折叠区（无归档课程时不渲染）。 */
@@ -235,14 +236,14 @@ export function EmptyLibrary({ unreadable, archived = [], workspace, onRetry, on
         },
           h('div.mm-book-slot-add', null,
             h('span.mm-book-slot-add__plus', { 'aria-hidden': true }, '＋'),
-            h('span.mm-book-slot-add__text', null, rt('new_course_slot')))) : null,
+            h('span.mm-book-slot-add__text', null, teachingAvailable() ? rt('new_course_slot') : rt('import_course')))) : null,
         h('h1.mm-empty-study__title', null, rt('empty_workspace')),
-        h('p.mm-empty-study__desc', null, '写下想学的主题与目标，学习总控会与你一起定制大纲、生成讲义与分层练习。'),
+        h('p.mm-empty-study__desc', null, teachingAvailable() ? '写下想学的主题与目标，学习总控会与你一起定制大纲、生成讲义与分层练习。' : rt('import_hint')),
         onNewCourse ? h('button.mm-desk__cta', {
           type: 'button',
           'data-proto': 'new-course-cta',
           onClick: onNewCourse,
-        }, rt('empty_create_cta')) : null,
+        }, teachingAvailable() ? rt('empty_create_cta') : rt('import_course')) : null,
         workspace ? h('div.mm-meta.mm-empty-study__path', null, workspace) : null),
     h(ArchivedFold, { archived, onRestoreArchived, onOpenStorage }));
 }

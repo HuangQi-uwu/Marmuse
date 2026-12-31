@@ -9,6 +9,7 @@
      · 支持按科目「重置学习总控」（解绑 `.stage/marmuse-coach-*-session.json` 并按需归档旧会话）。
    ───────────────────────────────────────────────────────────────────────── */
 
+import { hostFile, ownSession } from '../workspace/configuration.ts';
 import { clearQaCapability } from '../workspace/qa-capability.ts';
 import { messageOf } from '../core/error-message.ts';
 import fs from 'node:fs';
@@ -166,7 +167,7 @@ export function collectManagedSessions(
     if (isDirectory(stageDir)) {
       try {
         for (const name of fs.readdirSync(stageDir)) {
-          if (!name.startsWith('marmuse-coach-') || !name.endsWith('session.json')) continue;
+          if (!name.startsWith(hostFile('marmuse-coach-')) || !name.endsWith('session.json')) continue;
           const file = path.join(stageDir, name);
           const obj = readJsonFile(file);
           const id = obj?.id;
@@ -193,7 +194,7 @@ export function collectManagedSessions(
     // 2. 单课制作记录
     try {
       for (const job of readGenerations(dir)) {
-        if (!isMarmuseSessionId(job.session)) continue;
+        if (!ownSession(job) || !isMarmuseSessionId(job.session)) continue;
         put({
           id: job.session,
           kind: 'build',
@@ -235,7 +236,7 @@ export function collectManagedSessions(
       try {
         for (const node of fs.readdirSync(revRoot)) {
           const cur = readJsonFile(path.join(revRoot, node, 'current.json'));
-          if (!cur) continue;
+          if (!cur || !ownSession(cur)) continue;
           const revBusy = revisionWork.has(dir, node) || cur.phase === 'writing' || cur.phase === 'copying';
           for (const field of ['session', 'authorSession'] as const) {
             const sid = cur[field];
@@ -304,7 +305,7 @@ export async function resetCourseCoach(
   const hostArchived: string[] = [];
   if (fs.lstatSync(stageDir, { throwIfNoEntry: false })?.isDirectory()) {
     for (const name of fs.readdirSync(stageDir)) {
-      if (!name.startsWith('marmuse-coach-') || !name.endsWith('session.json')) continue;
+      if (!name.startsWith(hostFile('marmuse-coach-')) || !name.endsWith('session.json')) continue;
       const file = path.join(stageDir, name);
       const obj = readJsonFile(file);
       if (!isMarmuseSessionId(obj?.id) || classifySessionId(obj.id) !== 'coach') {
@@ -344,7 +345,7 @@ function unlinkCoachBindingById(workspace: string, targetIds: Set<string>) {
     if (!isDirectory(stageDir)) continue;
     try {
       for (const name of fs.readdirSync(stageDir)) {
-        if (!name.startsWith('marmuse-coach-') || !name.endsWith('session.json')) continue;
+        if (!name.startsWith(hostFile('marmuse-coach-')) || !name.endsWith('session.json')) continue;
         const file = path.join(stageDir, name);
         const obj = readJsonFile(file);
         if (typeof obj?.id === 'string' && targetIds.has(obj.id)) {

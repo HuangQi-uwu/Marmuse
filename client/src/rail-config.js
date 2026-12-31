@@ -1,3 +1,5 @@
+import { teachingAvailable } from './reader-host.js';
+
 // id 是已保存的快捷键键名，左右两列的显示顺序与键名互相独立。
 export const RAIL_ITEMS = [
   { id: 'rail0', key: 'Ctrl+1', side: 'left', target: 'nodes', label: '课程', title: '课程目录', proto: 'toggle-left' },
@@ -13,7 +15,10 @@ export const RAIL_ITEMS = [
 export const RAIL_BY_ACTION = new Map(RAIL_ITEMS.map(item => [item.id, item]));
 export const RAIL_BY_TARGET = new Map(RAIL_ITEMS.map(item => [item.target, item]));
 
+export function railAvailable(item) { return item.target !== 'repair' || teachingAvailable(); }
+
 export function activateRail(item, actions) {
+  if (!railAvailable(item)) return;
   if (item.target === 'find') actions.toggleFind();
   else if (item.side === 'left') actions.toggleLeftPanel(item.target);
   else if (item.target === 'float') actions.toggleFloatAsk();

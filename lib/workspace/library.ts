@@ -4,6 +4,7 @@
    调用方可通过 isolateBrokenSubjects 隔离无法读取的科目。 */
 
 import path from 'node:path';
+import { hostFile } from './configuration.ts';
 import fs from 'node:fs';
 import type { LibraryPayload, SubjectPayload, UnreadableSubject } from './library-types.ts';
 import { isDirectory } from './read-files.ts';
@@ -41,7 +42,7 @@ export function hasActiveCoachSession(subjectDir: string): boolean {
   const stageDir = path.join(subjectDir, '.stage');
   try {
     if (!isDirectory(stageDir)) return false;
-    return fs.readdirSync(stageDir).some((name) => name.startsWith('marmuse-coach-') && name.endsWith('session.json'));
+    return fs.readdirSync(stageDir).some((name) => name.startsWith(hostFile('marmuse-coach-')) && name.endsWith('session.json'));
   } catch {
     return false;
   }

@@ -1,10 +1,11 @@
+import { hostFile } from './configuration.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { isWithinReal, realPathOf } from './paths.ts';
 
 export function authorFile(dir: string) {
-  const file = path.join(dir, 'lesson-authors.json');
+  const file = path.join(dir, hostFile('lesson-authors.json'));
   if (!isWithinReal(realPathOf(dir), file)
     || (fs.lstatSync(file, { throwIfNoEntry: false }) && !fs.lstatSync(file).isFile())) throw new Error('制作会话映射路径不可用。');
   return file;

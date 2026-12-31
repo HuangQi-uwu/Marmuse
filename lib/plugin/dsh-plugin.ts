@@ -121,6 +121,9 @@ export async function apply(
 
   if (typeof ctx.inject !== 'function') return;
 
+  const { enableLibraryLogin } = await import('../workspace/configuration.ts');
+  ctx.effect?.(enableLibraryLogin, 'marmuse: 书库单端登录');
+
   // 3. 挂载 profile 根宿主层（工作区文件监听）
   try {
     const { registerMarmuseHost } = await import('../tools/index.ts');

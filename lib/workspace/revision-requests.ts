@@ -7,6 +7,7 @@ import { lessonDirectory } from './supplements.ts';
 import { buildSubject } from './library.ts';
 import { courseDirectory } from './course-settings.ts';
 import { running, readGeneration } from './course-generation.ts';
+import { workspaceConfig, ownSession } from './configuration.ts';
 import { readLessonAuthors } from './lesson-authors.ts';
 import { pendingPublication, revisionRead, revisionSave, revisionWork, revisionFile, revisionRoot, revisionHash, lessonBaseline,
   validateRevision, publishRevision, rollbackRevision, versionList, historySource, revisionPreview } from './revisions.ts';
@@ -119,9 +120,10 @@ export function requestRevision(workspace: string, body: Record<string, unknown>
       throw new RevisionError(400, 'body-invalid', '修订引用不正确。');
     });
     const old = readLessonAuthors(dir)[node.id];
-    const authorSession = old?.session || readGeneration(dir, node.id)?.session || '';
+    const generation = readGeneration(dir, node.id);
+    const authorSession = old?.session || (generation && ownSession(generation) ? generation.session : '');
     const id = randomUUID(), root = path.relative(dir, revisionRoot(dir, node.id, id));
-    const next: Revision = { format: 1, id, node: node.id, stem, version: baseline.version, settings: course.settings.version,
+    const next: Revision = { host: workspaceConfig().host, format: 1, id, node: node.id, stem, version: baseline.version, settings: course.settings.version,
       initialTier: node.tier, epoch: job?.epoch, position: job?.position,
       mode: restore ? 'restore' : body.mode === 'rewrite' ? 'rewrite' : 'repair',
       restoreId: restore ? String(body.source) : undefined, parent: body.action === 'refine' ? job?.id : undefined,

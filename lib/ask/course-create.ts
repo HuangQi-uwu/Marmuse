@@ -1,8 +1,8 @@
 import { prepareCourse } from '../workspace/course-draft.ts';
 import { RevisionError } from '../workspace/revision-error.ts';
 import { routeError } from '../routes/http.ts';
-import { sessionDirectory, memoryMessage } from './host-session.ts';
-import { openCoach } from './course-session.ts';
+import { sessionDirectory } from './host-session.ts';
+import { openCoach, promptCoach } from './course-session.ts';
 import type { Agents, Services } from './course-session.ts';
 
 function buildCreatePrompt(
@@ -38,7 +38,10 @@ export async function createCourse(ctx: Services, workspace: string, body: Recor
   const agents = sessionDirectory(ctx).agents as Agents | undefined;
   try {
     const coach = await openCoach(ctx, agents, workspace, slug, name, dir, { coachAction: 'new' });
-    await coach.followup(memoryMessage(buildCreatePrompt(slug, name, goal, planningMode, referenceItems)));
+    const instruction = buildCreatePrompt(slug, name, goal, planningMode, referenceItems);
+    await promptCoach(coach, instruction, {
+      kind: 'outline', input: { subject: slug, instruction, referenceItems },
+    });
     return Response.json({
       ok: true,
       subject: slug,

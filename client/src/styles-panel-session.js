@@ -114,9 +114,52 @@ export const PANEL_SESSION_CSS = `/* ── 右栏题组与答疑会话 ──�
 .mm-question > .mm-question-composer { flex: 0 0 auto; padding: 8px 10px 10px; background: var(--mm-qa-composer); }
 .mm-question-field { background: var(--mm-paper); border: 1px solid var(--mm-line-strong); border-radius: 12px; padding: 10px 12px 8px; }
 .mm-question-field:focus-within { border-color: var(--mm-brand); }
-.mm-question-field textarea { resize: vertical; width: 100%; box-sizing: border-box; display: block; font: inherit; font-size: 15px; line-height: 1.55; max-height: 22vh; min-height: 3.2em; color: var(--mm-text); background: transparent; padding: 0; border: none; outline: none; }
+.mm-question-field textarea { resize: none; width: 100%; box-sizing: border-box; display: block; font: inherit; font-size: 15px; line-height: 1.55; max-height: 22vh; min-height: 1.6em; color: var(--mm-text); background: transparent; padding: 0; border: none; outline: none; }
 .mm-question-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--mm-text-2); }
-.mm-question-actions button { flex-shrink: 0; color: var(--mm-paper); background: var(--mm-brand); border: none; border-radius: 16px; padding: 6px 16px; cursor: pointer; font: inherit; }
+.mm-question-actions button, .mm-question-select, .mm-question-files button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 4px;
+  cursor: pointer; font: inherit; border: 0; border-radius: 7px; color: inherit; background: transparent;
+}
+.mm-question-actions button:hover, .mm-question-select:hover { background: var(--mm-hover); }
+.mm-question-actions .mm-question-send { flex: none; width: 30px; height: 30px; border-radius: 50%; color: var(--mm-paper); background: var(--mm-brand); }
+.mm-question-send i { width: 11px; height: 11px; border-radius: 2px; background: currentColor; }
+.mm-question-select { position: relative; min-width: 0; max-width: 42%; }
+.mm-question-select:first-of-type { color: var(--mm-text); font-weight: 550; }
+.mm-question-select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.mm-question-select:focus-within { outline: 1px solid var(--mm-brand); }
+.mm-question-select span, .mm-question-files span, .mm-chat-model, .mm-askcontext b {
+  white-space: nowrap; text-overflow: ellipsis; overflow: hidden; min-width: 0;
+}
+.mm-question-select svg, .mm-question-files svg, .mm-qa-pref { flex: none; }
+.mm-question-files { display: flex; gap: 5px; flex-wrap: wrap; max-height: 15vh; overflow: auto; margin-bottom: 6px; }
+.mm-question-files button { background: var(--mm-pane); max-width: 100%; font-size: 12px; padding-inline: 8px; }
+.mm-token { position: relative; flex: none; font-variant-numeric: tabular-nums; }
+.mm-token i { width: 14px; height: 14px; border-radius: 50%; background: conic-gradient(var(--mm-brand) var(--used), var(--mm-line-strong) 0); mask: radial-gradient(circle, transparent 42%, black 46%); }
+.mm-token-detail, .mm-ask__head .mm-askcontext__body {
+  position: absolute; z-index: 8; background: var(--mm-paper); border-radius: 10px; padding: 12px;
+  box-shadow: 0 5px 20px #0002; border: 1px solid var(--mm-line); line-height: 1.7; font-size: 13px;
+}
+.mm-token-detail { display: none; right: -32px; bottom: 100%; width: max-content; max-width: min(250px, 65vw); }
+.mm-token:hover .mm-token-detail, .mm-token-detail[data-open=true] { display: block; }
+.mm-token-detail b { color: var(--mm-text); }
+.mm-token-detail div + b { display: block; margin-top: 7px; }
+.mm-askbody > .mm-ask__head { position: relative; flex-wrap: nowrap; }
+.mm-askbody > .mm-ask__head button { white-space: nowrap; }
+.mm-ask__head .mm-askcontext { min-width: 0; flex: 0 1 auto; border: 0; background: none; }
+.mm-ask__head .mm-askcontext summary { font-size: 15px; color: var(--mm-text); padding: 3px 0; gap: 4px; }
+.mm-ask__head .mm-askcontext__body { left: 8px; top: 95%; }
+.mm-ask__head .mm-askcontext[open] summary svg:first-child { transform: none; }
+.mm-history-tools, .mm-history-row, .mm-history-edit { display: flex; align-items: center; gap: 4px; padding: 3px 6px; }
+.mm-history-tools { position: sticky; top: 0; background: var(--mm-raise); padding-block: 7px; }
+.mm-history-row { border-top: 1px solid var(--mm-line); }
+.mm-askmenu .mm-askmenu__item, .mm-history-edit { min-width: 0; flex: 1; flex-direction: column; gap: 2px; border: 0; }
+.mm-history-edit { flex-direction: row; }
+.mm-askmenu__item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.mm-askmenu__item small { color: var(--mm-text-2); font-size: 11px; }
+.mm-askmenu button:not(.mm-askmenu__item) { flex: none; font: inherit; font-size: 12px; color: var(--mm-text-2); border: 0; border-radius: 6px; padding: 5px; background: none; cursor: pointer; }
+.mm-askmenu button:not(.mm-askmenu__item):hover { background: var(--mm-hover); color: var(--mm-brand); }
+.mm-askmenu input { min-width: 0; width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid var(--mm-line); background: var(--mm-paper); color: inherit; border-radius: 6px; }
+.mm-chat-model { max-width: 145px; }
 .mm-question-actions button:disabled { opacity: .52; cursor: default; }
 
 .mm-chat {
@@ -153,10 +196,12 @@ export const PANEL_SESSION_CSS = `/* ── 右栏题组与答疑会话 ──�
 .mm-chat-actions details[open] { flex-basis: 100%; }
 .mm-chat button:not(.mm-selbubble__btn), .mm-chat summary { font: inherit; color: var(--mm-brand); border: none; background: none; padding: 0; cursor: pointer; }
 .mm-chat button:not(.mm-selbubble__btn):hover, .mm-chat summary:hover { text-decoration: underline; }
+.mm-chat button.mm-chat-follow { position: sticky; bottom: 0; align-self: center; display: block; margin: 0 auto; padding: 4px 12px; border: 1px solid var(--mm-line); border-radius: 18px; background: var(--mm-paper); font-size: 12px; }
 .mm-chat .mm-code__copy { margin-left: auto; font-weight: 400; }
 .mm-chat .mm-chat-earlier { display: block; margin: 0 auto 14px; font-size: 13px; }
 .mm-chat p, .mm-chat h4 { margin: 0 0 8px; }
 .mm-chat h4 { font-size: 1.05em; margin-top: 12px; }
+.mm-chat-note button { cursor: pointer; margin-left: 8px; background: transparent; border: 0; color: var(--mm-brand); font: inherit; }
 .mm-chat .mm-chat-note { font-size: 13px; color: var(--mm-text-2); margin: 4px 0; }
 .mm-chat blockquote { margin: 2px 0 8px; padding-left: 10px; border-left: 2px solid var(--mm-brand); color: var(--mm-text-2); font-size: 14px; }
 .mm-chat-question, .mm-chat blockquote, .mm-chat p { white-space: pre-wrap; }

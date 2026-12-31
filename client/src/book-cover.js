@@ -1,4 +1,5 @@
 import { READER_ROUTES } from './contract.js';
+import { readerImage } from './reader-host.js';
 import { h, useEffect, useState } from './runtime.js';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -256,7 +257,8 @@ export function BookCover({ subject, size = 'shelf', ribbon = false, clickable =
     const photoCls = 'mm-book mm-book--' + size + ' mm-book--photo' + (clickable ? ' mm-book--clickable' : '');
     return h('div', { className: photoCls, style: { background: p.bg } },
       ribbonEl,
-      h('img.mm-book__photo', {
+      h(readerImage(imageUrl), {
+        className: 'mm-book__photo',
         src: imageUrl,
         alt: '',
         draggable: false,

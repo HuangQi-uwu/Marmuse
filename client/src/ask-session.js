@@ -2,6 +2,13 @@ import { hostStorageKey } from './reader-host.js';
 import { normalizeAskTitle } from './contract.js';
 import { ASK_SESSIONS_KEY, ASK_SESSION_PREFIX, ASK_SESSION_SEP } from './constants.js';
 
+// 宿主标题用来定位课节。面板别名和归档只改变本端列表，不改宿主会话身份。
+export const keyFor = workspace => hostStorageKey('marmuse.qa.history.v1') + ':' + workspace;
+export function historyPreferences(workspace) {
+  try { return JSON.parse(localStorage.getItem(keyFor(workspace)) || '{}'); }
+  catch { return {}; }
+}
+
 /* 答疑会话由插件服务端创建，以便应用答疑预设。
    历史列表按标题识别会话，标题格式须与 lib/ask/session.ts 一致。
    恢复当前课节时优先读取本地会话 ID，缓存缺失时再按工作区和标题查找。 */
@@ -58,9 +65,10 @@ export function askSessionRows(sessions, workspace) {
 /** 当前科目/节点那一条（兼容历史标题中的空白差异）：同一课聊过两段就取最近的那一段。 */
 export function latestAskSessionId(sessions, title, workspace, except) {
   const wanted = normalizeAskTitle(title);
+  const history = historyPreferences(workspace);
   // 只有工作区明确匹配才能按标题自动认领。旧宿主未投影 cwd 时仍可手动选择历史。
   const row = askSessionRows(sessions, workspace).find((item) => normalizeAskTitle(item.title) === wanted
-    && item.id !== except && (!workspace || item.workspace === workspace));
+    && !history[item.id]?.archived && item.id !== except && (!workspace || item.workspace === workspace));
   return row ? row.id : null;
 }
 

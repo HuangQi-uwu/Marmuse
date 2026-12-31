@@ -5,6 +5,8 @@ import { emptyState, noticeBox } from './ui-feedback.js';
 import { uiButton } from './ui-controls.js';
 import { icon } from './icons.js';
 import { EmptyLibrary, HomePage } from './home.js';
+import { teachingAvailable } from './reader-host.js';
+import { ImportCourseDialog } from './course-package-ui.js';
 import { NewCoursePage } from './new-course.js';
 import { LessonPage, MissingLesson } from './lesson.js';
 import { discardLibrarySnapshot, useLibrary, useRefresh } from './library.js';
@@ -13,7 +15,7 @@ import { rt } from './reader-locale.js';
 import { React, h, useCallback, useEffect, useMemo, useRef, useState } from './runtime.js';
 import { SettingsDialog } from './settings.js';
 import { courseDeletionMessage } from './storage-result.js';
-import { storageRequest } from './storage-api.js';
+import { storageRequest, workspaceRequest } from './storage-api.js';
 import { SubjectPage } from './subject.js';
 import { useAskQuotes } from './use-ask-quotes.js';
 import { useProgress } from './use-progress.js';
@@ -67,7 +69,7 @@ function TopBar({ view, subject, node, libraryName, onHome, onSubject, onLesson,
       view === 'new-course' ? h('span.mm-crumbs__sep', null, '/') : null,
       view === 'new-course' ? h('button.mm-crumb.mm-crumb--current', {
         type: 'button', 'aria-current': 'page',
-      }, rt('new_course')) : null,
+      }, teachingAvailable() ? rt('new_course') : rt('import_course')) : null,
       showSubjectCrumb ? h('span.mm-crumbs__sep', null, '/') : null,
       showSubjectCrumb ? h('button.mm-crumb', {
         type: 'button', title: subject.name,
@@ -101,7 +103,7 @@ export function MarmuseApp(props) {
 }
 
 function ReaderWorkspace({ inRightbar = false, restoredText, onRestored }) {
-  const [library, load, setWatchSubject] = useLibrary();
+  const [library, load, setWatchSubject, stages] = useLibrary();
   const reload = useRefresh(load);
   const [paneWidths, resizePane] = usePaneWidths();
   const [font, pickFont] = useFont();
@@ -222,13 +224,19 @@ function ReaderWorkspace({ inRightbar = false, restoredText, onRestored }) {
   if (library.status === 'error') {
     return h(ReaderSurface, { 'data-font': font },
       emptyState(null,
-        h('div', { style: { fontWeight: 600, marginBottom: 6, color: 'var(--mm-text)' } }, rt('workspace_error')),
-        h('div', null, library.error),
-        uiButton({ style: { marginTop: 12 }, onClick: () => load(false) }, rt('retry')),
+        h('div', { style: { fontWeight: 600, marginBottom: 6, color: 'var(--mm-text)' } }, library.locked ? '书库未连接' : rt('workspace_error')),
+        h('div', { role: 'status' }, toast?.text || library.error),
+        uiButton({ style: { marginTop: 12 }, onClick: async () => {
+          if (library.locked) {
+            try { await workspaceRequest({ action: 'enter', workspace: library.locked }); }
+            catch (error) { showToast(error.message); return; }
+          }
+          load(false);
+        } }, library.locked ? '重新进入' : rt('retry')),
         uiButton({ style: { marginTop: 12, marginLeft: 8 }, onClick: () => {
           setSettingsIntent(prev => ({ page: 'library', seq: prev.seq + 1 })); prefs.setOpen(true);
         } }, '打开书库设置'),
-        uiButton({ style: { marginTop: 12, marginLeft: 8 }, onClick: () => {
+        !library.locked && uiButton({ style: { marginTop: 12, marginLeft: 8 }, onClick: () => {
           setSettingsIntent(prev => ({ page: 'saves', seq: prev.seq + 1 })); prefs.setOpen(true);
         } }, '从存档恢复'),
         prefs.open ? h(SettingsDialog, {
@@ -242,7 +250,7 @@ function ReaderWorkspace({ inRightbar = false, restoredText, onRestored }) {
   const page = lesson && subject && node ? h(LessonPage, {
     key: workspace, subjects, subject: readingSubject, node, lesson, attempts, record, workspace, learnerName, onRefresh: reload,
     drafts, recordDraft, onDraftBlur: flushDraft,
-    onApply, onLesson: goLesson, onQuote: queueQuote, quotes: scopedQuotes,
+    onApply: teachingAvailable() ? onApply : null, onLesson: goLesson, onQuote: queueQuote, quotes: scopedQuotes,
     onQuoteClear: clearQuote,
     widths: paneWidths, onResizePane: resizePane, prefs,
     annotations: annotationState,
@@ -265,7 +273,7 @@ function ReaderWorkspace({ inRightbar = false, restoredText, onRestored }) {
       onSubject: goSubject,
     }),
     prefs.open ? h(SettingsDialog, {
-      font, onFont: pickFont, prefs, subjects, workspace, currentSubject: subject?.slug || '',
+      font, onFont: pickFont, prefs, subjects, unreadable: library.data?.unreadable, workspace, currentSubject: subject?.slug || '',
       initialPage: settingsIntent.page, onRestored,
       pendingWrites: annotationPending || [...progressState.values()].some(item => item.busy)
         || [...attempts.values(), ...drafts.values()].some(item => item.pending || item.dirty),
@@ -279,12 +287,14 @@ function ReaderWorkspace({ inRightbar = false, restoredText, onRestored }) {
     React.Activity && page ? h(React.Activity, { mode: reading ? 'visible' : 'hidden' }, page) : page,
     reading ? null : h('div.mm-scroll', { ref: scroller },
         view === 'new-course'
-          ? h(NewCoursePage, {
-            workspace,
-            onCancel: goHome,
-            onCreated: onCourseCreated,
-            onImported: onCourseImported,
-          })
+          ? !teachingAvailable()
+            ? h(ImportCourseDialog, { workspace, onClose: goHome, onInstalled: onCourseImported })
+            : h(NewCoursePage, {
+              workspace,
+              onCancel: goHome,
+              onCreated: onCourseCreated,
+              onImported: onCourseImported,
+            })
           : view === 'lesson' && subject && node
           ? h(MissingLesson, {
             subject, node, onSubject: goSubject,
@@ -295,7 +305,7 @@ function ReaderWorkspace({ inRightbar = false, restoredText, onRestored }) {
           : view === 'subject' && subject
             ? h(SubjectPage, {
               key: workspace + '/' + subject.slug,
-              subject, workspace, applyExtra,
+              subject, workspace, applyExtra, stages,
               clearApply: () => setApplyExtra(false),
               openCoach,
               clearOpenCoach: () => setOpenCoach(false),

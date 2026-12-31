@@ -81,10 +81,16 @@ export function ExportCourseDialog({ course, workspace, scope = 'active', onClos
         mode,
         includeReferences: includeRefs ? '1' : '0',
       });
-      const response = await readerHost().request(PACKAGE_ENDPOINT + '?' + qs.toString(), { method: 'GET' });
+      const save = readerHost().exportCourse;
+      const response = save ? await save(qs.toString()) : await readerHost().request(PACKAGE_ENDPOINT + '?' + qs.toString(), { method: 'GET' });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
         throw new Error(routeMessage(data) || '导出课程包失败。');
+      }
+      if (save) {
+        const { filename, savedTo } = await response.json();
+        onExported?.({ filename, savedTo, mode, slug: course.slug, name: course.name });
+        return;
       }
       const blob = await response.blob();
       const fallback = course.slug + (mode === 'backup' ? '-backup' : '') + '.marmuse.tgz';
@@ -134,7 +140,7 @@ export function ExportCourseDialog({ course, workspace, scope = 'active', onClos
           h('span.mm-pkg-check__hint', null, '分享给他人时默认不打包个人上传的 PDF/PPT 等原件，可按需勾选。'))),
       error ? h('p.mm-profile-banner.mm-profile-banner--error', { role: 'alert' }, error) : null,
       h('div.mm-del-dialog__foot', null,
-        h('span.mm-pkg-footnote', null, '生成 ' + course.slug + (mode === 'backup' ? '-backup' : '') + '.marmuse.tgz'),
+        h('span.mm-pkg-footnote', null, (readerHost().exportCourse ? '保存到当前书库根目录 · ' : '生成 ') + course.slug + (mode === 'backup' ? '-backup' : '') + '.marmuse.tgz'),
         h('div.mm-del-dialog__ops', null,
           uiButton({ disabled: busy, onClick: onClose }, '取消'),
           uiButton({ variant: 'primary', busy, disabled: busy, onClick: submit },

@@ -20,6 +20,7 @@ import { localToday } from './local-date.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { workspaceConfig } from './configuration.ts';
 import { readLibrary } from './library.ts';
 import {
   configFile, readConfigObject, resolveRoot, resolveWorkspace, resolveWorkspaceSource,
@@ -153,7 +154,8 @@ export function buildStatus(options: {
     generated_at: now.toISOString(),
   };
 
-  if (!initialized) return base;
+  // 插件状态页可能在后台启动。只有已进入书库时才加载科目。
+  if (!initialized || workspaceConfig().login?.owns(workspace) === false) return base;
 
   try {
     const library = readLibrary({ workspace, isolateBrokenSubjects: true });

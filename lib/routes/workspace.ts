@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
+import { workspaceConfig } from '../workspace/configuration.ts';
 import { READER_ROUTES } from '../core/contracts.ts';
 import {
   configFile,
@@ -171,6 +172,7 @@ function workspacePayload(workspace: string) {
   return {
     ok: true,
     workspace: workspace || '',
+    connected: workspaceConfig().login?.owns(ready ? workspace : ''),
     configured: !!workspace,
     initialized: ready,
     name: current?.name || DEFAULT_LIBRARY_NAME,
@@ -198,6 +200,29 @@ export function registerWorkspaceRoutes(
         if (!body) return routeError(400, 'body-invalid', '请求体需为 JSON 对象。');
         const action = typeof body.action === 'string' ? body.action : '';
         const current = resolveWorkspace();
+        const login = workspaceConfig().login;
+        if (body.workspace !== undefined && body.workspace !== current) {
+          return routeError(409, 'version-conflict', '书库已切换，请刷新后重试。');
+        }
+        if (login && (action === 'leave' || action === 'enter')) {
+          if (!body.workspace || !current) return routeError(409, 'version-conflict', '书库已切换，请刷新。');
+          if (action === 'leave') login.leave();
+          else await login.enter(current, true);
+          setRuntimeWorkspace(current);
+          options.onChanged?.();
+          return Response.json(workspacePayload(current));
+        }
+        async function select(target: string) {
+          const save = async () => {
+            if (current && initialized(current)) rememberWorkspace(current);
+            await persistWorkspace(target);
+            setRuntimeWorkspace(target);
+          };
+          if (login) await login.switchTo(target, save);
+          else await save();
+          rememberWorkspace(target);
+          options.onChanged?.();
+        }
         if (action === 'inspect') {
           const target = absolutePath(body.path);
           if (!target) return routeError(400, 'path-invalid', '请提供书库目录的绝对路径。');
@@ -208,19 +233,17 @@ export function registerWorkspaceRoutes(
           const name = cleanName(body.name) || DEFAULT_LIBRARY_NAME;
           if (!target) return routeError(400, 'path-invalid', '请提供书库目录的绝对路径。');
           if (name.length > 80) return routeError(400, 'title-invalid', '书库名称不能超过 80 个字符。');
+          login?.checkIdle();
           try { initialize(target, name); }
           catch (error) { return error instanceof Error && !('code' in error) ? routeError(409, 'name-conflict', error.message) : routeFailure(error); }
-          if (current && initialized(current)) rememberWorkspace(current);
-          if (!await persistWorkspace(target)) return routeError(500, 'write-failed', '书库已创建，但当前配置未能切换。');
-          setRuntimeWorkspace(target);
-          rememberWorkspace(target);
-          options.onChanged?.();
+          await select(target);
           return Response.json(workspacePayload(target), { status: 201 });
         }
         if (action === 'rename') {
           if (!current || !initialized(current)) return routeError(409, 'workspace-missing', NO_WORKSPACE);
           const name = cleanName(body.name);
           if (!name || name.length > 80) return routeError(400, 'title-invalid', '书库名称需为 1 到 80 个字符。');
+          if (login && !login.owns(current)) return routeError(409, 'workspace-locked', '请先进入此书库。');
           const existing = readMetadata(current);
           writeMetadata(current, name, existing.createdAt || new Date().toISOString(), !!existing.starterSeeded);
           options.onChanged?.();
@@ -231,11 +254,7 @@ export function registerWorkspaceRoutes(
           if (!target || !fs.existsSync(target) || !initialized(target)) {
             return routeError(409, 'workspace-missing', '找不到可用书库。请选择包含 .learning/subjects 的目录。');
           }
-          if (current && initialized(current)) rememberWorkspace(current);
-          if (!await persistWorkspace(target)) return routeError(500, 'write-failed', '书库配置未能保存。');
-          setRuntimeWorkspace(target);
-          rememberWorkspace(target);
-          options.onChanged?.();
+          await select(target);
           return Response.json(workspacePayload(target));
         }
         if (action === 'forget') {

@@ -20,7 +20,7 @@ export { lessonPointer, matchesLessonPointer } from '../core/qa-protocol.ts';
 export type { AskSessionInput } from '../core/qa-protocol.ts';
 import { DEFAULT_QA_ASSISTANT_NAME } from '../core/qa-settings.ts';
 import type { QaSettings } from '../core/qa-settings.ts';
-import { errorBody, routeError } from '../routes/http.ts';
+import { errorBody, routeError, withLibraryLogin } from '../routes/http.ts';
 import { courseDirectory, readSettings } from '../workspace/course-settings.ts';
 import { pick, readYaml } from '../workspace/library-files.ts';
 import { parseMission } from '../workspace/library-materials.ts';
@@ -204,7 +204,8 @@ export async function openAskSession(deps: AskSessionDeps, input: AskSessionInpu
   const sessionId = deps.createId ? deps.createId() : `marmuse-qa-${randomUUID()}`;
   let live: HostAgent | undefined;
   try {
-    live = await host.open({ role: 'tutor', id: sessionId, workspace: deps.workspace });
+    live = await host.open({ role: 'tutor', id: sessionId, workspace: deps.workspace,
+      subject: usableNodeId(input.subjectSlug), node: usableNodeId(input.nodeId) });
   } catch (error) {
     if (error instanceof HostError && error.code === 'model-unavailable') return unavailableView(error.message);
     if (error instanceof HostError) return errorView(error.code, error.message);
@@ -303,7 +304,7 @@ export function registerAskSessionRoute(ctx: AskSessionRouteContext): void {
       path: QA_SESSION_PATH,
       methods: [...READER_ROUTES.qa.methods],
       requestBody: 'buffered',
-      fetch: async (request: Request): Promise<Response> => {
+      fetch: withLibraryLogin(async (request: Request): Promise<Response> => {
         const body = await request.json().catch(() => null);
         if (!body || typeof body !== 'object' || Array.isArray(body)) {
           return routeError(400, 'body-invalid', '请求体要是 JSON 对象：{ subject, node } 拼标题，{ nodeId, lesson } 给课件指针（都可缺）', { available: true });
@@ -328,13 +329,13 @@ export function registerAskSessionRoute(ctx: AskSessionRouteContext): void {
         } catch (error) {
           return routeError(500, 'session-create-failed', messageOf(error), { available: true });
         }
-      },
+      }),
     }), 'marmuse: 建答疑会话路由');
     child.effect(() => connection.fetch!.register!({
       path: QA_AUTHORIZE_SUBJECT_PATH,
       methods: [...READER_ROUTES.qaAuthorize.methods],
       requestBody: 'buffered',
-      fetch: async (request: Request): Promise<Response> => {
+      fetch: withLibraryLogin(async (request: Request): Promise<Response> => {
         const body = await request.json().catch(() => null);
         if (!body || typeof body !== 'object' || Array.isArray(body)) {
           return routeError(400, 'body-invalid', '请求体要是 JSON 对象：{ workspace, sessionId, subject, confirm }', { available: true });
@@ -352,7 +353,7 @@ export function registerAskSessionRoute(ctx: AskSessionRouteContext): void {
         const capability = grantQaSubject(sessionId, path.resolve(workspace), subject);
         if (!capability) return routeError(404, 'not-found', '无法确认答疑会话所属的书库和科目。', { available: true });
         return Response.json({ ok: true, sessionId, subject });
-      },
+      }),
     }), 'marmuse: 授权答疑跨科目读取');
   });
 }

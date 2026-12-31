@@ -310,7 +310,8 @@ test('上一段会话：单子上只有答疑会话，点一条就换过去', ()
   });
 
   const tree = renderTree(frame({ sessionId: 'ask-2', menuOpen: true }));
-  const items = findByProp(tree, 'data-proto', 'qa-history-item');
+  const [menu] = findByType(tree, internals.AskHistory);
+  const items = findByProp(menu.type(menu.props), 'data-proto', 'qa-history-item');
   assert.deepEqual(items.map((item) => item.props['data-session']), ['ask-2', 'ask-1'],
     '单子里混进了非答疑会话，或者没按最近的在前');
   const text = renderText(frame({ sessionId: 'ask-2', menuOpen: true }));

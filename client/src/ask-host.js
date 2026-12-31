@@ -15,7 +15,7 @@ export function setService(name, service) {
 }
 
 export const hostServices = {
-  uiConversation: null, sessions: null, inputTriggers: null, conversation: null, layout: null, uiWorkspace: null,
+  uiConversation: null, modelDirectories: null, fileUpload: null, sessions: null, inputTriggers: null, conversation: null, layout: null, uiWorkspace: null,
 };
 
 /** 宿主没有发送前回调，引用必须提前写入当前会话的输入草稿。

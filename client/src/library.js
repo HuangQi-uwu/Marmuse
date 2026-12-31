@@ -86,6 +86,10 @@ export function useLibrary() {
     };
     requestJson(LIBRARY_ENDPOINT, { cache: 'no-store', headers: { accept: 'application/json' } })
       .then(({ response, body }) => {
+        if (body?.error?.code === 'workspace-locked') {
+          lastLibrarySnapshot = null;
+          throw Object.assign(new Error(routeMessage(body)), { locked: body.workspace });
+        }
         if (!response.ok) throw new Error(routeMessage(body) || ('HTTP ' + response.status));
         if (!body) throw new Error('返回的不是 JSON');
         return body;
@@ -100,9 +104,9 @@ export function useLibrary() {
       })
       .catch((error) => {
         const message = String((error && error.message) || error);
-        setState((prev) => (silent && prev.data
+        setState((prev) => (silent && prev.data && !error.locked
           ? Object.assign({}, prev, { error: message })
-          : { status: 'error', data: null, error: message, readSeq: prev.readSeq }));
+          : { status: 'error', data: null, error: message, locked: error.locked, readSeq: prev.readSeq }));
         settle();
       });
   }, []);
@@ -117,13 +121,18 @@ export function useLibrary() {
   }, [load, watchSubject]);
 
   // 仅制作期间保底对账，补偿文件监听丢失和发布解锁时序。空闲时不轮询。
+  const [stages, setStages] = useState([]);
   const generating = JSON.stringify((state.data?.subjects || [])
     .flatMap(subject => [
       ...courseJobs(subject).filter(job => job.active).map(job => [subject.slug, job.node, job.phase]),
       ...(subject.supplementJobs || []).filter(job => job.phase === 'writing').map(job => [subject.slug, job.id, job.phase]),
     ]).sort());
   useEffect(() => {
-    if (generating === '[]' || typeof setTimeout !== 'function') return undefined;
+    if (generating === '[]' || typeof setTimeout !== 'function') {
+      setStages(previous => previous.length ? [] : previous);
+      return undefined;
+    }
+    const interval = readerHost().coursePollMs ?? 8000;
     let active = true;
     let timer;
     const tick = async () => {
@@ -132,22 +141,24 @@ export function useLibrary() {
       try {
         const { body } = await requestJson(COURSE_ENDPOINT + 'status', { cache: 'no-store' }, { strict: true, requireOk: true });
         changed = JSON.stringify(body.active.sort()) !== generating;
+        if (active && body.stages) setStages(previous => sameJsonValue(previous, body.stages) ? previous : body.stages);
       } catch { /* 状态请求失败则走正常的阅读端重读 */ }
       if (!active) return;
       if (changed) load(true);
-      timer = setTimeout(tick, 8000);
+      timer = setTimeout(tick, interval);
     };
-    timer = setTimeout(tick, 8000);
+    timer = setTimeout(tick, interval);
     return () => { active = false; clearTimeout(timer); };
-  }, [generating, load]);
+  }, [generating, load, state.data?.workspace]);
   useEffect(() => {
-    if (generating === '[]' || typeof window === 'undefined' || !window.addEventListener) return undefined;
+    if (typeof window === 'undefined' || !window.addEventListener) return undefined;
+    if (generating === '[]' && !readerHost().refreshOnFocus) return undefined;
     const refresh = () => { load(true); };
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, [generating, load]);
 
-  return [state, load, setWatchSubject];
+  return [state, load, setWatchSubject, stages];
 }
 
 /** 供界面用的重读句柄：一律走静默刷新。 */

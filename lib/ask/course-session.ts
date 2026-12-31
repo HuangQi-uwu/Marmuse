@@ -1,3 +1,4 @@
+import { hostFile, workspaceConfig } from '../workspace/configuration.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -6,9 +7,10 @@ import { lessonPrefix } from '../workspace/course-generation.ts';
 import { writeAtomicFile } from '../workspace/atomic-file.ts';
 import type { RouteContext } from '../routes/http.ts';
 import { sessionDirectory, memoryMessage, matchesTeachingSession, sessionHost } from './host-session.ts';
+import { dispatchTeaching, type TeachingTask, type TeachingDispatch } from './host-session.ts';
 import type { TeachingHost, StudySession } from './host-session.ts';
 
-export interface Live {
+export interface Live extends TeachingDispatch {
   session: StudySession;
   inject(message: unknown): void;
   followup(message: unknown): void;
@@ -62,13 +64,22 @@ function readStageObject(file: string): Record<string, unknown> | null {
 }
 
 export async function createLearningSession(ctx: Services, agents: Agents | undefined, workspace: string,
-  sessionId: string, signal?: AbortSignal, resume = false) {
+  sessionId: string, signal?: AbortSignal, resume = false, subject?: string) {
   const live = await sessionHost(ctx, agents).open({
     role: sessionId.startsWith('marmuse-supplement-') ? 'supplement' : sessionId.startsWith(lessonPrefix) ? 'lesson' : 'coach',
-    id: sessionId, workspace, signal, resume,
+    id: sessionId, workspace, signal, resume, ...(subject && { subject }),
   });
   if (!live) throw new Error('宿主未返回学习会话。');
   return live as Live;
+}
+
+export async function promptCoach(coach: Pick<Live, 'followup' | 'whenIdle' | 'dispatchTeachingTask'>,
+  text: string, task?: TeachingTask) {
+  if (task) await dispatchTeaching(coach, task, text);
+  else await coach.followup(memoryMessage(text));
+  // 总控收到任务时路由就可以返回，书库仍由该端持有到本轮停笔。
+  const login = workspaceConfig().login;
+  if (login && coach.whenIdle) void login.track(() => coach.whenIdle()).catch(() => {});
 }
 
 export interface CoachRegistry { archivedSessionIds?: string[]; unarchiveSession?(id: string): Promise<void> }
@@ -85,10 +96,11 @@ export class CoachUnavailable extends Error {
 export async function openCoach(ctx: Services, agents: Agents | undefined, workspace: string, slug: string, name: string,
   dir: string, body: Record<string, unknown>) {
   const key = coachSessionPrefix(workspace, slug);
-  const pending = openingCoaches.get(key);
+  const binding = hostFile(key + 'session.json');
+  const pending = openingCoaches.get(binding);
   if (pending) return pending;
   const opening = (async () => {
-    const file = revisionFile(dir, '.stage/' + key + 'session.json');
+    const file = revisionFile(dir, '.stage/' + binding);
     const registry = sessionDirectory(ctx).registry as CoachRegistry | undefined;
     const query = sessionDirectory(ctx).query as CoachQuery | undefined;
     const matches = (s: StudySession) => s.id.startsWith(key) && matchesTeachingSession(s, workspace, 'learning');
@@ -128,13 +140,13 @@ export async function openCoach(ctx: Services, agents: Agents | undefined, works
           await registry.unarchiveSession(saved);
         }
         if (current) return fs.existsSync(file) ? current : bind(current);
-        const resumed = await createLearningSession(ctx, agents, workspace, saved, undefined, true);
+        const resumed = await createLearningSession(ctx, agents, workspace, saved, undefined, true, slug);
         if (!matches(resumed.session) || resumed.session.id !== saved) throw new Error('恢复的总控不匹配。');
         return resumed;
       }
     }
     const id = key + randomUUID();
-    const live = await createLearningSession(ctx, agents, workspace, id);
+    const live = await createLearningSession(ctx, agents, workspace, id, undefined, false, slug);
     await live.inject(memoryMessage('【Marmuse 学习总控】当前科目 ' + slug +
       '。按 learning-system 处理本科目反馈、学习复盘与后续安排。只有收到【Marmuse 补课申请】才写单课方案。'
       + '补充课程独立于主线，不改大纲、依赖、进度、预设与记忆。普通聊天不制作课件。'));
@@ -142,6 +154,6 @@ export async function openCoach(ctx: Services, agents: Agents | undefined, works
     try { await title?.rename?.(live.session, '学习总控 · ' + name); } catch { /* 标题可选 */ }
     return bind(live);
   })();
-  openingCoaches.set(key, opening);
-  try { return await opening; } finally { openingCoaches.delete(key); }
+  openingCoaches.set(binding, opening);
+  try { return await opening; } finally { openingCoaches.delete(binding); }
 }

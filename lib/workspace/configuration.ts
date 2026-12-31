@@ -2,7 +2,11 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import os from 'node:os';
 import path from 'node:path';
 
+import { LibraryLogin } from './login.ts';
+
 type WorkspaceConfig = {
+  login?: LibraryLogin;
+  host?: 'antigravity';
   directory?: string;
   runtimeWorkspace: string;
   workspaceOverride?: (() => string) | null;
@@ -21,12 +25,22 @@ export function workspaceConfig(): WorkspaceConfig {
 }
 
 /** 一个实例创建一次，路由、工具与后台任务都由返回的 run 函数进入同一配置域。 */
-export function createWorkspaceScope(directory: string) {
+export function createWorkspaceScope(directory: string, host?: 'antigravity') {
   if (!path.isAbsolute(directory)) throw new Error('配置目录必须是绝对路径');
-  const state: WorkspaceConfig = { directory: path.resolve(directory), runtimeWorkspace: '' };
+  const state: WorkspaceConfig = { host, directory: path.resolve(directory), runtimeWorkspace: '' };
   return function run<T>(operation: () => T): T {
     return scopes.run(state, operation);
   };
+}
+
+// 旧书库的未标记索引归 DSH。宿主前缀只用于私有会话关联。
+export function hostFile(name: string) {
+  const { host } = workspaceConfig();
+  return host ? host + '-' + name : name;
+}
+
+export function ownSession(record: { host?: unknown }) {
+  return record.host === workspaceConfig().host;
 }
 
 export function configFile(): string {
@@ -34,4 +48,17 @@ export function configFile(): string {
 }
 export function librariesRegistryFile(): string {
   return path.join(workspaceConfig().directory ?? dshHome(), 'marmuse-libraries.json');
+}
+
+export function enableLibraryLogin() {
+  const config = workspaceConfig();
+  const login = config.login = new LibraryLogin();
+  return () => {
+    login.dispose();
+    if (config.login === login) delete config.login;
+  };
+}
+
+export function trackWorkspaceTask<T>(task: Promise<T>) {
+  return workspaceConfig().login?.track(() => task) ?? task;
 }

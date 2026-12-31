@@ -31,7 +31,7 @@ export const GLOSSARY_PATH = READER_ROUTES.glossary.path;
 
 export function registerLibraryRoutes(
   ctx: RouteContext | null | undefined,
-  options: { startupFailure?: string } = {},
+  options: { startupFailure?: string; beforeRead?: (workspace: string) => Promise<unknown> } = {},
 ): void {
   const missingMsg = noWorkspaceMessage(options.startupFailure ?? '');
 
@@ -44,6 +44,7 @@ export function registerLibraryRoutes(
       try {
         const workspace = resolveWorkspace();
         if (!workspace) return routeError(500, 'no-workspace', missingMsg);
+        if (options.beforeRead) await options.beforeRead(workspace);
         return Response.json(
           readLibrary({ workspace, isolateBrokenSubjects: true, includePlanning: true, includeArchived: true }),
           { headers: { 'cache-control': 'no-store' } },

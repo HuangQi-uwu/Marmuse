@@ -23,7 +23,7 @@ function formatShortDate(iso) {
   return text.length >= 10 ? text.slice(0, 10) : text;
 }
 
-function LibraryManager({ workspace, onLibraryChange, onNotice }) {
+function LibraryManager({ workspace, pendingWrites, onLibraryChange, onNotice }) {
   const [meta, setMeta] = useState(null);
   const [editingName, setEditingName] = useState(false);
   const [editDraft, setEditDraft] = useState('');
@@ -109,9 +109,13 @@ function LibraryManager({ workspace, onLibraryChange, onNotice }) {
 
   async function act(body, success, { refreshLibrary = true, closeDrawer = false } = {}) {
     if (busy) return;
+    if (pendingWrites && ['leave', 'create', 'switch'].includes(body.action)) {
+      setError('正在保存学习记录，请稍后再试。');
+      return;
+    }
     setBusy(true); setError(''); setNotice('');
     try {
-      const data = await workspaceRequest(body);
+      const data = await workspaceRequest({ workspace: meta?.workspace, ...body });
       setMeta(data);
       setEditingName(false);
       setConfirmForgetPath('');
@@ -178,7 +182,7 @@ function LibraryManager({ workspace, onLibraryChange, onNotice }) {
         h('div.mm-lib-hero__top', null,
           h('div.mm-lib-emblem', { 'aria-hidden': true }, icon('library', 20)),
           h('div.mm-lib-hero__main', null,
-            h('div.mm-lib-hero__kicker', null, h('i.mm-lib-dot'), '当前正在使用'),
+            h('div.mm-lib-hero__kicker', null, h('i.mm-lib-dot'), meta.connected === false ? '尚未进入' : '当前正在使用'),
             h('div.mm-lib-hero__titlerow', null,
               editingName
                 ? h('div.mm-lib-hero__editrow', null,
@@ -197,7 +201,7 @@ function LibraryManager({ workspace, onLibraryChange, onNotice }) {
                   h('h2.mm-lib-hero__name', { key: 'n', title: meta.name }, meta.name),
                   h('button.mm-lib-iconbtn', {
                     key: 'e', type: 'button', title: '修改书库名称', 'aria-label': '修改书库名称',
-                    disabled: busy, onClick: startRename,
+                    disabled: busy || meta.connected === false, onClick: startRename,
                   }, icon('edit', 14)),
                 ]),
             h('div.mm-lib-hero__meta', null,
@@ -206,6 +210,9 @@ function LibraryManager({ workspace, onLibraryChange, onNotice }) {
                 : [h('span.mm-lib-hero__sep', { key: 's' + idx, 'aria-hidden': true }, '·'), h('span', { key: 'p' + idx }, part)])))),
         h('div.mm-lib-hero__pathbar', null,
           h('span.mm-lib-hero__path', { title: meta.workspace }, meta.workspace),
+          typeof meta.connected === 'boolean' && uiButton({ variant: 'ghost', disabled: busy,
+            onClick: () => act({ action: meta.connected ? 'leave' : 'enter', workspace: meta.workspace },
+              meta.connected ? '已退出书库。' : '已进入书库。') }, meta.connected ? '退出书库' : '进入书库'),
           uiButton({ variant: 'ghost', onClick: copyCurrentPath }, icon('copy', 13), copied ? '已复制' : '复制路径')))
       : h('section.mm-lib-hero.mm-lib-hero--broken', null,
         h('div.mm-lib-hero__top', null,
@@ -344,9 +351,9 @@ function LibraryManager({ workspace, onLibraryChange, onNotice }) {
         })));
 }
 
-export function LibraryPanel({ workspace, onLibraryChange, onNotice }) {
+export function LibraryPanel({ workspace, pendingWrites, onLibraryChange, onNotice }) {
   return h('div.mm-storage', { 'data-proto': 'library-panel' },
     h('h1', null, '书库'),
     h('p.mm-settings__hint', null, '每个书库是独立的本地学习目录，课程、进度、批注与资料彼此隔离。'),
-    h(LibraryManager, { workspace, onLibraryChange, onNotice }));
+    h(LibraryManager, { workspace, pendingWrites, onLibraryChange, onNotice }));
 }

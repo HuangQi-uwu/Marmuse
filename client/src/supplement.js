@@ -1,3 +1,4 @@
+import { CoachPanel } from './coach-panel.js';
 import { useChatSurface } from './chat-surface.js';
 import { useReaderServices } from './use-reader-services.js';
 import { textField } from './ui-fields.js';
@@ -154,7 +155,7 @@ export function SupplementPanel({
   const embed = surface ?? providedSurface;
   const servicesVersion = useReaderServices();
   const sessions = readerHost().sessions;
-  const available = !!(sessions?.open && typeof embed === 'function');
+  const available = !!(sessions?.open && (readerHost().messages || typeof embed === 'function'));
   const slug = subject.slug;
   // 大纲变更时保持会话及输入草稿，仅在重新打开或重试时核对版本；若首帧来自乐观占位，只更新引用不触发重连。
   const versionRef = useRef(subject.settings?.version);
@@ -235,8 +236,8 @@ export function SupplementPanel({
         setVersion(subject.settings?.version); setRetry(value => value + 1);
       } }, '重新连接') : null)
       : held ? h('div.mm-asksession', null,
-        embed({
-          reference: held,
+        h(CoachPanel, {
+          key: coachIdRef.current, id: coachIdRef.current, workspace, embed, reference: held, onRefresh,
           empty: () => uiButton({ onClick: () => setRetry(value => value + 1) }, '总控未连接，点击重新连接'),
           fallback: h('p', null, '宿主未加载对话组件，请从侧边栏继续。'),
         }))

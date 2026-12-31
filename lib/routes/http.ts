@@ -1,4 +1,7 @@
 // 统一的 DSH 精确 HTTP 路由注册器与共享上下文类型（收外层 ctx、自行 inject(['connection'])）。
+import { READER_ROUTES } from '../core/contracts.ts';
+import { workspaceConfig } from '../workspace/configuration.ts';
+import { resolveWorkspace } from '../workspace/workspace.ts';
 import { routeError } from '../core/envelope.ts';
 import { RevisionError } from '../workspace/revision-error.ts';
 export { ROUTE_ERROR_CODES, errorBody, routeError } from '../core/envelope.ts';
@@ -66,6 +69,21 @@ export interface ExactRouteOptions {
   fetch: (request: Request) => Promise<Response> | Response;
 }
 
+export function withLibraryLogin(fetch: ExactRouteOptions['fetch']): ExactRouteOptions['fetch'] {
+  return async request => {
+    const login = workspaceConfig().login;
+    const workspace = login && resolveWorkspace();
+    if (!login || !workspace) return fetch(request);
+    try { return await login.use(workspace, () => fetch(request)); }
+    catch (error) {
+      if (error instanceof RevisionError && error.code === 'workspace-locked') {
+        return routeError(409, error.code, error.message, { workspace });
+      }
+      return routeFailure(error);
+    }
+  };
+}
+
 /** 统一路由注册：收外层 ctx、自行 inject(['connection'])、挂载有主 effect，失败只记警告。 */
 export function registerExactRoute(
   ctx: RouteContext | null | undefined,
@@ -89,7 +107,8 @@ export function registerExactRoute(
           path: options.path,
           methods: options.methods,
           requestBody: 'buffered',
-          fetch: options.fetch,
+          fetch: options.path === READER_ROUTES.workspace.path || options.path === READER_ROUTES.status.path
+            ? options.fetch : withLibraryLogin(options.fetch),
         }), options.label);
         void Promise.resolve(registration).then(() => { status[name] = 'ready'; }, failed);
       } catch (error) { failed(error); }

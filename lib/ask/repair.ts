@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { READER_ROUTES } from '../core/contracts.ts';
 import { HostError, teachingHostFor, sessionHost, LEARNING_AGENT_PRESET } from './host-session.ts';
+import { trackWorkspaceTask } from '../workspace/configuration.ts';
 import { routeError, type RouteContext, registerExactRoute } from '../routes/http.ts';
 import { parseAttachments, writeAttachments, type Attachment } from '../workspace/repair-attachments.ts';
 import { resolveWorkspace } from '../workspace/workspace.ts';
@@ -63,6 +64,11 @@ export async function openRepairSession(deps: RepairDeps, input: Record<string, 
   }
   const title = repairTitle(rawReport, attachments[0]?.name);
   const renamed = !!live?.session && await host.rename?.(live.session, title).catch(() => false) === true;
+  // 支持内嵌预览的宿主直接接收校验后的材料。
+  if (live?.diagnose) {
+    await live.diagnose(report, attachments, input.target);
+    return { available: true, ok: true, sessionId: id, title, renamed };
+  }
   const dispatch = live?.followup?.bind(live) ?? live?.inject?.bind(live);
   if (!dispatch) return { available: true, ok: false, error: { code: 'session-create-failed', message: '修复会话无法接收任务。' } };
   let files: ReturnType<typeof writeAttachments>;
@@ -77,7 +83,7 @@ export async function openRepairSession(deps: RepairDeps, input: Record<string, 
     const { cleanup } = files;
     const whenIdle = live?.whenIdle?.bind(live);
     if (whenIdle) {
-      void Promise.resolve().then(whenIdle).then(cleanup)
+      void trackWorkspaceTask(Promise.resolve().then(whenIdle).then(cleanup))
         .catch(() => console.warn('栖白问题修复状态未知，请核对附件。'))
         .finally(() => activeRepairs.delete(id));
     } else {

@@ -281,7 +281,8 @@ test('历史项：点「上一段会话」里哪条，哪条写进记忆成为�
   const env = await mountPanel({ sessions: rows, seed: {} });
   // 把面板驱到 menuOpen 帧再渲染，找出历史项按钮
   const tree = renderOnce(env.ctx, { sessionId: 'sess-a', menuOpen: true });
-  const items = findByProp(tree, 'data-proto', 'qa-history-item');
+  const [menu] = findByProp(tree, 'data-proto', 'qa-history-menu');
+  const items = findByProp(menu.type(menu.props), 'data-proto', 'qa-history-item');
   assert.equal(items.length, 2, '历史项应当列出来');
   // 点第二条（旧的那条）
   items[1].props.onClick();
@@ -314,7 +315,8 @@ test('点击他课历史会话不覆盖本课答疑记忆', async () => {
   ];
   const env = await mountPanel({ workspace: '/ws', sessions: rows, seed: { [key]: 'sess-here' } });
   const tree = renderOnce(env.ctx, { workspace: '/ws', sessionId: 'sess-here', menuOpen: true });
-  const other = findByProp(tree, 'data-session', 'sess-other')[0];
+  const [menu] = findByProp(tree, 'data-proto', 'qa-history-menu');
+  const other = findByProp(menu.type(menu.props), 'data-session', 'sess-other')[0];
   assert.ok(other, '应当列出他课历史会话');
   other.props.onClick();
   assert.equal(env.dump()[key], 'sess-here', '查看他课历史不覆盖本课记忆');

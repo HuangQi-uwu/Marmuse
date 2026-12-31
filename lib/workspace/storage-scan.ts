@@ -17,7 +17,7 @@ export function fmtDate(ms: number): string {
 /** 判断 `.stage/` 下某子项是否属于不可清理的活跃状态或核心绑定文件。 */
 function isProtectedStageTop(topName: string, dir: string, busy: boolean): boolean {
   if (topName === 'generation.json' || topName === 'usage-ledger.json') return true;
-  if (topName.startsWith('marmuse-coach-') && topName.endsWith('session.json')) return true;
+  if (/^(?:antigravity-)?marmuse-coach-/.test(topName) && topName.endsWith('session.json')) return true;
   if (busy) return true;
   // 失败批次仍可以修复或复验。没有当前申请的已归档批次可以释放。
   const stage = path.join(dir, '.stage', topName);

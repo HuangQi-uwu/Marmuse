@@ -1,0 +1,6 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "marmuse",
+  "displayName": "栖白 Marmuse",
+  "description": "阅读本地课程、做题和记录进度，连接 agy 后可在课内答疑、制作和修订课件。"
+}

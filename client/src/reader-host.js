@@ -10,6 +10,14 @@ export function readerHost() {
   if (!activeReaderHost) throw new Error('阅读器尚未绑定宿主');
   return activeReaderHost;
 }
+
+// 只有明确关闭教学服务的宿主隐藏制作入口，已有课件和课程包仍可使用。
+export function teachingAvailable() { return activeReaderHost?.teaching !== false; }
+
+// 沙箱视图没有 HTTP 资源地址，按需由宿主组件读取图片。
+export function readerImage(src) {
+  return src?.startsWith('/') && activeReaderHost?.Image || 'img';
+}
 // 可选宿主调用可能同步抛出或异步拒绝，不影响面板本身。
 export async function optionalHostCall(call) {
   try { await call(); } catch { /* 提示、列表刷新、释放均为尽力执行 */ }

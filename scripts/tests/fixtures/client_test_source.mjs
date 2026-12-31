@@ -33,7 +33,7 @@ if (typeof globalThis !== 'undefined' && globalThis[TEST_HOOK]) {
     RenderBoundary, boundaryNote,
     revisionChanges, RevisionPreview, GenerateNext, GenerationSummary, UsagePanel, formatTokens, RoadmapCard,
     questionDraft, QuestionComposer,
-    AskPanel: props => AskPanel({ ...props, surface: readerHost().surface?.(props.hostKit) }), SupplementForm, SupplementPanel: props => SupplementPanel({ ...props, surface: readerHost().surface?.(props.hostKit) }), SupplementReview, SubjectPage, CourseSettings, QA_SESSION_ENDPOINT,
+    AskHistory, AskPanel: props => AskPanel({ ...props, surface: readerHost().surface?.(props.hostKit) }), SupplementForm, SupplementPanel: props => SupplementPanel({ ...props, surface: readerHost().surface?.(props.hostKit) }), SupplementReview, SubjectPage, CourseSettings, QA_SESSION_ENDPOINT,
     ASK_SESSION_PREFIX, ASK_SESSION_SEP, ASK_RETAIN_SOURCE,
     titleForAskSession, isAskSessionTitle, askSubjectLabel, askNodeLabel,
     askSessionRows, latestAskSessionId, askSessionLabel, readerHost, installReaderHost, hostServices, createAskFeed, askSettled, AskTranscript,

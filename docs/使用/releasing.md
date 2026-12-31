@@ -4,10 +4,13 @@
 
 | 目的 | 操作 | 产物 |
 | --- | --- | --- |
+| 两端本地试用 | `npm run pack:desktop` | `dist/marmuse-local-版本号.tgz` 和 `dist/Marmuse-Antigravity-版本号-preview.zip` |
 | 本地开发 | `npm pack` | 当前目录的 `marmuse-local-版本号.tgz` |
 | 本地预览正式包 | `npm run release:preview` | `.preview/marmuse-版本号.tgz` |
 | 云端预览 | 选择版本类型，保持正式发布未勾选 | Actions 的 `marmuse-preview` 附件，保留 7 天 |
 | 正式发布 | 按下文选择类型并勾选正式发布 | npm 包、版本标签、更新日志和 GitHub Release 附件 |
+
+两端试用包共用根目录 `package.json` 的版本。打包后自动核对两个归档内的清单、入口文件和版本，检查有无夹带书库或本机 CLI。该命令只生成本地包，不安装或发布。Windows 使用系统 tar，其他系统需要 bsdtar。只打 Antigravity 预览包可用 `npm run pack:antigravity`。
 
 源码包始终为 `marmuse-local`，保留 `private: true`。分发脚本在临时目录生成 `marmuse`，同步修改宿主补丁、预设引用和阅读端模块名。预览不会创建标签、推送提交或向 npm 上传内容。预览包使用正式版的插件标识，请在单独的 DSH 档位试装。
 

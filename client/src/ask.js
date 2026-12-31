@@ -1,3 +1,4 @@
+import { AskHistory } from './ask-history.js';
 import { useChatSurface } from './chat-surface.js';
 import { useReaderServices } from './use-reader-services.js';
 import { createAskFeed, rememberAskInjections } from './ask-feed.js';
@@ -10,7 +11,7 @@ import { ASK_SESSION_PREFIX, ASK_SESSION_SEP, ASK_RETAIN_SOURCE, QA_SESSION_ENDP
 import { h, useEffect, useMemo, useRef, useState } from './runtime.js';
 import { quoteSource } from './quote.js';
 import { encodeQuoteRef, decodeQuoteRef, shortQuote } from './ask-reference.js';
-import { askSubjectLabel, askNodeLabel, titleForAskSession, sessionListState, askSessionRows, latestAskSessionId, askSessionLabel, readAskSessionMemory, writeAskSessionMemory, forgetAskSession } from './ask-session.js';
+import { historyPreferences, askSubjectLabel, askNodeLabel, titleForAskSession, sessionListState, askSessionRows, latestAskSessionId, askSessionLabel, readAskSessionMemory, writeAskSessionMemory, forgetAskSession } from './ask-session.js';
 import { optionalHostCall, readerHost } from './reader-host.js';
 import { questionDraft } from './question-draft.js';
 import { QuestionComposer } from './question-composer.js';
@@ -18,7 +19,33 @@ import { useSessionUsageSync } from './usage-sync.js';
 
 
 /** 右栏问答嵌入宿主会话。已插入的引用以当前会话草稿为准。 */
-export function AskPanel({ subjects = [], workspace, learnerName = '', subject, node, quotes, surface, onQuoteClear, hintMode = '', webMode = '', initialSessionId = null, repairMode = false }) {
+function RepairPreview({ reference, onRepaired }) {
+  const [state, setState] = useState(() => reference.read());
+  const [issue, setIssue] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const sync = () => setState(reference.read());
+    const off = reference.subscribe(sync);
+    sync();
+    return off;
+  }, [reference]);
+  const patch = state.patch;
+  if (!state.target) return null;
+  return h('div.mm-repair-preview', null,
+    h('b', null, state.target.subject + ' / ' + state.target.file),
+    patch && h('div', null,
+      '原文', h('pre', null, patch.before), '拟替换为', h('pre', null, patch.after),
+      uiButton({ disabled: busy || state.running, onClick: async () => {
+        setBusy(true);
+        setIssue('');
+        try { await reference.applyRepair(patch.id); onRepaired?.(); }
+        catch (error) { setIssue(error.message); }
+        finally { setBusy(false); }
+      } }, '确认备份并修复')),
+    issue && h('p', { role: 'alert' }, issue));
+}
+
+export function AskPanel({ onRepaired, subjects = [], workspace, learnerName = '', subject, node, quotes, surface, onQuoteClear, hintMode = '', webMode = '', initialSessionId = null, repairMode = false }) {
   const [sessionId, setSessionId] = useState(initialSessionId);
   // id 与 retain 引用一起更新，避免把已释放的引用交给 SessionProvider。
   const [held, setHeld] = useState(null);
@@ -31,6 +58,7 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
   const [failedQuotes, setFailedQuotes] = useState({});
   const [reopen, setReopen] = useState(0);
   const [nativeId, setNativeId] = useState(null);
+  const [newConversation, setNewConversation] = useState(false);
   const [historyId, setHistoryId] = useState(null);
   const browsingHistory = !!historyId && historyId === sessionId;
   const creating = useRef(false);
@@ -41,6 +69,7 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
   const embed = surface ?? providedSurface;
   const servicesVersion = useReaderServices();
   const sessions = readerHost().sessions;
+  const relay = !sessions && !repairMode && readerHost().questionRelay;
   // 切换会话期间忽略上一条会话的引用，避免将消息或用量关联到新会话。
   const live = held && held.id === sessionId ? held : null;
   useSessionUsageSync({
@@ -54,15 +83,16 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
     title: node?.title || '',
   });
 
-  const qaName = String(subject?.qa_settings?.values?.name || '').trim() || '栖白';
+  const qaName = repairMode ? '问题排查' : String(subject?.qa_settings?.values?.name || '').trim() || '栖白';
   const feed = useMemo(() => live && createAskFeed(live), [live, servicesVersion]);
   const native = nativeId === sessionId && !!embed;
-  // 有完整输入栏时，模型、附件和选文共用同一份宿主草稿。
-  const hostDraft = useMemo(() => live && embed ? readerHost().draft?.(live) : null,
-    [live, embed, servicesVersion]);
-  const own = !!feed?.send && !hostDraft && !native && !repairMode;
-  const draft = useMemo(() => own ? questionDraft(workspace, live.id) : hostDraft,
-    [live, own, workspace, hostDraft]);
+  const [preference, setPreference] = useState('');
+  const own = !!feed?.send && !native && (!repairMode || !embed);
+  const hostDraft = useMemo(() => !own && live && embed ? readerHost().draft?.(live) : null,
+    [live, embed, own, servicesVersion]);
+  const draft = useMemo(() => relay?.send ? questionDraft(workspace, memoryKey)
+    : own ? questionDraft(workspace, live.id) : hostDraft,
+    [relay, memoryKey, live, own, workspace, hostDraft]);
   const transcript = useMemo(() => {
     if (!feed || native) return null;
     return function renderTranscript(nativeView) {
@@ -114,7 +144,7 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
     const remembered = readAskSessionMemory()[memoryKey];
     const row = sessionListState(sessions).find(item => item.id === remembered);
     const cwd = row?.workspace;
-    if (typeof remembered === 'string' && remembered && (!workspace || !cwd || workspace === cwd)) { setSessionId(remembered); return undefined; }
+    if (typeof remembered === 'string' && remembered && !historyPreferences(workspace)[remembered]?.archived && (!workspace || !cwd || workspace === cwd)) { setSessionId(remembered); return undefined; }
     // 同名副本可能有相同的课节标题，只允许唯一匹配的课节按标题恢复。
     const found = !ambiguous && latestAskSessionId(sessions, title, workspace);
     if (found) { setSessionId(found); return undefined; }
@@ -162,7 +192,7 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
   }, [sessionId, sessions, reopen, memoryKey, browsingHistory]);
 
   useEffect(() => {
-    if (!live) return undefined;
+    if (!live && !relay?.send) return undefined;
     if (!draft) {
       setDraftQuotes(null);
       if (quotes?.length) setFailedQuotes(Object.fromEntries(quotes.map((quote) => [encodeQuoteRef(quote), true])));
@@ -179,7 +209,7 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
       previous = occurrences.map(({ ref, occurrenceId }) => ({ ref, occurrenceId }));
       const entries = previous.map(entry => ({ ...entry, quote: decodeQuoteRef(entry.ref) }))
         .filter(entry => entry.quote);
-      setDraftQuotes({ id: live.id, entries });
+      setDraftQuotes({ id: live?.id ?? memoryKey, entries });
       draft.publish?.(entries);
     };
     let off;
@@ -205,7 +235,7 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
       if (typeof off === 'function') void optionalHostCall(off);
       draft.publish?.([]);
     };
-  }, [live, quotes, onQuoteClear, retry, servicesVersion, draft]);
+  }, [live, memoryKey, relay, quotes, onQuoteClear, retry, servicesVersion, draft]);
 
   function dropQuote(ref, occurrenceId) {
     const outcome = draft?.drop(ref, occurrenceId);
@@ -267,7 +297,7 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
     ? historyTitle.replace(ASK_SESSION_PREFIX + ASK_SESSION_SEP, '')
     : [node?.number ? (subject?.supplemental || !/^\d+$/.test(String(node.number).trim()) ? node.number : '第 ' + formatLessonOrd(node.number) + ' 课') : '', askNodeLabel(node)].filter(Boolean).join('　') || '本课上下文';
   const embeddable = typeof embed === 'function';
-  const entries = draftQuotes && draftQuotes.id === live?.id ? draftQuotes.entries : [];
+  const entries = draftQuotes && draftQuotes.id === (live?.id ?? memoryKey) ? draftQuotes.entries : [];
   const visibleQuotes = entries.concat((quotes || []).map((quote) => ({
     quote, ref: encodeQuoteRef(quote), pending: !!failedQuotes[encodeQuoteRef(quote)],
   }))
@@ -275,38 +305,41 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
 
   return h('div.mm-askbody', null,
     h('div.mm-ask__head', null,
-      icon(repairMode ? 'repair' : 'ask', 17), h('b', null, repairMode ? '问题修复' : (qaName === '栖白' ? '答疑' : qaName + ' · 答疑')),
+      h('details.mm-askcontext', { key: 'context:' + sessionId },
+        h('summary', { title: contextTitle }, icon(repairMode ? 'repair' : 'ask', 17),
+          h('b', null, repairMode ? '问题修复' : (qaName === '栖白' ? '答疑' : qaName + ' · 答疑')), icon('down', 14)),
+        h('div.mm-askcontext__body', null, h('b', null, contextTitle),
+          h('div', null, otherLesson ? '历史会话' : askSubjectLabel(subject)),
+          feed && embed ? uiButton({ onClick: () => setNativeId(native ? null : sessionId) },
+            native ? '返回课内答疑' : '原生视图 · 工具详情') : null)),
       h('span.mm-spacer'),
-      !repairMode && uiButton({ 'data-proto': 'qa-history', 'aria-expanded': menuOpen ? 'true' : 'false',
-        onClick: () => setMenuOpen((open) => !open),
+      own && !repairMode ? h('label.mm-question-select.mm-qa-pref', { title: '答疑偏好 · ' + (preference || '跟随课程') },
+        icon('sliders', 17),
+        h('select', { 'aria-label': '答疑偏好', value: preference, onChange: e => setPreference(e.target.value) },
+          ['', '讲解', '只给提示', '直接回答'].map(value => h('option', { key: value, value }, value || '跟随课程')))) : null,
+      !repairMode && !relay && uiButton({ 'data-proto': 'qa-history', 'aria-expanded': menuOpen ? 'true' : 'false',
+        onClick: () => setMenuOpen(open => !open),
       }, '历史会话'),
-      !repairMode && uiButton({ 'data-proto': 'qa-new', disabled: busy,
+      !repairMode && !relay && uiButton({ 'data-proto': 'qa-new', disabled: busy,
         onClick: () => { setMenuOpen(false); void createAskSession(); },
       }, busy ? '正在开…' : '＋ 新对话')),
-    h('details.mm-askcontext', { key: 'context:' + sessionId },
-      h('summary', { title: contextTitle },
-        h('span', null, contextTitle), icon('down', 16)),
-      h('div.mm-askcontext__body', null,
-        h('div', null, otherLesson ? '历史会话' : askSubjectLabel(subject)),
-        feed && embed ? uiButton({ onClick: () => setNativeId(native ? null : sessionId) },
-          native ? '返回课内答疑' : '原生视图 · 工具详情') : null)),
 
-    // 历史列表按最近更新时间排序，并标记当前会话。
-    menuOpen ? h('div.mm-askmenu', { 'data-proto': 'qa-history-list' },
-      rows.length
-        ? rows.map((row) => h('button.mm-askmenu__item', {
-          key: row.id, type: 'button', disabled: busy, 'data-proto': 'qa-history-item', 'data-session': row.id,
-          onClick: () => {
-            if (row.id === sessionId && !live) setReopen((n) => n + 1);
-            const local = readAskSessionMemory()[memoryKey] === row.id || matchesLesson(row);
-            if (local) writeAskSessionMemory(memoryKey, row.id);
-            setHistoryId(local ? null : row.id);
-            setSessionId(row.id);
-            setMenuOpen(false);
-          },
-        }, h('span', null, askSessionLabel(row)),
-          row.id === sessionId ? h('span.mm-meta', null, '当前') : null))
-        : h('p.mm-block__hint', null, '还没有上一段答疑会话。')) : null,
+    menuOpen ? h(AskHistory, { 'data-proto': 'qa-history-menu', workspace, rows, current: sessionId, busy, close: () => setMenuOpen(false),
+      archivedCurrent() {
+        forgetAskSession(memoryKey, sessionId);
+        setHistoryId(null);
+        setSessionId(null);
+        setMenuOpen(false);
+      },
+      choose(row) {
+        if (row.id === sessionId && !live) setReopen(n => n + 1);
+        const local = readAskSessionMemory()[memoryKey] === row.id || matchesLesson(row);
+        if (local) writeAskSessionMemory(memoryKey, row.id);
+        setHistoryId(local ? null : row.id);
+        setSessionId(row.id);
+        setMenuOpen(false);
+      },
+    }) : null,
 
     visibleQuotes.length ? h('div.mm-askquotes', null, visibleQuotes.map(({ quote, ref, occurrenceId, pending }) => {
       const where = quoteSource(quote);
@@ -346,11 +379,24 @@ export function AskPanel({ subjects = [], workspace, learnerName = '', subject, 
           setBusy(false);
         } }, '重新连接') : null)) : null,
 
-    live && own
+    relay ? h('div.mm-asksession.mm-question', null,
+      h('p.mm-block__hint', null, relay.hint),
+      relay.canStartNew && h('label.mm-meta', null,
+        h('input', { type: 'checkbox', checked: newConversation, onChange: e => setNewConversation(e.target.checked) }),
+        '本次在新对话中提问'),
+      relay.send ? h(QuestionComposer, { draft, send: async body => {
+        await relay.send(title + '\n' + body, { workspace, newConversation });
+        setNewConversation(false);
+      } }) : null)
+    : live && own
       ? h('div.mm-asksession.mm-transcript.mm-question', { key: 'question:' + live.id },
         transcript(() => h('div.mm-note', null, '暂时无法读取消息。',
           embed ? uiButton({ onClick: () => setNativeId(sessionId) }, '打开原生视图') : null)),
-        h(QuestionComposer, { draft, send: feed.send }))
+        repairMode && live.reference.applyRepair && h(RepairPreview, { reference: live.reference, onRepaired }),
+        h(QuestionComposer, { draft, feed,
+          ...(repairMode && { label: '补充问题', placeholder: '补充现象、截图或日志…' }),
+          send: (text, files) => feed.send(
+          preference ? '【本轮答疑：' + preference + '】\n' + text : text, files) }))
       : live && embeddable
       ? h('div.mm-asksession.mm-transcript', { key: 'transcript:' + live.id },
         embed({

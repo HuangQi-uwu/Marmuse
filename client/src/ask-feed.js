@@ -72,6 +72,7 @@ function askSettled(nodes, ids, atStart) {
     const id = node.kind + ':' + (node.messageId ?? node.seq ?? rows.length);
     if (node.kind === 'user' || node.kind === 'steering') {
       const content = askBlockData(node.content);
+      if (node.files) content.files = node.files;
       if (ids.has(node.messageId) || (opening && !content.files.length && isAskOpening(content.text.trim()))) continue;
       opening = false;
       rows.push({ id, role: 'user', ...content, ...splitAskQuestion(content.text === ASK_RETRY_TEXT ? '重新生成' : content.text) });
@@ -88,6 +89,7 @@ function askSettled(nodes, ids, atStart) {
       if (content.text) row.text += (row.text ? '\n\n' : '') + content.text;
       row.files.push(...content.files);
       row.tools.push(...content.tools);
+      if (usage) row.usage = usage;
       if (node.interrupted) row.note = '已停止';
       const ms = timing?.completedTime - timing?.firstTokenTime;
       if (Number.isFinite(timing?.firstTokenTime) && Number.isFinite(ms) && ms > 0 && Number.isFinite(usage?.outputTokens)) {
@@ -95,7 +97,7 @@ function askSettled(nodes, ids, atStart) {
         row.tokens += usage.outputTokens;
       }
     } else if (node.kind === 'turn-error' || node.kind === 'turn-max-tokens' || (node.kind === 'tool-result' && node.isError)) {
-      rows.push({ id, role: 'notice', text: node.message || (node.isError ? '工具执行失败' : '回答达到长度上限') });
+      rows.push({ id, role: 'notice', ...(node.kind === 'turn-error' && { failed: true }), text: node.message || (node.isError ? '工具执行失败' : '回答达到长度上限') });
     }
   }
   return rows;
@@ -104,9 +106,10 @@ function askSettled(nodes, ids, atStart) {
 function askMetrics(snapshot, row) {
   let usage;
   try { usage = snapshot.usage?.(row.turn); } catch { /* 用量暂缺时仍展示回答 */ }
+  usage ??= row.usage;
   const total = usage?.totalTokens;
   return {
-    ...row, total, output: usage?.outputTokens,
+    ...row, total, input: usage?.inputTokens, output: usage?.outputTokens,
     model: Array.isArray(usage?.routes) ? usage.routes.map(route => route?.model).filter(Boolean).join(' / ') : undefined,
     speed: row.ms ? (row.tokens * 1000 / row.ms).toFixed(1) : null,
   };
@@ -152,6 +155,13 @@ export function createAskFeed(live) {
     last = { messages, stream, running, loading, more, historyError };
     return last;
   }
+  let pendingFiles;
+  async function send(text, files = []) {
+    await source.send(text, files);
+    // 附件仅在当前面板内保留，用原消息编号核对，避免重试时带上别的附件。
+    const id = files.length && source.read().nodes.findLast(node => node.kind === 'user')?.messageId;
+    pendingFiles = id ? { id, text, files } : null;
+  }
   return {
     read,
     subscribe(update) {
@@ -169,8 +179,24 @@ export function createAskFeed(live) {
         try { off?.(); } catch { /* 宿主可能先释放会话 */ }
       };
     },
-    send: source.send,
+    send: source.send && send,
+    controls: source.controls,
+    configure: source.configure,
+    attachments: source.attachments ?? !!source.controls,
+    stop: source.stop,
+    reload: source.reload,
     older: source.older,
-    retry: source.send && (() => source.send(ASK_RETRY_TEXT)),
+    retryFailed: source.send && (() => {
+      const question = source.read().nodes.findLast(node => node.kind === 'user');
+      if (!question || ids.has(question.messageId)) throw new Error('请重新输入问题后再发送。');
+      const { text, files } = askBlockData(question.content);
+      if (files.length || question.files?.length) {
+        if (pendingFiles?.id === question.messageId && pendingFiles?.text === text) return send(text, pendingFiles.files);
+        throw new Error('本次未保留附件，请重新添加后再发送。');
+      }
+      if (!text || isAskOpening(text.trim())) throw new Error('请重新输入问题后再发送。');
+      return send(text);
+    }),
+    retry: source.send && (() => send(ASK_RETRY_TEXT)),
   };
 }

@@ -2,9 +2,9 @@ import { h, memo, React, useState, useRef, useEffect } from './runtime.js';
 import { AskMessage } from './ask-message.js';
 import { useChatSelection } from './use-chat-selection.js';
 
-// source 只提供 read、subscribe、older、retry；可独立于宿主编辑器和会话系统挂载。
+// 消息源提供读写与订阅，停止和重连由宿主按需提供。
 export const AskTranscript = memo(function AskTranscript({
-  source, nativeView, onQuote, onQuoteSelection, assistantName = '栖白', learnerName = '',
+  source, nativeView, onQuote, onQuoteSelection, assistantName = '栖白', learnerName = '', emptyHint = '选中课件原文，或直接输入问题',
 }) {
   const [data, setData] = useState(() => source.read());
   const [limit, setLimit] = useState(40);
@@ -12,6 +12,7 @@ export const AskTranscript = memo(function AskTranscript({
   const [busy, setBusy] = useState(false);
   const scroll = useRef(null);
   const follow = useRef(true);
+  const [away, setAway] = useState(false);
   const anchor = useRef(null);
   const lock = useRef(false);
   const { selBubble, setSelBubble } = useChatSelection(scroll, onQuoteSelection);
@@ -63,23 +64,34 @@ export const AskTranscript = memo(function AskTranscript({
   // 未识别的宿主快照交回原生聊天组件，保留已挂载的输入框。
   if (!data && nativeView) return nativeView();
   const last = rows.at(-1);
+  const failed = last?.failed && source.retryFailed;
   const stream = data?.stream;
   const sameTurn = stream && last?.role === 'assistant' && last.turn === stream.turn;
   return h('div.mm-chat', { ref: scroll, 'aria-label': '答疑消息', onScroll: e => {
     const box = e.currentTarget;
     follow.current = box.scrollHeight - box.clientHeight - box.scrollTop < 56;
+    setAway(!follow.current);
   } },
     start || (data?.more && source.older) ? h('button.mm-chat-earlier', {
       type: 'button', disabled: busy || data.loading, onClick: earlier,
     }, data.loading ? '加载中…' : data.historyError ? '加载失败，点击重试' : '查看更早的消息') : null,
-    !rows.length && !data?.running ? h('p.mm-chat-note', null, data ? '选中课件原文，或直接输入问题' : '正在读取会话…') : null,
+    !rows.length && !data?.running ? h('p.mm-chat-note', null, data ? emptyHint : '正在读取会话…') : null,
     rows.slice(start).map(item => h(AskMessage, { key: item.id, item,
       assistantName, learnerName,
-      retry: item === last && !busy && !data.running && source.retry ? () => act(source.retry) : null,
+      retry: item === last && !busy && !data.running && (failed || source.retry) ? () => act(failed || source.retry) : null,
       onQuote: item.role === 'assistant' && !busy && !data.running ? onQuote : null })),
     data?.running ? h(AskMessage, { key: 'stream', item: { role: 'assistant', text: '', ...stream },
       assistantName, learnerName,
       pending: true, continued: !!sameTurn }) : null,
+
+    data?.historyError && source.reload ? h('button.mm-chat-earlier', {
+      type: 'button', disabled: busy, onClick: () => act(source.reload),
+    }, '消息更新中断，点击重连') : null,
+    away && h('button.mm-chat-follow', { type: 'button', onClick: () => {
+      follow.current = true;
+      setAway(false);
+      scroll.current.scrollTop = scroll.current.scrollHeight;
+    } }, '↓ 回到最新'),
     issue ? h('div.mm-chat-note', { role: 'alert' }, issue) : null,
     selBubble && onQuoteSelection ? h('div.mm-annot.mm-selbubble', {
       role: 'toolbar',

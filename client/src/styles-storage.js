@@ -677,6 +677,9 @@ export const STORAGE_CSS = `
 .mm-repair-handoff strong { font-size: 13.5px; color: var(--mm-text); }
 .mm-repair-handoff p { margin: 0; font-size: 13px; color: var(--mm-text-2); line-height: 1.55; }
 .mm-repair-handoff__ops { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.mm-question > .mm-repair-preview { flex: 0 1 auto; max-height: 42%; overflow: auto; padding: 8px 12px; }
+.mm-repair-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--mm-fill); padding: 6px; }
+.mm-repair-session > .mm-askbody { height: clamp(320px, 58vh, 720px); }
 .mm-repair-session__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .mm-repair-session__head .mm-settings__hint { margin: 0; }
 .mm-saves .mm-lib-row { flex-wrap: wrap; gap: 12px; }

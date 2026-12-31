@@ -1,3 +1,5 @@
+import { allMarmuseSessionRows } from './ask-session.js';
+import { useReaderServices } from './use-reader-services.js';
 import { AskPanel } from './ask.js';
 import { readerHost, optionalHostCall } from './reader-host.js';
 import { REPAIR_SESSION_ENDPOINT, routeMessage } from './constants.js';
@@ -33,7 +35,12 @@ function revokeRepairEntries(entries) {
   }
 }
 
-export function RepairPanel({ workspace, onClose }) {
+export function RepairPanel({ workspace, subjects = [], onLibraryChange, onClose }) {
+  const [selection, setSelection] = useState('');
+  useReaderServices();
+  const diagnostic = readerHost().repairPreview;
+  const history = diagnostic ? allMarmuseSessionRows(readerHost().sessions, workspace)
+    .filter(row => row.id.startsWith('marmuse-repair-')) : [];
   const [report, setReport] = useState('');
   const [items, setItems] = useState([]);
   const [dragging, setDragging] = useState(false);
@@ -104,7 +111,8 @@ export function RepairPanel({ workspace, onClose }) {
       const attachments = await Promise.all(items.map((item) => repairFileToAttachment(item.file)));
       const { response, body } = await requestJson(
         REPAIR_SESSION_ENDPOINT,
-        jsonPost({ workspace, report: report.trim(), attachments }),
+        jsonPost({ workspace, report: report.trim(), attachments,
+          ...(selection && { target: JSON.parse(selection) }) }),
       );
       if (!response.ok || !body?.ok || !body.sessionId) {
         throw new Error(routeMessage(body) || '问题修复会话没有建立。');
@@ -121,6 +129,7 @@ export function RepairPanel({ workspace, onClose }) {
         catch { /* 无法切换时保留当前入口。 */ }
       }
 
+      if (diagnostic) setInlineOpen(true);
       setHandoff({
         sessionId: body.sessionId,
         title: body.title || '栖白问题修复',
@@ -137,14 +146,21 @@ export function RepairPanel({ workspace, onClose }) {
     const node = { id: handoff.sessionId, title: handoff.title, lesson: '' };
     return h('div.mm-repair-session', null,
       h('div.mm-repair-session__head', null,
-        h('p.mm-settings__hint', null, '已展开「' + handoff.title + '」，也可以随时从 宿主会话列表打开。'),
+        h('p.mm-settings__hint', null, diagnostic ? '可继续补充截图或日志，文件修改需单独确认。' : '已展开「' + handoff.title + '」，也可以随时从 宿主会话列表打开。'),
         uiButton({ onClick: () => setInlineOpen(false) }, '返回输入框')),
-      h(AskPanel, { workspace, subject, node, initialSessionId: handoff.sessionId, repairMode: true }));
+      h(AskPanel, { workspace, subject, node, initialSessionId: handoff.sessionId, repairMode: true, onRepaired: onLibraryChange }));
   }
 
   return h('div.mm-repair', null,
     h('h1', null, '问题修复'),
-    h('p.mm-settings__hint', null, '贴张截图或随口描述遇到的异常，发送后将自动跳转到宿主会话并立刻开始排查。'),
+    h('p.mm-settings__hint', null, diagnostic ? '默认只读排查。选定文件后，会将该文件一并发给模型。确认修改前先预检，写入前备份。' : '贴张截图或随口描述遇到的异常，发送后将自动跳转到宿主会话并立刻开始排查。'),
+    diagnostic && h('label.mm-settings__hint', null, '修复范围 ',
+      h('select', { value: selection, disabled: busy, onChange: e => setSelection(e.target.value) },
+        h('option', { value: '' }, '仅排查描述和附件'),
+        subjects.flatMap(course => ['subject.yaml', 'curriculum.yaml'].map(file => {
+          const value = JSON.stringify({ subject: course.slug, file });
+          return h('option', { key: value, value }, course.name + ' · ' + file);
+        })))),
     h('div', {
       className: dragging ? 'mm-repair-composer mm-repair-composer--drag' : 'mm-repair-composer',
       onDragEnter: (e) => { e.preventDefault(); setDragging(true); },
@@ -218,10 +234,16 @@ export function RepairPanel({ workspace, onClose }) {
           type: 'button',
           disabled: !canSend,
           onClick: () => void submit(),
-        }, busy ? '正在进入会话…' : '前往修复会话', !busy ? icon('external', 14) : null)))),
+        }, busy ? '正在进入会话…' : diagnostic ? '开始排查' : '前往修复会话', !busy ? icon('external', 14) : null)))),
     h('p.mm-repair-foot', null, '支持粘贴剪贴板截图、拖拽文件，最多 5 个附件（单个 ≤ 8 MB），仅贴图也可发送。'),
     error ? h('p.mm-profile-banner.mm-profile-banner--error', { role: 'alert' }, error) : null,
-    handoff ? h('div.mm-repair-handoff', { role: 'status' },
+    history.length ? h('details.mm-repair-handoff', null,
+      h('summary', null, '排查历史（' + history.length + '）'),
+      history.map(row => h('div', { key: row.id }, uiButton({ onClick: () => {
+        setHandoff({ sessionId: row.id, title: row.title });
+        setInlineOpen(true);
+      } }, row.title || '问题排查')))) : null,
+    handoff && !diagnostic ? h('div.mm-repair-handoff', { role: 'status' },
       h('strong', null, '修复会话已建立并开始排查'),
       h('p', null, '当前宿主未开放自动切换会话接口。请在 宿主会话列表点击「' + handoff.title + '」查看进展，或先在此处展开。'),
       h('div.mm-repair-handoff__ops', null,

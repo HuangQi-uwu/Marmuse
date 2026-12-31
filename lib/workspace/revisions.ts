@@ -18,6 +18,7 @@ import { LessonLocks } from './course-generation.ts';
 import type { GenerationUsage } from './course-generation.ts';
 export const revisionWork = new LessonLocks();
 export interface Revision {
+  host?: string;
   format: 1; id: string; node: string; stem: string; version: string; settings: string;
   phase: 'writing' | 'review' | 'failed' | 'copying' | 'complete' | 'cancelled';
   session: string; authorSession: string; note: string; items: unknown[];

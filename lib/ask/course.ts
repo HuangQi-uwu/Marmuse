@@ -116,7 +116,7 @@ export function registerCourseRoutes(ctx: Services, accept: AcceptLesson, onGene
           }
           for (const job of supplementJobs(dir)) if (job.phase === 'writing') active.push([slug, job.id, job.phase]);
         }
-        return Response.json({ active }, { headers: { 'cache-control': 'no-store' } });
+        return Response.json({ active, stages: ctx.teachingHost?.stages?.(workspace) }, { headers: { 'cache-control': 'no-store' } });
       } catch (error) {
         if (error instanceof RevisionError) return routeError(error.status, error.code, error.message);
         return routeError(500, 'internal', messageOf(error));

@@ -1,4 +1,5 @@
-import { memoryMessage, sessionHost } from './host-session.ts';
+import { trackWorkspaceTask } from '../workspace/configuration.ts';
+import { dispatchTeaching, sessionHost } from './host-session.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import path from 'node:path';
 import type { LessonBatch } from '../workspace/lesson-batch.ts';
@@ -27,7 +28,7 @@ function captureUsage(dir: string, job: Generation, raw: unknown, title: string)
 async function produce(ctx: Services, agents: Agents | undefined, workspace: string,
   subject: ReturnType<typeof buildSubject>, batch: LessonBatch, job: Generation, signal: AbortSignal) {
   const { dir, stage, node, stem } = batch;
-  const live = await createLearningSession(ctx, agents, workspace, job.session, signal);
+  const live = await createLearningSession(ctx, agents, workspace, job.session, signal, batch.resumeDraft);
   signal.throwIfAborted();
   const title = sessionHost(ctx, agents);
   try { await title?.rename?.(live.session, '制作课件 · ' + subject.name + ' · ' + node); } catch { /* 标题可选 */ }
@@ -54,16 +55,18 @@ async function produce(ctx: Services, agents: Agents | undefined, workspace: str
     ...(hasSettingsContent ? { settings: subject.settings.values } : {}),
     ...(learnerProfile ? { learner_profile: learnerProfile } : {}),
   };
-  await live.followup(memoryMessage('【Marmuse 单课制作】按 learning-system 的单课制作协议执行一次。'
+  await dispatchTeaching(live, { kind: 'lesson', input: payload, signal }, '【Marmuse 单课制作】按 learning-system 的单课制作协议执行一次。'
     + JSON.stringify(payload)
     + '。仅用指定批次和最新预设，本地制图优先。learning-coach 讲解，practice-evaluator 独立出题并签署。通过交接校验后停在 review，插件负责发布。'
-    + '无法交付时将任务单 phase 置为 blocked 并说明原因。禁止改进度或继续下一课。'));
+    + '无法交付时将任务单 phase 置为 blocked 并说明原因。禁止改进度或继续下一课。');
   // 第一轮可能只派出了作者。等任务单进入交接，再确认签署所在轮已经停笔。
   while (true) {
     signal.throwIfAborted();
-    await live.whenIdle();
+    try { await live.whenIdle(); }
+    finally {
+      if (!signal.aborted) captureUsage(dir, job, live.usage, targetNode?.title || job.node);
+    }
     signal.throwIfAborted();
-    captureUsage(dir, job, live.usage, targetNode?.title || job.node);
     let phase = collectHandoff(dir, subject.slug, job);
     if (phase === 'blocked') throw new Error('本课制作已阻断，请查看制作会话并补齐材料。');
     if (phase === 'review') return;
@@ -118,7 +121,7 @@ export function enqueueLesson(ctx: Services, agents: Agents | undefined, workspa
   catch (error) { release(); throw error; }
   const changed = () => { try { onGenerationChanged(); } catch { /* 通知失败不影响制作。 */ } };
   changed();
-  void finish(release, batch, job, accept, timeoutMs, recovery ? async signal => {
+  void trackWorkspaceTask(finish(release, batch, job, accept, timeoutMs, recovery ? async signal => {
     const live = agents?.list?.().find(agent => agent.session.id === job.session);
     if (live) {
       await live.whenIdle();
@@ -127,5 +130,5 @@ export function enqueueLesson(ctx: Services, agents: Agents | undefined, workspa
       captureUsage(dir, job, live.usage, node?.title || job.node);
     }
     signal.throwIfAborted();
-  } : signal => produce(ctx, agents, workspace, subject, batch, job, signal)).then(changed, changed);
+  } : signal => produce(ctx, agents, workspace, subject, batch, job, signal))).then(changed, changed);
 }

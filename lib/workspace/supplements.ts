@@ -1,3 +1,4 @@
+import { ownSession } from './configuration.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -27,7 +28,7 @@ export function supplementalLessons(root: string) {
 
 export type SupplementRequest = {
   id: string; stage: string; request: string; recent: boolean; writerSession?: string;
-  runtime?: string; signer?: 'practice-evaluator';
+  host?: string; runtime?: string; signer?: 'practice-evaluator';
   phase: 'planning' | 'writing' | 'failed' | 'complete';
   message?: string; plan?: SupplementPlan; usage?: string; tokenUsage?: GenerationUsage; note?: string;
 };
@@ -77,7 +78,7 @@ export function supplementRequests(root: string, persistRecovery = true) {
   const rows = fs.readdirSync(stage).flatMap(name => {
     if (!/^supplement-[a-f0-9-]{36}$/.test(name)) return [];
     const row = readSupplementRequest(path.join(stage, name));
-    return row ? [row] : [];
+    return row && ownSession(row.job) ? [row] : [];
   }).sort((a, b) => a.created - b.created);
   const interrupted = rows.filter(({ job }) => job.phase === 'writing' && job.runtime !== supplementRuntime);
   for (const { job } of interrupted) {

@@ -248,6 +248,7 @@ const groups = {
       // 服务端数据层的特征化测试（lib/{workspace,library,assets,yaml,reference,attempts}.ts）
       'scripts/tests/test_host_library_payload.mjs',
       'scripts/tests/test_host_workspace.mjs',
+      'scripts/tests/test_library_login.mjs',
       'scripts/tests/test_starter_course.mjs',
       'scripts/tests/test_core_cover.mjs',
       'scripts/tests/test_host_reference_fence.mjs',
@@ -454,6 +455,7 @@ const groups = {
       'scripts/tests/test_memory_rename.mjs'],
   },
   '--browser': {
+    tests: ['scripts/tests/test_antigravity.mjs'],
     // 阅读端的真实浏览器验收，夹具同一套（harness.mjs + mini-react）：
     //   · 阅读位置三级恢复 + 锚点四态复核；
     //   · 作答落盘（把阅读端打进一个说 HTTP 的迷你宿主，真的落盘到工作区文件）。

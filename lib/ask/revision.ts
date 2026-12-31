@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { courseDirectory } from '../workspace/course-settings.ts';
 import { addGenerationUsage, usageSampleOf } from '../workspace/course-generation.ts';
 import { recordTaskUsage } from '../workspace/usage.ts';
+import { trackWorkspaceTask } from '../workspace/configuration.ts';
 import { readLessonAuthors, saveLessonAuthor } from '../workspace/lesson-authors.ts';
 import { safeSubjectAuthoringMemory } from '../workspace/personalization.ts';
 import { revisionRead, revisionSave, revisionWork, revisionFile, revisionRoot, type Revision } from '../workspace/revisions.ts';
@@ -14,10 +15,10 @@ import { requestRevision, reviewDraft, revisionView } from '../workspace/revisio
 import { resolveWorkspace } from '../workspace/workspace.ts';
 import { registerExactRoute, routeError, readJsonObject } from '../routes/http.ts';
 import type { RouteContext } from '../routes/http.ts';
-import { sessionDirectory, memoryMessage, matchesTeachingSession, sessionHost } from './host-session.ts';
+import { sessionDirectory, dispatchTeaching, matchesTeachingSession, sessionHost, type TeachingDispatch } from './host-session.ts';
 import type { TeachingHost, StudySession } from './host-session.ts';
 
-interface Live {
+interface Live extends TeachingDispatch {
   session: StudySession;
   whenIdle(): Promise<void>;
   followup(message: unknown): unknown;
@@ -90,7 +91,7 @@ async function writeRevision(ctx: Services, workspace: string, dir: string, subj
         ...(authoringProfile ? { learner_profile: authoringProfile } : {}),
         ...(previousError ? { previous_error: previousError } : {}),
       };
-      await live.followup(memoryMessage('【Marmuse 课程修复】按 learning-system 的课程修复协议处理本次用户请求。'
+      await dispatchTeaching(live, { kind: 'revision', input: prompt, signal: controller.signal }, '【Marmuse 课程修复】按 learning-system 的课程修复协议处理本次用户请求。'
         + JSON.stringify(prompt)
         + (independent
           ? '。本课为独立补课，只读本目录 lesson.json 与正式稿，不沿用主线预设。'
@@ -103,7 +104,7 @@ async function writeRevision(ctx: Services, workspace: string, dir: string, subj
         + '课件正文是自洽的独立讲义，严禁在正文中写入学习者称呼或“你挑出来 / 按你要求”等对话式回应。'
         + '只改指定 deliver 中的正文与题库，'
         + '没有题库的说明页只改正文，空题库副本保持空白。保留题目顺序，不随机选项，不改正式文件、请求记录、进度、标注或作答。'
-        + '完成后在本次目录写 review.json，形状为 {"ready":true,"summary":"具体改动说明"}，随后所有作者停笔。插件验证并等用户确认，不自动发布。'));
+        + '完成后在本次目录写 review.json，形状为 {"ready":true,"summary":"具体改动说明"}，随后所有作者停笔。插件验证并等用户确认，不自动发布。');
       await live.whenIdle();
       controller.signal.throwIfAborted();
       captureUsage();
@@ -136,7 +137,7 @@ export async function revisionAction(ctx: Services, workspace: string, body: Rec
     if (task) {
       const { dir, subject, next, previousError } = task;
       revisionWork.set(dir, next.node, next.session);
-      void writeRevision(ctx, workspace, dir, subject, next, previousError).catch(error => {
+      void trackWorkspaceTask(writeRevision(ctx, workspace, dir, subject, next, previousError)).catch(error => {
         console.warn('Marmuse：无法记录修订结果', error);
       });
     }

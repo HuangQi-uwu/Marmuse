@@ -21,6 +21,8 @@ const ICON_PATHS = {
   profile: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0 M4 21a8 7 0 0 1 16 0',
   global: 'M3 4q5-1 9 2q4-3 9-2v15q-5-1-9 2q-4-3-9-2z M12 6v15',
   subject: 'M3 6h6l2 2h10v12H3z M3 11h18',
+  send: 'M12 20V4 M5 11l7-7 7 7',
+  sliders: 'M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z',
   plus: 'M12 5v14 M5 12h14',
   pin: 'M9 4h6l-1 5 3 3v2H7v-2l3-3z M12 14v7',
   edit: 'M4 20h4l11-11-4-4L4 16z M13.5 6.5l4 4',

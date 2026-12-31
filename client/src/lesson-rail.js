@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { activateRail, RAIL_ITEMS } from './rail-config.js';
+import { activateRail, railAvailable, RAIL_ITEMS } from './rail-config.js';
 import { React, h, useEffect } from './runtime.js';
 import { keyLabel } from './key-bindings.js';
 
@@ -34,7 +34,7 @@ export function renderRightRail(actions) {
     float: floatAskOpen ? '收起悬浮问答板' : '悬浮问答板（可拖动与缩放，不挤压正文与题目）',
     repair: picking ? '退出选取并查看修复清单' : '修复本课正文或题目',
   };
-  return h('div.mm-railbar.mm-railbar--right', null, rightItems.map(item => {
+  return h('div.mm-railbar.mm-railbar--right', null, rightItems.filter(railAvailable).map(item => {
     const expanded = item.target === 'float' ? floatAskOpen : item.target === 'ask' ? dockedAskOpen
       : effectiveRightOpen && tab === item.label;
     const label = item.target === 'repair' && picking ? '选取中' : item.label;
@@ -49,7 +49,7 @@ export function RailHints({ keys, control }) {
     // 首次挂载时父元素的 ref 可能尚未赋值。
     const frame = hints?.closest('.mm-lesson');
     if (!frame) return;
-    const buttons = RAIL_ITEMS.map(item => ({
+    const buttons = RAIL_ITEMS.filter(railAvailable).map(item => ({
       button: frame.querySelector('[data-action="' + item.id + '"]'),
       tag: hints.querySelector('[data-hint="' + item.id + '"]'),
       side: item.side,
@@ -77,6 +77,6 @@ export function RailHints({ keys, control }) {
     };
   }, [control]);
   return h('div.mm-rail-hints', { ref: control, 'aria-hidden': true },
-    RAIL_ITEMS.map(({ id }) =>
+    RAIL_ITEMS.filter(railAvailable).map(({ id }) =>
       h('span.mm-rail__shortcut', { key: id, 'data-hint': id }, keyLabel(keys[id]).replaceAll(' + ', '+'))));
 }

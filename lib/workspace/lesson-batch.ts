@@ -1,3 +1,4 @@
+import { workspaceConfig, ownSession } from './configuration.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -13,6 +14,7 @@ export interface LessonBatch {
   role: string;
   node: string;
   stem: string;
+  resumeDraft?: boolean;
   current: () => boolean;
 }
 
@@ -28,7 +30,15 @@ export function prepareLessonBatch(workspace: string, dir: string, subject: Retu
   }
   const state = subject.generations.find(g => g.node === next.id);
   const previous = readGeneration(dir, next.id);
+  const resumeDraft = body.resumeDraft === true;
+  if (resumeDraft && (!state || !('resumable' in state) || !state.resumable || !previous || !ownSession(previous)
+      || previous.version !== subject.settings.version)) {
+    throw new RevisionError(409, 'version-conflict', '原讲解稿已变化，请刷新后重试。');
+  }
   const recovery = !!state?.recoverable && body.restart !== true;
+  if (recovery && previous && !ownSession(previous)) {
+    throw new RevisionError(409, 'version-conflict', '请回到原平台复验这次交稿，或重新制作。');
+  }
   if (recovery && (!previous || previous.node !== next.id || previous.version !== subject.settings.version)) {
     throw new RevisionError(409, 'version-conflict', '原稿已改变，请刷新后核对。');
   }
@@ -41,13 +51,13 @@ export function prepareLessonBatch(workspace: string, dir: string, subject: Retu
   if (!recovery && (state?.partial || fs.existsSync(path.join(dir, 'lessons', stem + '.quiz.json')))) {
     throw new RevisionError(409, 'name-conflict', '存在未完成的正式文件，请先核对原批次。');
   }
-  const job: Generation = recovery && previous ? { ...previous, failure: undefined }
-    : { shuffleVersion: 1, node: next.id, session: lessonPrefix + randomUUID(), role, version: subject.settings.version };
+  const job: Generation = (recovery || resumeDraft) && previous ? { ...previous, failure: undefined }
+    : { host: workspaceConfig().host, shuffleVersion: 1, node: next.id, session: lessonPrefix + randomUUID(), role, version: subject.settings.version };
   const stage = stageOf(dir, job);
   const root = path.dirname(stage);
   fs.mkdirSync(root, { recursive: true });
   if (!fs.lstatSync(root).isDirectory()) throw new RevisionError(409, 'name-conflict', '暂存目录不允许使用链接。');
-  if (!recovery) {
+  if (!recovery && !resumeDraft) {
     fs.mkdirSync(stage);
     fs.mkdirSync(path.join(stage, 'deliver'));
     const ticket = { batch: path.basename(stage), subject: slug, role, task: 'bundle', shuffleVersion: 1,
@@ -59,6 +69,6 @@ export function prepareLessonBatch(workspace: string, dir: string, subject: Retu
     return readGeneration(dir, job.node)?.session === job.session && latest.settings.version === job.version
       && latest.nodes[ordinal]?.id === job.node && !latest.nodes[ordinal].lesson && job.role === role;
   };
-  const batch: LessonBatch = { dir, subject: slug, stage, role, node: next.id, stem, current };
+  const batch: LessonBatch = { dir, subject: slug, stage, role, node: next.id, stem, current, resumeDraft };
   return { batch, job, recovery };
 }

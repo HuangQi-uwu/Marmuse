@@ -306,7 +306,9 @@ ${withMath ? `<script>window.__MARMUSE_MATH__={js:"",css:""}</script><script src
         if (name === 'sessions') return sessions;
         if (name === 'inputTriggers') return inputTriggers;
         if (name === 'conversation') return conversation;
-          if (name === 'uiConversation') return { binding: () => ({ target: () => window.__chat04 }) };
+        if (name === 'fileUpload') return { upload: async (id, file) => ({ ok: true, value: { receiptId: file.name } }) };
+        if (name === 'modelDirectories') return { directoryFor: id => window.__chat04?.directory };
+        if (name === 'uiConversation') return { binding: () => ({ target: () => window.__chat04 }) };
         return undefined;
       },
       effect: function (fn) { var dispose = fn(); window.__HOST.effects.push(dispose); return dispose; },
@@ -787,7 +789,15 @@ try {
       const nodes = new Map();
       const listeners = new Set();
       window.__chat04 = {
-        session: { getSnapshot: () => ({}), prompt() { throw Error('不应绕过宿主输入栏'); } },
+        directory: {
+          store: { getSnapshot: () => ({ current: window.choice || { provider: 'p', model: 'm1' },
+            groups: [{ id: 'p', name: '本地', models: [{ id: 'm1', name: '第一模型' }, { id: 'm2', name: '第二模型',
+              reasoning: { defaultEffort: 'high', efforts: [{ id: 'high', name: '高' }, { id: 'low', name: '低' }] } }] }] }),
+            subscribe: () => () => {} },
+          load: async () => {}, select: async choice => { window.choice = choice; return { ok: true }; },
+        },
+        session: { getSnapshot: () => ({}), async prompt(content) { window.submitted = content; return { ok: true }; },
+          projections: { faceOf: () => ({ getSnapshot: () => ({ contextWindow: 2000, projectedTokens: 500 }), subscribe: () => () => {} }) } },
         subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
         getSnapshot() {
           if (this.offline) throw new Error('宿主快照暂时不可用');
@@ -809,7 +819,24 @@ try {
     })()`);
     await openAskTab(ctx);
     check('[DSH 0.4] 同时具备文字发送和宿主输入栏时保留模型与文件入口', await ctx.evaluate(
-      "!!document.querySelector('.mm-asksession [data-composer-seat] select') && !!document.querySelector('.mm-asksession input[type=file]') && !document.querySelector('.mm-question textarea')"));
+      "!!document.querySelector('.mm-question select') && !!document.querySelector('.mm-asksession input[type=file]') && !!document.querySelector('.mm-question textarea')"));
+    await ctx.evaluate(`(() => {
+      const model = document.querySelector('[aria-label="选择模型"]');
+      model.selectedIndex = 1; model.dispatchEvent(new Event('change',{ bubbles:true }));
+    })()`);
+    await ctx.sleep(180);
+    await ctx.evaluate(`(() => {
+      const level = document.querySelector('[aria-label="选择思考强度"]');
+      level.value = 'low'; level.dispatchEvent(new Event('change',{ bubbles:true }));
+      const file = document.querySelector('.mm-question input[type=file]');
+      const data = new DataTransfer(); data.items.add(new File(['a'], '附件.txt'));
+      file.files = data.files; file.dispatchEvent(new Event('change',{ bubbles:true }));
+    })()`);
+    await ctx.sleep(180);
+    await ctx.evaluate("document.querySelector('.mm-question-send').click()");
+    await ctx.sleep(180);
+    check('[DSH 0.4] 模型、思考档位、上下文和上传回执连通', await ctx.evaluate(
+      "choice.model === 'm2' && choice.reasoningEffort === 'low' && document.querySelector('.mm-token').innerText.includes('25%') && submitted[0].receiptId === '附件.txt'"));
     await ctx.evaluate(`window.__chat04.publish('q','user',{kind:'user',messageId:'q',content:[{type:'text',text:'演示提问'}]});
       window.__chat04.publish('a','assistant-step',{turn:1,status:'running',blocks:[{kind:'text',text:'正在演示'}]})`);
     await ctx.sleep(220);
@@ -823,8 +850,8 @@ try {
       await ctx.evaluate("document.querySelector('.mm-chat')?.innerText.includes('正在演示原地续写')"));
     await ctx.evaluate('window.__chat04.interrupt(true)');
     await ctx.sleep(220);
-    check('[DSH 0.4] 快照中断时显示宿主正文',
-      await ctx.evaluate("!!document.querySelector('[data-proto=host-turn]') && !document.querySelector('.mm-chat')"));
+    check('[DSH 0.4] 快照中断时保留输入并提供原生视图入口',
+      await ctx.evaluate("!!document.querySelector('.mm-question textarea') && document.body.innerText.includes('打开原生视图')"));
     await ctx.evaluate('window.__chat04.interrupt(false)');
     await ctx.sleep(220);
     check('[DSH 0.4] 收到下一次更新自动恢复同一条消息',

@@ -1,3 +1,4 @@
+import { dshQuestion } from './dsh-question.js';
 import { nativeDraft } from './ask-draft.js';
 import { h } from './runtime.js';
 import { hostServices, serviceSnapshot, subscribeServices } from './ask-host.js';
@@ -70,8 +71,11 @@ function dshMessageSource(reference) {
   try { chat = hostServices.uiConversation?.binding(binding)?.target('chat'); }
   catch { return null; }
   if (!chat?.subscribe || !chat.getSnapshot || !session?.getSnapshot) return null;
+  const question = dshQuestion(binding, hostServices);
   let previousTails, previousTimeline, revision = 0;
   return {
+    ...question,
+    controls: () => ({ ...question.controls(), turns: extractSettledTurns(chat.getSnapshot()) }),
     read() {
       const snapshot = chat.getSnapshot();
       const state = session.getSnapshot();
@@ -99,17 +103,13 @@ function dshMessageSource(reference) {
     },
     subscribe(listener) {
       const off = chat.subscribe(listener);
-      let stop;
-      try { stop = session.subscribe?.(listener); }
+      let stop, unwatch;
+      try { stop = session.subscribe?.(listener); unwatch = question.observe(listener); }
       catch (error) { off?.(); throw error; }
-      return () => { try { off?.(); } finally { stop?.(); } };
+      return () => { try { off?.(); } finally { stop?.(); unwatch?.(); } };
     },
     older: session.loadOlder && (() => session.loadOlder()),
-    send: session.prompt && (async text => {
-      if (session.getSnapshot()?.running) throw new Error('正在回答上一条问题，请稍后发送。');
-      const result = await session.prompt([{ type: 'text', text }], 'queue');
-      if (result?.ok !== true) throw new Error(result?.error?.message || '未确认发送，请核对会话后重试。');
-    }),
+
   };
 }
 

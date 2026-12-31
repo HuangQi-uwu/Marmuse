@@ -1,4 +1,5 @@
 import { spineAttr } from './course-spine.js';
+import { readerHost } from './reader-host.js';
 import { panelRequest } from './http.js';
 import { icon } from './icons.js';
 import { h, useEffect, useMemo, useRef, useState } from './runtime.js';
@@ -91,8 +92,15 @@ export function UsagePanel({
     const qs = 'workspace=' + encodeURIComponent(workspace)
       + '&detail=' + encodeURIComponent(drill.slug)
       + '&scope=' + encodeURIComponent(drill.scope);
-    usageRequest(qs, null, ctrl.signal)
-      .then((data) => { if (!ctrl.signal.aborted && mounted.current) setDetail(data); })
+    const production = readerHost().production;
+    Promise.all([usageRequest(qs, null, ctrl.signal), production?.(workspace, drill.slug).catch(() => [])])
+      .then(([data, samples]) => {
+        if (ctrl.signal.aborted || !mounted.current) return;
+        if (samples?.length) {
+          for (const entry of data.entries) entry.production = samples.filter(item => item.key === entry.id);
+        }
+        setDetail(data);
+      })
       .catch((reason) => { if (!ctrl.signal.aborted && mounted.current) setError(reason.message); });
     return () => ctrl.abort();
   }, [workspace, drill?.slug, drill?.scope, seq]);
@@ -187,6 +195,8 @@ export function UsagePanel({
                   h('div.mm-urow__meta', null,
                     [
                       date || null,
+                      entry.production?.map(item => (item.actor === 'learning-coach' ? '讲解' : '出题')
+                        + ' ' + (item.model || '未知模型') + ' ' + formatTokens(item.tokens)).join(' · '),
                       entry.turns + ' 轮',
                       '输入 ' + formatTokens(entry.inputTokens) + ' / 输出 ' + formatTokens(entry.outputTokens),
                     ].filter(Boolean).join(' · '))),

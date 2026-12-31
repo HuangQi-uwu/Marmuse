@@ -54,7 +54,8 @@ export const AskMessage = memo(function AskMessage({
   assistantName = '栖白', learnerName = '',
 }) {
   const mine = item.role === 'user';
-  if (item.role === 'notice') return h('p.mm-chat-note', null, item.text);
+  if (item.role === 'notice') return h('p.mm-chat-note', null, item.text,
+    item.failed && retry ? h('button', { type: 'button', onClick: retry }, '重试') : null);
   const copy = [...(item.quotes || []), item.text].filter(Boolean).join('\n\n');
   const stats = Number.isFinite(item.total);
   const whoMe = (learnerName || '').trim() || '我';
@@ -70,8 +71,9 @@ export const AskMessage = memo(function AskMessage({
     item.note ? h('div.mm-chat-note', null, item.note) : null,
     pending ? h('div.mm-chat-note', null, item.text ? '生成中…' : '思考中…') : null,
     !mine && !pending && !continued ? h('div.mm-chat-actions', null,
+      item.model ? h('span.mm-chat-model', { title: item.model }, item.model) : null,
       stats ? h('details', null, h('summary', null, item.total.toLocaleString() + ' tokens'),
-        h('div', null, item.model, Number.isFinite(item.output) ? ' 输入 ' + (item.total - item.output) + ' · 输出 ' + item.output : '')) : null,
+        h('div', null, Number.isFinite(item.output) ? ' 输入 ' + (item.input ?? item.total - item.output) + ' · 输出 ' + item.output : '')) : null,
       item.speed ? h('span', null, item.speed + ' TPS') : null,
       retry ? h('button', { type: 'button', onClick: retry, title: '追加回答，保留原回答' }, '重新生成') : null,
       onQuote ? h('button', { type: 'button', onClick: () => onQuote(item), title: '引用这条回答到输入框' }, '引用回答') : null,

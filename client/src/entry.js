@@ -80,7 +80,7 @@ export function createPlugin() {
   apply(ctx) {
     // 宿主服务只能在 apply 里拿（不是 props）：集中放进 hostServices，组件一律从那儿读。
     // 可选服务晚于书架挂载时，通知已打开的面板重新读取服务。
-    for (const name of ['sessions', 'inputTriggers', 'conversation', 'uiConversation']) {
+    for (const name of ['sessions', 'inputTriggers', 'conversation', 'uiConversation', 'modelDirectories', 'fileUpload']) {
       setService(name, hostService(ctx, name));
     }
     hostServices.uiWorkspace = hostService(ctx, 'uiWorkspace') || hostServices.uiWorkspace;
@@ -102,7 +102,7 @@ export function createPlugin() {
 
     registerQuotes(ctx, hostServices.inputTriggers);
     if (typeof ctx.inject === 'function') {
-      for (const name of ['sessions', 'inputTriggers', 'conversation', 'uiConversation']) {
+      for (const name of ['sessions', 'inputTriggers', 'conversation', 'uiConversation', 'modelDirectories', 'fileUpload']) {
         // 引用来源已由根作用域注册，不能重复注册。会话和消息服务即使已就绪也需要监听替换。
         if (name === 'inputTriggers' && hostServices[name]) continue;
         ctx.inject([name], scope => {

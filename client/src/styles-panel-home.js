@@ -342,6 +342,9 @@ export const PANEL_HOME_CSS = `/* ── 顶栏与面包屑 ──────�
 .mm-blank-book__rule { display: block; width: 28px; height: 1px; margin-top: 12px; background: var(--mm-line-strong); }
 .mm-cover-swatches__hint { margin: 0; text-align: center; font-size: 12.5px; line-height: 1.5; color: var(--mm-text-4); }
 .mm-blank-course__form { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.mm-blank-goal { display: block; box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; line-height: 1.6; color: inherit; background: var(--mm-paper); border: 1px solid var(--mm-line); border-radius: 8px; resize: vertical; }
+.mm-blank-goal:focus { outline: 1px solid var(--mm-brand); }
+.mm-outline-confirm { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 12px; font-size: 13px; background: var(--mm-pane); color: var(--mm-text-2); }
 .mm-blank-title {
   width: 100%; border: 0; border-bottom: 1.5px solid var(--mm-line-strong);
   background: transparent; color: inherit;

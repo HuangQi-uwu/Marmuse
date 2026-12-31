@@ -1,3 +1,5 @@
+import { RAIL_BY_ACTION, railAvailable } from './rail-config.js';
+import { teachingAvailable } from './reader-host.js';
 import { PaletteGrid, PaperTexturePicker } from './appearance.js';
 import { useSettingsDialog } from './ui-dialog.js';
 import { segmentedControl } from './ui-controls.js';
@@ -16,7 +18,7 @@ import { RepairPanel } from './repair.js';
 import { READER_KEYS, RAIL_KEYS, KEY_ACTIONS, DEFAULT_BINDINGS, keyLabel, keyCombo, isReaderField } from './key-bindings.js';
 
 export function SettingsDialog({
-  font, onFont, prefs, subjects, workspace, currentSubject = '',
+  font, onFont, prefs, subjects, unreadable = [], workspace, currentSubject = '',
   initialPage = 'appearance', initialStorageDetail = null, intentSeq = 0,
   onRestored, pendingWrites, onLibraryChange, onCourseGone, onNotice, onClosed,
 }) {
@@ -53,7 +55,8 @@ export function SettingsDialog({
     onKeys({ ...keys, [recording]: combo });
     record(''); warn('');
   };
-  const nav = (id, label, iconName = id) => h('button', { key: id, type: 'button', disabled: writing, 'aria-current': page === id ? 'page' : undefined,
+  const teaching = teachingAvailable();
+  const nav = (id, label, iconName = id, visible = true) => visible && h('button', { key: id, type: 'button', disabled: writing, 'aria-current': page === id ? 'page' : undefined,
     onClick: () => { setPage(id); record(''); warn(''); } }, icon(iconName), label);
   const choices = (title, options, value, pick, note = '') => h('div.mm-settings__card', null,
     h('strong', null, title), segmentedControl({ className: 'mm-settings__choices',
@@ -77,9 +80,9 @@ export function SettingsDialog({
       h('button.mm-settings__close', { type: 'button', onClick: close, 'aria-label': '关闭设置' }, icon('close', 20)),
       h('aside.mm-settings__nav', null,
         h('div.mm-settings__group', null, h('b', null, '设置'), nav('appearance','外观'), nav('keys','快捷键')),
-        h('div.mm-settings__group', null, h('b', null, 'Agent 设置'), nav('qa','答疑偏好','ask'), nav('repair','问题修复','repair')),
+        h('div.mm-settings__group', null, h('b', null, 'Agent 设置'), nav('qa','答疑偏好','ask'), nav('repair','问题修复','repair', teaching)),
         h('div.mm-settings__group', null, h('b', null, '个人档案'), nav('profile','个人资料'), nav('memory','学习记忆','global')),
-        h('div.mm-settings__group', null, h('b', null, '工作区'), nav('library','书库','library'), nav('saves','存档'), nav('storage','存储','storage'), nav('usage','模型用量','usage'), nav('sessions','会话管理','sessions'))),
+        h('div.mm-settings__group', null, h('b', null, '工作区'), nav('library','书库','library'), nav('saves','存档'), nav('storage','存储','storage'), nav('usage','模型用量','usage'), nav('sessions','会话管理','sessions', teaching))),
       h('main.mm-settings__body', { tabIndex: -1, key: ['appearance', 'keys', 'qa', 'repair', 'library', 'saves', 'storage', 'usage', 'sessions'].includes(page) ? page : 'profile' },
         page === 'appearance' ? h('div', null, h('h1', null, '外观'),
           h('section.mm-pref-list.mm-appearance', null,
@@ -90,7 +93,7 @@ export function SettingsDialog({
           h('p.mm-settings__hint', null, '点击键位后按下新组合。再次点击可取消录入。'),
           rows(READER_KEYS), h('h3', null, '侧栏组件'),
           h('p.mm-settings__hint', null, '在课件中按住 Ctrl 查看当前键位。'),
-          rows(RAIL_KEYS),
+          rows(RAIL_KEYS.filter(([id]) => railAvailable(RAIL_BY_ACTION.get(id)))),
           h('button.mm-settings__reset', { type: 'button', onClick: () => { onKeys(DEFAULT_BINDINGS); record(''); warn(''); } }, '恢复默认快捷键'))
         : page === 'qa' ? (workspace
           ? h(QaDefaultsPanel, { key: workspace, workspace, prefs, subjects, onLibraryChange, onNotice })
@@ -100,9 +103,10 @@ export function SettingsDialog({
               choices('答疑提示偏好', QA_HINT_OPTIONS, qaHint, onQaHint, QA_HINT_DESCRIPTIONS[qaHint] || QA_HINT_DESCRIPTIONS.guided),
               choices('答疑联网偏好', QA_WEB_OPTIONS, qaWeb, onQaWeb, QA_WEB_DESCRIPTIONS[qaWeb] || QA_WEB_DESCRIPTIONS.off)),
             h('p.mm-settings__hint', { style: { marginTop: 12 } }, '切换后对新建答疑会话生效。')))
-        : page === 'repair' ? h(RepairPanel, { key: workspace, workspace, onClose: close })
+        : page === 'repair' ? h(RepairPanel, { key: workspace, workspace, onLibraryChange, onClose: close,
+          subjects: [...subjects, ...unreadable.map(({ dir }) => ({ slug: dir, name: dir + '（读取异常）' }))] })
         : page === 'library' ? h(LibraryPanel, {
-          key: workspace, workspace, onLibraryChange, onNotice,
+          key: workspace, workspace, pendingWrites, onLibraryChange, onNotice,
         })
         : page === 'saves' ? h(SavesPanel, { key: workspace, workspace, pending: pendingWrites, onRestored, writing, setWriting })
         : page === 'storage' ? h(StoragePanel, {

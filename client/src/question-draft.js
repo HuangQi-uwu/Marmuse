@@ -15,7 +15,7 @@ export function questionDraft(workspace, id) {
     return cached;
   }
   const listeners = new Set();
-  let state = { text: '', quotes: [], sending: false, issue: '' };
+  let state = { text: '', quotes: [], files: [], sending: false, issue: '' };
   function patch(update) {
     state = { ...state, ...update };
     for (const fn of listeners) fn();
@@ -25,6 +25,12 @@ export function questionDraft(workspace, id) {
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     idle: () => !state.sending && !listeners.size,
     edit(text) { if (!state.sending) patch({ text, issue: '' }); },
+    attach(files) {
+      if (!state.sending) patch({ files: [...state.files, ...files], issue: '' });
+    },
+    remove(index) {
+      if (!state.sending) patch({ files: state.files.filter((_, i) => i !== index) });
+    },
     add(quote) {
       const ref = encodeQuoteRef(quote);
       if (!ref || state.sending) return 'failed';
@@ -39,14 +45,14 @@ export function questionDraft(workspace, id) {
     },
     notify(_, issue) { patch({ issue }); },
     async submit(send) {
-      if (state.sending || !state.text.trim()) return false;
+      if (state.sending || (!state.text.trim() && !state.files.length)) return false;
       const parts = state.quotes.map(item => quoteForModel(item.ref) + '\n【引用结束】');
       const body = [...parts, state.text.trim()].join('\n');
       patch({ sending: true, issue: '' });
       try {
-        const result = await send(body);
+        const result = state.files.length ? await send(body, state.files) : await send(body);
         if (result === false || result?.ok === false) throw new Error(result?.error?.message || '发送失败，草稿已保留');
-        patch({ text: '', quotes: [], sending: false, issue: '' });
+        patch({ text: '', quotes: [], files: [], sending: false, issue: '' });
         return true;
       } catch (error) {
         patch({ sending: false, issue: error?.message || '发送失败，草稿已保留' });

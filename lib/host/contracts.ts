@@ -2,6 +2,8 @@
 export type TeachingRole = 'tutor' | 'coach' | 'lesson' | 'supplement' | 'revision' | 'repair';
 export interface SessionRequest {
   role: TeachingRole;
+  subject?: string;
+  node?: string;
   workspace: string;
   id: string;
   resume?: boolean;
@@ -30,7 +32,17 @@ export interface HistorySnapshot {
   events: readonly HistoryEvent[];
   [Symbol.dispose](): void;
 }
-export interface HostAgent {
+// 仅由引擎构造，宿主无需从聊天正文解析目录、授权范围或交稿路径。
+export interface TeachingTask {
+  kind: 'outline' | 'lesson' | 'plan' | 'supplement' | 'revision';
+  input: Record<string, unknown>;
+  signal?: AbortSignal;
+}
+export interface TeachingDispatch {
+  dispatchTeachingTask?(task: TeachingTask): unknown;
+}
+export interface HostAgent extends TeachingDispatch {
+  diagnose?(report: string, attachments: { name: string; bytes: Uint8Array }[], target?: unknown): Promise<void> | void;
   session?: HostSession;
   inject?: (message: TeachingMessage) => unknown;
   followup?: (message: TeachingMessage) => unknown;
@@ -48,6 +60,7 @@ export interface SessionDirectory {
   };
 }
 export interface TeachingHost {
+  stages?(workspace: string): { subject: string; node: string; message: string; id: string }[];
   directory?: SessionDirectory;
   open(request: SessionRequest): Promise<HostAgent | undefined>;
   rename?(session: HostSession, title: string): Promise<boolean>;

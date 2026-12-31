@@ -1,3 +1,5 @@
+import { workspaceConfig } from '../workspace/configuration.ts';
+import { resolveWorkspace } from '../workspace/workspace.ts';
 import { toolHostFor } from '../host/dsh-tools.ts';
 import type { ToolContext } from '../host/dsh-tools.ts';
 import { createAccess, assertDeclaration } from '../guard/access.ts';
@@ -150,7 +152,9 @@ export function defineStudyTool(ctx: ServiceReader, spec: StudyToolSpec): ToolDe
       signal: exec?.signal,
       ...(agent === undefined ? {} : { agent }),
     };
-    return spec.execute(args, run);
+    const login = workspaceConfig().login;
+    const workspace = login && resolveWorkspace();
+    return workspace && login ? login.use(workspace, () => spec.execute(args, run)) : spec.execute(args, run);
   };
 
   return {

@@ -7,6 +7,8 @@ dist/
 .dsh/
 .preview/
 /workspace/
+# 仅供当前工作区的 Agent 跨会话交接临时决策
+/.agent-decisions.md
 # 浏览器 QA 的产物（截图集 + summary.json）：本地产物，不进库
 .shots/
 

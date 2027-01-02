@@ -45,7 +45,7 @@ function atLeastRelease(version, minor, patch) {
    这一段验的是三件事，报告里也照这个口径写：
 
      1. 插件在真 DSH 里加载后，「学习模式」预设里那条工具面行
-        （`marmuse-local/learning-preset`）把八个 `marmuse_*` 工具注册进**预设作用域**：
+        （`marmuse/learning-preset`）把八个 `marmuse_*` 工具注册进**预设作用域**：
         在那条行自己的 `ctx.tools` 上按名字查得到，而且模型侧投影里只有一句话说明（没有参数表）；
         同时**反证**——profile 根上一个都不留；
         **读法必须带 scope**：`get(name, scope)` / `schemas(scope)`，省略 scope 读的是全局视图
@@ -558,7 +558,7 @@ async function probe() {
     let presetTools;
     let presetScope;
 
-    const nativeEntries = [...app.ctx.loader.entries()].filter(entry => entry.options.name === 'marmuse-local');
+    const nativeEntries = [...app.ctx.loader.entries()].filter(entry => entry.options.name === 'marmuse');
     assert.equal(nativeEntries.length, 1);
     assert.equal(nativeEntries[0].fiber?.state, 2, 'Native entry must remain Active');
     const roster = await app.ctx.agentPresets.list();
@@ -585,8 +585,8 @@ async function probe() {
         // 而一行起不来会让整条预设 broken（真 DSH 里验过）。所以按插件是否真的加载来判。
         if (nativeEntries.length === 1 && !nativeEntries[0].disabled) {
           const toolsEntry = [...mounts[0].tree.entries()]
-            .find(entry => entry.options.name === 'marmuse-local/learning-preset');
-          assert.ok(toolsEntry, '「学习模式」预设里要有那条工具面行（marmuse-local/learning-preset）');
+            .find(entry => entry.options.name === 'marmuse/learning-preset');
+          assert.ok(toolsEntry, '「学习模式」预设里要有那条工具面行（marmuse/learning-preset）');
           assert.equal(toolsEntry.fiber?.state, 2, '那条工具面行要 Active');
           presetTools = toolsEntry.fiber?.ctx?.get?.('tools');
           // 那条行自己的 scope：`view(scope)` 把「全局层 + 链上每个祖先层 + own」合起来看，
@@ -604,8 +604,8 @@ async function probe() {
         // 模型看到的那份正是 `schemas(agent)`，由下面 probeNativeTools 建起来的那条会话给。
         if (nativeEntries.length === 1 && !nativeEntries[0].disabled) {
           const toolsRow = compositions[0].rows
-            .find(row => row.moduleName === 'marmuse-local/learning-preset');
-          assert.ok(toolsRow, '「学习模式」预设里要有那条工具面行（marmuse-local/learning-preset）');
+            .find(row => row.moduleName === 'marmuse/learning-preset');
+          assert.ok(toolsRow, '「学习模式」预设里要有那条工具面行（marmuse/learning-preset）');
           assert.equal(toolsRow.fiberState, 2, '那条工具面行要 Active');
         }
       }
@@ -662,13 +662,13 @@ function fixture(t, scenario, profileName = 'web') {
     XDG_CONFIG_HOME: path.join(home, '.config'), XDG_CACHE_HOME: path.join(home, '.cache'),
     DSH_TELEMETRY_DISABLED: '1', MARMUSE_DSH_PACKAGE: path.resolve(runtime), MARMUSE_RUNTIME_SCENARIO: scenario,
     MARMUSE_RUNTIME_PROFILE: profileName, MARMUSE_TEST_PLUGIN_ROOT: project });
-  const installed = path.join(profile, 'node_modules/marmuse-local');
+  const installed = path.join(profile, 'node_modules/marmuse');
   fs.mkdirSync(path.dirname(installed), { recursive: true });
   fs.symlinkSync(project, installed, process.platform === 'win32' ? 'junction' : 'dir');
   const manifest = path.join(profile, 'package.json');
   fs.writeFileSync(manifest, JSON.stringify({ name: 'marmuse-test-profile', private: true,
-    dependencies: { 'marmuse-local': JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8')).version },
-    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'marmuse-local'] } } }, null, 2));
+    dependencies: { 'marmuse': JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8')).version },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'marmuse'] } } }, null, 2));
   const patch = path.join(profile, 'cordis.patch.yml');
   const unrelatedPatch = '# Existing unrelated plugin\n- insert:\n  - id: unrelated-disabled\n    name: "@local/not-installed"\n    disabled: true\n';
   fs.writeFileSync(patch, unrelatedPatch);

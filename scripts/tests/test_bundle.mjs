@@ -146,7 +146,7 @@ test('native loading initializes portable skills and owns the preset lifetime wi
     [`${packageSkills}/local-qa`]);
   assert.ok(qa.plugins.some(row => row.id === 'tool-web' && row.name === '@deepseek-ai/dsh-tool-web'));
   assert.ok(qa.plugins.some(row => row.id === 'marmuse-qa-tools'
-    && row.name === 'marmuse-local/qa-preset'));
+    && row.name === 'marmuse/qa-preset'));
   // 原生加载的引擎 = 已安装的包自身：<root> 是包目录，技能随包发布，摆在包里的 preset/skills
   // （不是 `.dsh/skills`——那是宿主默认项目根扫描会命中的位置，见 test_skill_visibility.mjs）
   assert.ok(fs.statSync(path.join(root, 'preset/skills/learning-system/SKILL.md')).isFile());
@@ -313,7 +313,7 @@ test('packed npm package loads version information and both plugins inside node_
   validateDistribution(pack);
   const archive = path.join(packs, pack.filename);
   passed(npm(['install', archive, '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false'], consumer));
-  const installed = path.join(consumer, 'node_modules', 'marmuse-local');
+  const installed = path.join(consumer, 'node_modules', 'marmuse');
   assert.deepEqual(fs.readFileSync(path.join(installed, 'PROVENANCE.md')), fs.readFileSync(path.join(root, 'PROVENANCE.md')),
     '安装后的来源清单必须与打包时一致');
   verifyProvenance(installed, pack.files.map(file => file.path));
@@ -347,7 +347,7 @@ test('packed npm package loads version information and both plugins inside node_
   fs.writeFileSync(path.join(foreign, 'index.ts'), 'export const marker: number = 1;\n');
   run(['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
-    import { inject, apply, Config } from 'marmuse-local';
+    import { inject, apply, Config } from 'marmuse';
     assert.deepEqual(inject, ['agentPresets']);
     assert.equal(typeof Config, 'function', '打包件的入口没有转出 Config');
     const configs = [], effects = [], warnings = [];
@@ -370,7 +370,7 @@ test('packed npm package loads version information and both plugins inside node_
   assert.equal(f.yaml(f.config).root, installed);
   run(['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
-    import { inject, apply } from 'marmuse-local/qa-preset';
+    import { inject, apply } from 'marmuse/qa-preset';
     assert.deepEqual(inject, ['tools']);
     const definitions = [], restrictions = [];
     apply({
@@ -386,7 +386,7 @@ test('packed npm package loads version information and both plugins inside node_
     assert.deepEqual(restrictions, []);
 
     // 学习模式那条插件行把全部原生工具注册进**预设作用域**
-    const learning = await import('marmuse-local/learning-preset');
+    const learning = await import('marmuse/learning-preset');
     assert.deepEqual(learning.inject, ['tools']);
     const learningDefinitions = [];
     learning.apply({
@@ -407,7 +407,7 @@ test('packed npm package loads version information and both plugins inside node_
   fs.renameSync(path.join(installed, 'LICENSES/DeepSeek-Harness.txt'), path.join(consumer, 'held-license.txt'));
   run(['--input-type=module', '-e', `
     import assert from 'node:assert/strict';
-    import { apply } from 'marmuse-local';
+    import { apply } from 'marmuse';
     await assert.rejects(apply({
       get: () => ({ name: 'web', home: process.env.DSH_HOME }),
       agentPresets: { register: () => assert.fail('不应注册预设') },

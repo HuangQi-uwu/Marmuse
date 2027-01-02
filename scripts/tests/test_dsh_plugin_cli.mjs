@@ -70,9 +70,8 @@ async function fixture(t) {
   const npmCommand = process.env.npm_execpath || onPath('npm');
   const npmCli = /\.(?:cmd|bat)$/i.test(npmCommand)
     ? path.join(path.dirname(npmCommand), 'node_modules/npm/bin/npm-cli.js') : npmCommand;
-  // pnpm 12 no longer reads npm_config_registry; an explicit flag keeps both
-  // generations of DSH/pnpm on this fixture's local registry. The remove
-  // command needs no package lookup and pnpm 11 rejects --registry there.
+  // Pass the registry explicitly for add/update. pnpm 11 rejects --registry
+  // for remove but still checks lockfile metadata against the configured registry.
   const cli = (args, overrides = {}) => run(process.execPath,
     [path.join(activeRuntime, 'lib/bin.js'), ...args,
       ...(args[0] === 'plugin' && !args.includes('remove') ? [`--registry=${registryUrl}`] : [])], { ...env, ...overrides }, home);
@@ -121,6 +120,7 @@ async function fixture(t) {
   t.after(() => new Promise(resolve => server.close(resolve)));
   registryUrl = `http://127.0.0.1:${server.address().port}`;
   env.npm_config_registry = registryUrl;
+  env.PNPM_CONFIG_REGISTRY = registryUrl;
   const data = path.join(workspace, 'keep.txt');
   fs.writeFileSync(data, 'existing learning data');
   const nativeVersion = () => {

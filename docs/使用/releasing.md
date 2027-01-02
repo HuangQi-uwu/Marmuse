@@ -4,10 +4,10 @@
 
 | 目的 | 操作 | 产物 |
 | --- | --- | --- |
-| 两端本地试用 | `npm run pack:desktop` | `dist/marmuse-local-版本号.tgz` 和 `dist/Marmuse-Antigravity-版本号-preview.zip` |
-| 仅 DSH 试用 | `npm run pack:dsh` | `dist/marmuse-local-版本号.tgz` |
+| 两端本地试用 | `npm run pack:desktop` | `dist/marmuse-版本号.tgz` 和 `dist/Marmuse-Antigravity-版本号-preview.zip` |
+| 仅 DSH 试用 | `npm run pack:dsh` | `dist/marmuse-版本号.tgz` |
 | 仅 Antigravity 试用 | `npm run pack:antigravity` | `dist/Marmuse-Antigravity-版本号-preview.zip` |
-| 本地开发 | `npm pack` | 当前目录的 `marmuse-local-版本号.tgz` |
+| 本地开发 | `npm pack` | 当前目录的 `marmuse-版本号.tgz` |
 | 本地预览双端发行包 | `npm run release:preview` | `.preview/` 下的 DSH 正式格式 TGZ、Antigravity 预览 ZIP 和 `SHA256SUMS.txt` |
 | 云端预览 | 选择版本类型，保持正式发布未勾选 | Actions 的 `marmuse-preview` 附件，保留 7 天 |
 | 正式发布 | 按下文选择类型并勾选正式发布 | npm 上的 DSH 包、版本标签、更新日志和包含三个附件的 GitHub Release |
@@ -20,7 +20,7 @@ DSH 试用包保留私有标识并移除开发脚本和开发依赖声明。DSH 
 
 两端试用包共用根目录 `package.json` 的版本。打包后自动核对两个归档内的清单、入口文件和版本，检查有无夹带书库或本机 CLI。该命令只生成本地包，不安装或发布。TGZ 检查使用系统 tar。ZIP 由开发依赖 fflate 按固定顺序和时间戳生成，不再需要 bsdtar。
 
-源码包始终为 `marmuse-local`，保留 `private: true`。分发脚本在临时目录生成 `marmuse`，同步修改宿主补丁、预设引用和阅读端模块名。预览不会创建标签、推送提交或向 npm 上传内容。预览包使用正式版的插件标识，请在单独的 DSH 档位试装。
+本地和正式包统一使用 `marmuse`。源码和本地开发包保留 `private: true`，防止误发布。分发脚本只在临时副本中移除私有标记、开发依赖和脚本，并规范化仓库地址。两个包文件名相同，请按输出目录区分。预览不会创建标签、推送提交或上传 npm，请在单独的 DSH 档位试装。
 
 ## 一次构建，两个平台
 

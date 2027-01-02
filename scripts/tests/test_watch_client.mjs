@@ -94,7 +94,7 @@ function materialize(context) {
   };
   vm.runInNewContext(source, vm.createContext(sandbox), { filename: '.build/dsh/client.js' });
   assert.ok(registration, '.build/dsh/client.js 要通过 window.__ModuleLoader__.load 登记');
-  assert.equal(registration.id, 'marmuse-local');
+  assert.equal(registration.id, 'marmuse');
   const runtime = hooksRuntime();
   registration.factory((name) => {
     assert.equal(name, 'react', `只该 require 冻结模块表里的 react，实际要了 ${name}`);

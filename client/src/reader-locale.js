@@ -1,6 +1,6 @@
 import { React, useEffect, useState } from './runtime.js';
 
-const READER_NS = 'marmuse-local/reader';
+const READER_NS = 'marmuse/reader';
 const READER_ZH = {
   learning: '栖白', home: '栖白书屋',
   home_hint: '继续上次的学习，或选择一门课查看目录。',

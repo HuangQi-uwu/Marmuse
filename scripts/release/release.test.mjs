@@ -54,7 +54,7 @@ test('local version follows a numeric branch without using release tags', () => 
     assert.throws(() => branchVersion(invalid));
   }
 });
-const name = 'marmuse-local';
+const name = 'marmuse';
 function fixture(t) {
   const cwd = mkdtempSync(join(tmpdir(), 'marmuse-release-test-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -392,7 +392,7 @@ test('私有包及来源不符的包在发布前阻断', async () => {
   assert.doesNotThrow(() => assertPublishable(pkg));
 });
 
-test('构建分发清单保留本地私有包，且只允许配置的 GitHub 仓库', () => {
+test('正式包沿用源码包名，保留源码私有标记并校验仓库', () => {
   const source = { name, private: true, version: '0.1.0', scripts: { prepack: 'local' },
     repository: { type: 'git', url: 'https://github.com/example/marmuse.git' } };
   const pkg = publicManifest(source, '0.1.1');
@@ -400,9 +400,10 @@ test('构建分发清单保留本地私有包，且只允许配置的 GitHub 仓
   assert.equal(pkg.version, '0.1.1');
   assert.equal(pkg.private, undefined);
   assert.equal(pkg.scripts, undefined);
-  assert.equal(source.name, 'marmuse-local');
+  assert.equal(source.name, pkg.name);
   assert.equal(source.private, true);
   assert.equal(source.version, '0.1.0');
+  assert.throws(() => publicManifest({ ...source, name: 'other' }, '0.1.1'), /private/);
   assert.throws(() => publicManifest({ ...source, private: false }, '0.1.1'), /private/);
   assert.throws(() => publicManifest({ ...source, repository: { url: 'https://github.com/other/repo.git' } }, '0.1.1'), /repository/);
 });

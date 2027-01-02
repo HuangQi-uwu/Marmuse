@@ -112,7 +112,7 @@ test('locale 订阅失败不阻止阅读，已注册字典不泄漏', () => {
   try {
     f = fixture({ broken: true });
     assert.match(home(f), /栖白书屋/);
-    assert.equal(f.dictionaries.has('marmuse-local/reader'), false);
+    assert.equal(f.dictionaries.has('marmuse/reader'), false);
     assert.equal(warnings.length, 1);
   } finally { console.warn = previous; f?.dispose(); }
 });

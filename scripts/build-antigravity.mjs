@@ -1,4 +1,4 @@
-import { checkHostInputs, checkPreviewFiles, previewSkills } from './desktop-boundaries.mjs';
+import { checkHostInputs, checkPreviewFiles, previewSkills, previewReferences } from './desktop-boundaries.mjs';
 import { build } from 'esbuild';
 import { zipSync } from 'fflate';
 import { zipName } from './release/artifacts.mjs';
@@ -31,10 +31,10 @@ for (const result of [reader, server]) checkHostInputs('antigravity', Object.key
 
 const css = read(katex + '/katex.min.css').replace(/url\((fonts\/[\w-]+\.woff2)\)/g,
   (_, file) => 'url(data:font/woff2;base64,' + readFileSync(katex + '/' + file).toString('base64') + ')');
-const script = text => '<script>' + text.replace(/<\/script/gi, '<\\/script') + '</script>';
+const script = (text, attr = '') => '<script' + attr + '>' + text.replace(/<\/script/gi, '<\\/script') + '</script>';
 const html = '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
   '<meta name="marmuse-acp" content="MARMUSE_ACP_ENABLED"><meta name="marmuse-view" content="MARMUSE_VIEW_TOKEN"><title>栖白</title><style>' + css +
-  '</style></head><body><div id="root">正在打开栖白…</div>' + script(read(katex + '/katex.min.js')) +
+  '</style></head><body><div id="root">正在打开栖白…</div>' + script(read(katex + '/katex.min.js'), ' data-mm-katex') +
   script(reader.outputFiles[0].text) + '</body></html>';
 if (Buffer.byteLength(html) > 10 * 1024 * 1024) throw new Error('阅读器超出 MCP Apps 的 10 MiB 上限');
 
@@ -53,9 +53,12 @@ for (const name of previewSkills) {
   const file = 'preset/skills/' + name + '/SKILL.md';
   cpSync(file, out + '/' + file);
 }
-for (const file of ['preset/skills/learning-system/references/onboarding.md', 'docs/规范/课件内容格式.md', katex + '/katex.min.js']) cpSync(file, out + '/' + file);
+for (const file of [...previewReferences, 'docs/规范/课件内容格式.md', katex + '/katex.min.js']) cpSync(file, out + '/' + file);
 cpSync(katex + '/LICENSE', out + '/LICENSES/KaTeX.txt');
 cpSync('lib/core/vendor/yaml-LICENSE.txt', out + '/LICENSES/yaml.txt');
+for (const name of ['acorn', 'parse5', 'entities']) {
+  cpSync('lib/workspace/vendor/' + name + '-LICENSE.txt', out + '/LICENSES/' + name + '.txt');
+}
 cpSync(katex + '/fonts/LICENSE', out + '/LICENSES/KaTeX-fonts.txt');
 
 // 根据两个实际产物的依赖图携带运行时代码的许可。

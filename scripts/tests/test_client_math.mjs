@@ -170,7 +170,7 @@ test('题干、选项、解析里的公式都走 MathSpan', () => {
 test('参考答案与判分要点（主观题）里的公式同样排版', () => {
   const node = SubjectiveBody({
     item: { answer: '先写成 $Ax = b$，再消元。', criteria: '能写出 $Ax = b$ 就算对' },
-    kind: '开放题', open: true, setOpen: () => {}, self: null, onSelf: () => {}, lab: null,
+    kind: '开放题', open: true, setOpen: () => {}, self: null, onSelf: () => {},
   });
   const spans = mathSpans(node);
   assert.deepEqual(spans.map((span) => span.props.tex), ['Ax = b', 'Ax = b']);

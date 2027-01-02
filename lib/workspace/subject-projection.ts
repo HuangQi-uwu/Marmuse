@@ -20,7 +20,6 @@ export function subjectFacts(subject: SubjectPayload): Record<string, unknown> {
       // 转换节点元信息并保留字段顺序
       id: node.id,
       title: node.title,
-      kind: node.kind,
       number: node.number,
       chapter: node.chapter,
       tier: node.tier,
@@ -30,10 +29,6 @@ export function subjectFacts(subject: SubjectPayload): Record<string, unknown> {
       objective: node.objective,
       problem: node.problem,
       practice: node.practice,
-      lab: node.lab === null ? null : {
-        dir: node.lab.dir,
-        files: node.lab.files,
-      },
     })),
   };
 }

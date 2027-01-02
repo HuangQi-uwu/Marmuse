@@ -76,7 +76,6 @@ function makeWorkspace(nodeCount) {
     curriculum.push(
       `  - id: n${i}`,
       `    title: 节点 ${i}`,
-      '    kind: 概念',
       '    status: 未开始',
       '    objective: 说得清它是什么',
       '    practice: 以讲为主',

@@ -74,7 +74,6 @@ export const PANEL_NAVIGATION_CSS = `
   animation: mm-node-preview-enter 150ms ease-out both;
 }
 .mm-node-preview__title { display: block; font-size: var(--mm-fs-lead); line-height: 1.35; overflow-wrap: anywhere; }
-.mm-node-preview__kind { display: block; margin-top: 6px; opacity: .78; font-size: 14px; }
 .mm-node-preview__objective { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
 @keyframes mm-node-preview-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -159,7 +158,6 @@ export const PANEL_NAVIGATION_CSS = `
   transition: background var(--mm-motion), border-color var(--mm-motion);
 }
 .mm-card:hover { background: var(--mm-raise); }
-.mm-card--实操 { border-left-color: color-mix(in srgb, var(--mm-brand) 68%, transparent); }
 .mm-card--apply {
   margin: 0 0 8px; border: 1px dashed color-mix(in srgb, var(--mm-brand) 42%, var(--mm-line));
   border-radius: var(--mm-radius-card); background: color-mix(in srgb, var(--mm-brand) 4%, var(--mm-paper));

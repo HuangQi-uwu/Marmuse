@@ -15,7 +15,7 @@ import { isDirectory } from '../workspace/read-files.ts';
       两条都只报「这个目录的直接子项有变化」，**不给文件名**，这正是宿主契约的样子。
 
    2. **目录集合**：学习工作区的树是四层深
-      （`<工作区>/.learning/subjects/<科目>/{lessons,attempts,lab,…}`），
+      （`<工作区>/.learning/subjects/<科目>/{lessons,attempts,…}`），
       而原语的粒度是「直接子项」（`dsh-fs-local` 用 chokidar 时写死 `depth: 0`）。
       所以这里**自己维护一个目录集合**：只重读发生变更的目录，目录结构变化时，
       给新出现的目录补一个观察者、把没了的摘掉。

@@ -96,7 +96,6 @@ function NodeTree({ subject, node, onLesson, onApply }) {
     role: 'tooltip', 'aria-label': preview.item.title,
     ref: card, popover: 'manual', onMouseEnter: () => clearTimeout(timer.current), onMouseLeave: leave,
   }, h('strong.mm-node-preview__title', null, preview.item.title),
-  h('span.mm-node-preview__kind', null, preview.item.kind || preview.item.type || '课程'),
   preview.item.objective ? h('p.mm-node-preview__objective', null, preview.item.objective) : null) : null;
   return h('div', null,
     previewCard,

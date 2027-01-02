@@ -87,7 +87,7 @@ test('课程包指南的导出表与实际分享、备份清单逐行一致', t 
   const dir = mkdtempSync(join(tmpdir(), 'marmuse-docs-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const subjectDir = join(dir, 'demo');
-  const samples = ['lessons/0001-intro.md', 'reference/text.md', 'lab/task.md', 'lab/solutions/answer.md',
+  const samples = ['lessons/0001-intro.md', 'reference/text.md',
     'progress.yaml', 'attempts/a.json', 'annotations/a.json', 'learning-records/a.md', QA_SETTINGS_FILE, 'learning-memory.json'];
   for (const file of samples) {
     const path = join(subjectDir, file);

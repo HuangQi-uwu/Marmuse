@@ -1,7 +1,7 @@
 /* 解析层核心 · 格式规则（lib/core/format.ts）
 
    钉的是 `docs/规范/课件内容格式.md` 的**每一条判定**在 JS 侧的落点：块语法、行内语法、
-   围栏、10 个 `:::` 指令、front matter 两个字段。断言面是「块树 / 错误 / 标志」，
+   围栏、11 个 `:::` 指令、front matter 两个字段。断言面是「块树 / 错误 / 标志」，
    不再输出静态 HTML（页面由阅读端实时渲染）。
 
    数据全部**现造**（内联字符串），不读仓库里任何文件、不落盘。 */
@@ -56,13 +56,22 @@ function inline(text) {
   return { hasMath: ctx.math.value, errors: ctx.problems.errors };
 }
 
-/* ── 词汇表：10 个指令 ─────────────────────────────── */
+/* ── 词汇表：11 个指令 ─────────────────────────────── */
 
-test('DIRECTIVES 是 10 个名字（包含 ::: code 解释槽）', () => {
+test('交互块只允许课内唯一的组件名，不能直接混入 HTML', () => {
+  const ref = ['::: interactive demo-1', ':::'];
+  const valid = run(ref);
+  assert.deepEqual(valid.errors, []);
+  assert.equal(valid.blocks[0].id, 'demo-1');
+  assert.match(run([...ref, '', ...ref]).errors[0].message, /重复引用/);
+  assert.match(run([ref[0], '<div>内容</div>', ':::']).errors[0].message, /交互块只写/);
+});
+
+test('DIRECTIVES 是 11 个名字（包含 ::: code 解释槽）', () => {
   assert.deepEqual([...DIRECTIVES], [
-    'practice', 'quiz', 'figure', 'svg', 'code', 'tip', 'warn', 'note', 'resources', 'related',
+    'practice', 'quiz', 'figure', 'svg', 'code', 'tip', 'warn', 'note', 'resources', 'related', 'interactive',
   ]);
-  assert.equal(DIRECTIVES.length, 10);
+  assert.equal(DIRECTIVES.length, 11);
 });
 
 test('语言标签两张表：会着色 13 个、不上色 14 个，互不重叠', () => {
@@ -484,7 +493,7 @@ test('未知指令带行号报错，未知指令块内的内容不再二次报�
   const result = run(['::: fancy 标题', '块里的东西 <b>粗</b>', ':::']);
   assert.equal(result.errors.length, 1);
   assert.equal(result.errors[0].message,
-    '未知指令 ::: fancy（可用：practice、quiz、figure、svg、code、tip、warn、note、resources、related）');
+    '未知指令 ::: fancy（可用：practice、quiz、figure、svg、code、tip、warn、note、resources、related、interactive）');
   assert.equal(result.errors[0].line, 6);
   assert.deepEqual(result.blocks, []);
 });

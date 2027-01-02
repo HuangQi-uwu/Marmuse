@@ -26,10 +26,10 @@
    - 制作仅交付确认过的一节课，修复只修复本批次的校验问题。沿用 [`lesson-production.md`](lesson-production.md) 的单写入者与独立出题分工。
    - 只用最终 `plan`、讲解偏好 `style` 及本次获准参考的 `recent`。传给作者时仅概括与本课有关的教学需求，不外传私人原话，不形成长期判断，不再取其他学习数据，不写记忆。
 2. **先正文后题库**：
-   - 先派 `learning-coach` 按 `lesson-design` 写指定 `lessonFile` 与锚点，停笔后再派 `practice-evaluator` 按 `layered-practice` 写 `quizFile`。
-   - 题库键与正文锚点一致，至少一处能取到题。仅用正文例子、表格、内嵌图示和公式，不用外部图片、本地图片或独立 `lab/`。只出单选、简答或预测验证。
+   - 先派 `learning-coach` 按 `lesson-design` 写指定 `lessonFile`、锚点及按需引用的同级 `interactive/<id>.html`，停笔后再派 `practice-evaluator` 按 `layered-practice` 写 `quizFile`。
+   - 题库键与正文锚点一致，至少一处能取到题。仅用正文例子、表格、内嵌图示、交互组件和公式，不用外部图片或本地图片。只出单选、简答或预测验证。
    - 修复按职责定点修改，仍由出题评估复核并签署。
 3. **签署与停笔**：
-   - 插件给出的绝对路径就是交付位置，不新建目录。
+   - 插件给出的绝对路径就是交付位置，除正文引用所需的 `interactive/` 外不新建目录。
    - 最后由出题评估写指定 `reviewFile` 为 `{"ready":true,"role":"practice-evaluator"}`，失败写 `{"ready":false,"role":"practice-evaluator","summary":"原因"}`，随即停笔。
    - 插件校验、换序并发布。不写其他文件，不启动主线制作或正式课件修订。

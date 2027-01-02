@@ -36,7 +36,7 @@ async function connect(t, ui = true, modern = false, acp = false, existing = '',
   const config = JSON.parse(fs.readFileSync(path.join(plugin, 'mcp_config.json'))).mcpServers.reader;
   await client.connect(new StdioClientTransport({
     command: process.execPath, args: config.args.map(arg => arg.replace('${PLUGIN_ROOT}', plugin)),
-    cwd: plugin, env: { PLUGIN_DATA: data, MARMUSE_WORKSPACE: workspace, MARMUSE_AGY: acp === true ? process.execPath : acp || 'off', ...env },
+    cwd: plugin, env: { ...(!acp || acp === true ? { HOME: data, USERPROFILE: data } : {}), PLUGIN_DATA: data, MARMUSE_WORKSPACE: workspace, MARMUSE_AGY: acp === true ? process.execPath : acp || 'off', ...env },
   }));
   return { client, workspace, data };
 }
@@ -316,8 +316,39 @@ for (const acp of [false, true, 'outline']) test(acp === 'outline' ? '沙箱从�
     if (!acp) {
       assert.equal(await view.locator('[data-proto="toggle-revision"]').count(), 0);
       const file = path.join(data, '临时书库/.learning/subjects/demo/lessons/0001-var.md');
-      fs.appendFileSync(file, '\n\n外部修改无需刷新。\n');
+      const component = file.replace(/\.md$/, '.interactive.json');
+      fs.writeFileSync(component, JSON.stringify({ version: 1, components: {
+        demo: '<button style="display:block;height:60.375px" onclick="this.textContent=42">运行</button>'
+          + '<div class="mm-result" style="font-size:11px">**速度** `v` <output>$v^2$</output></div>'
+          + '<div style="aspect-ratio:2"></div>',
+      } }));
+      fs.appendFileSync(file, '\n\n外部修改无需刷新。\n\n::: interactive demo\n:::\n');
       await view.getByText('外部修改无需刷新。', { exact: true }).waitFor();
+      const block = view.locator('.mm-interactive');
+      assert.equal(await block.locator('iframe').count(), 0);
+      await block.getByRole('button', { name: /允许运行/ }).click();
+      const frame = block.frameLocator('iframe');
+      await frame.getByText('运行').click();
+      await t.waitFor(() => frame.locator('body').evaluate(body =>
+        innerHeight === Math.ceil(body.getBoundingClientRect().height) && innerWidth === document.documentElement.clientWidth));
+      assert.equal(await block.locator('iframe').getAttribute('sandbox'), 'allow-scripts');
+      assert.equal(await block.getByRole('button', { name: '展开' }).count(), 0);
+      assert.equal(await frame.locator('.mm-result').evaluate(el => getComputedStyle(el).display), 'flex');
+      assert.equal(await frame.locator('strong').textContent(), '速度');
+      assert.equal(await frame.locator('code').textContent(), 'v');
+      await frame.locator('output math msup').waitFor();
+      await frame.locator('output').evaluate(el => { el.textContent = '$\\frac{1}{2}$'; });
+      await frame.locator('output math mfrac').waitFor();
+      const size = await block.evaluate(el => getComputedStyle(el).fontSize);
+      assert.equal(await frame.locator('body').evaluate(el => getComputedStyle(el).fontSize), size);
+      assert.ok(await frame.locator('strong').evaluate(el => parseFloat(getComputedStyle(el).fontSize) >= 14));
+      await frame.getByText('42').waitFor();
+      const source = fs.readFileSync(component, 'utf8');
+      fs.writeFileSync(component, source.replace('运行', '再运行'));
+      await block.getByRole('button', { name: /允许运行/ }).waitFor();
+      assert.equal(await block.locator('iframe').count(), 0);
+      fs.writeFileSync(component, source);
+      await frame.getByText('运行').waitFor();
     }
     const prefs = path.join(data, 'reader-preferences.json');
     await t.waitFor(() => fs.existsSync(prefs) && JSON.parse(fs.readFileSync(prefs, 'utf8'))
@@ -696,7 +727,7 @@ test('制作中止后重开可沿用已写讲解，出题用量分开累计', as
   fs.mkdirSync(path.join(dir, 'lessons'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'subject.yaml'), 'slug: resume\nname: 断点\ngoal: 测试\n');
   fs.writeFileSync(path.join(dir, 'curriculum.yaml'), JSON.stringify({ nodes: [
-    { id: 'n0', title: '课0', objective: '测试中止', kind: '概念', prerequisites: [], status: '未开始', chapter: 1 },
+    { id: 'n0', title: '课0', objective: '测试中止', prerequisites: [], status: '未开始', chapter: 1 },
   ], edges: [] }));
   const course = async call => (await call('library')).subjects.find(item => item.slug === 'resume');
   const job = { node: 'n0', subject: 'resume', expectedVersion: (await course(first.call)).settings.version };
@@ -713,6 +744,7 @@ test('制作中止后重开可沿用已写讲解，出题用量分开累计', as
   await eventually(async () => !(await second.call('courseStatus')).active.length);
   const published = await course(second.call);
   assert.ok(published.nodes[0].lesson, JSON.stringify(published.generation));
+  assert.match(fs.readFileSync(path.join(dir, 'lessons/0001-n0.interactive.json'), 'utf8'), /保留组件/);
   assert.equal(second.trace().filter(row => row.role === 'learning-coach').length, 1);
   const { entries } = await second.call(READER_ROUTES.usage.path + '?detail=resume');
   assert.equal(entries[0].totalTokens, 250);
@@ -722,13 +754,36 @@ test('制作中止后重开可沿用已写讲解，出题用量分开累计', as
   assert.deepEqual(costs.map(item => [item.key, item.model, item.tokens]), [[entries[0].id, 'Demo', 125], [entries[0].id, 'Demo', 125]]);
 });
 
+test('ACP 在出题前召回讲解作者修正标题，签署后只返修题库，计入同一任务', async t => {
+  const { call, workspace, trace } = await teaching(t);
+  const dir = path.join(workspace, '.learning/subjects/check');
+  fs.mkdirSync(path.join(dir, 'lessons'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'subject.yaml'), 'slug: check\nname: 返修\ngoal: 学会函数\n');
+  fs.writeFileSync(path.join(dir, 'curriculum.yaml'), JSON.stringify({ nodes: [
+    { id: 'n0', title: '校验示例', objective: '模拟局部返修', prerequisites: [], status: '未开始', chapter: 1 },
+  ], edges: [] }));
+  const course = async () => (await call('library')).subjects.find(item => item.slug === 'check');
+  await call('/api/marmuse/course/next', { subject: 'check', node: 'n0', expectedVersion: (await course()).settings.version }, 202);
+  await eventually(async () => !(await call('courseStatus')).active.length);
+  const result = await course();
+  assert.ok(result.nodes[0].lesson, JSON.stringify(result.generations));
+  const turns = trace().filter(row => row.role);
+  assert.deepEqual(turns.map(row => row.role), ['learning-coach','learning-coach','practice-evaluator','practice-evaluator']);
+  assert.equal(turns[0].sessionId, turns[1].sessionId);
+  assert.equal(turns[2].sessionId, turns[3].sessionId);
+  assert.match(turns[2].text, /title: 校验示例/);
+  assert.equal(result.generations[0].usage.totalTokens, 500);
+  assert.equal(result.generations[0].usage.turns, 4);
+  assert.deepEqual(result.generations[0].repairs, { body: 1, quiz: 1 });
+});
+
 test('同科两课并行制作，发布后各自保留课件和用量', async t => {
   const { call, workspace } = await teaching(t);
   const dir = path.join(workspace, '.learning/subjects/parallel');
   fs.mkdirSync(path.join(dir, 'lessons'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'subject.yaml'), 'slug: parallel\nname: 并行\ngoal: 学会函数\n');
   const nodes = ['n0', 'n1'].map(id => ({
-    id, title: '课0', objective: '目标', kind: '概念', prerequisites: [], status: '未开始', chapter: 1,
+    id, title: '课0', objective: '目标', prerequisites: [], status: '未开始', chapter: 1,
   }));
   fs.writeFileSync(path.join(dir, 'curriculum.yaml'), JSON.stringify({ nodes, edges: [] }));
   const course = async () => (await call('library')).subjects.find(item => item.slug === 'parallel');
@@ -750,8 +805,8 @@ test('ACP 独立派工后由原引擎发布，评估拒签保留暂存', async t
   const dir = path.join(workspace, '.learning/subjects/course');
   fs.mkdirSync(path.join(dir, 'lessons'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'subject.yaml'), 'slug: course\nname: 示范\ngoal: 学会函数\n');
-  const nodes = ['目标', '模拟拒签', '实验课'].map((objective, index) => ({
-    id: 'n' + index, title: '课0', objective, kind: index === 2 ? '实操' : '概念', prerequisites: [], status: '未开始', chapter: 1,
+  const nodes = ['目标', '模拟拒签', '交互演示'].map((objective, index) => ({
+    id: 'n' + index, title: '课0', objective, prerequisites: [], status: '未开始', chapter: 1,
   }));
   fs.writeFileSync(path.join(dir, 'curriculum.yaml'), JSON.stringify({ nodes, edges: [] }));
   const course = async () => (await call('library')).subjects.find(item => item.slug === 'course');
@@ -774,6 +829,10 @@ test('ACP 独立派工后由原引擎发布，评估拒签保留暂存', async t
     return (await call('/agent', { action: 'read', id: sessionId })).nodes;
   };
   const history = await generate('n0');
+  const access = async () => call(READER_ROUTES.interactive.path + '?' + new URLSearchParams({
+    subject: 'course', node: 'n0', version: (await course()).nodes[0].revision_version,
+  }));
+  assert.ok((await access()).allowed);
   assert.ok((await course()).nodes[0].lesson, JSON.stringify([history, (await course()).generations]));
   const usage = (await course()).generations.find(job => job.node === 'n0').usage;
   assert.equal(usage.totalTokens, 250);
@@ -801,15 +860,29 @@ test('ACP 独立派工后由原引擎发布，评估拒签保留暂存', async t
   const publish = { ...base, action: 'publish', id: job.id, expectedVersion, proposal: preview.version };
   await call('revision', publish, 409);
   await call('revision', { ...publish, token: preview.impact.token });
+  assert.ok((await access()).allowed);
   assert.notEqual((await view()).baseline, expectedVersion);
-  fs.mkdirSync(path.join(dir, 'lab'), { recursive: true });
-  fs.writeFileSync(path.join(dir, 'lab/README.md'), '沿用已有环境');
+  assert.match(fs.readFileSync(path.join(dir, 'lessons/0001-n0.interactive.json'), 'utf8'), /保留组件/);
+  const current = await view();
+  await call('revision', { ...base, settings: current.settings, expectedVersion: current.baseline,
+    action: 'start', mode: 'rewrite', note: '改用纯文字讲解', items: [] }, 202);
+  await eventually(async () => (await view()).job?.phase !== 'writing');
+  const rewrite = await view();
+  assert.equal(rewrite.job.phase, 'review', rewrite.job.message);
+  assert.equal(rewrite.preview.interactiveChanged, true);
+  const replace = { ...base, action: 'publish', id: rewrite.job.id, expectedVersion: current.baseline,
+    proposal: rewrite.preview.version, token: rewrite.preview.impact.token };
+  await call('revision', replace, 409);
+  await call('revision', { ...replace, reset: true });
+  assert.equal(fs.existsSync(path.join(dir, 'lessons/0001-n0.interactive.json')), false);
   const practical = await generate('n2');
   assert.ok((await course()).nodes[2].lesson, JSON.stringify(practical));
-  const readLab = file => fs.readFileSync(path.join(dir, 'lab', file), 'utf8');
-  assert.equal(readLab('README.md'), '沿用已有环境');
-  assert.equal(readLab('0003-n2/任务单.md'), '实现函数');
-  assert.equal(readLab('solutions/0003-n2/参考解.md'), '参考实现');
+  assert.match(fs.readFileSync(path.join(dir, 'lessons/0003-n2.interactive.json'), 'utf8'), /交互课/);
+  assert.equal(trace().filter(row => row.text?.includes('不允许使用 fetch')).length, 1);
+  const refs = trace().find(row => row.text?.includes('继续原任务，已读材料无需再次索取'));
+  assert.match(refs.text, /# 动态图表/);
+  assert.doesNotMatch(refs.text, /# 三维空间/);
+  assert.ok(!fs.existsSync(path.join(dir, 'lab')));
 });
 
 test('总控连续问答，补课方案须确认后方可派工并发布', async t => {
@@ -838,6 +911,8 @@ test('总控连续问答，补课方案须确认后方可派工并发布', async
   await eventually(async () => (await status())?.phase !== 'writing');
   assert.ok(fs.existsSync(path.join(workspace, '.learning/subjects/demo/supplements', application.id, 'lesson.json')),
     JSON.stringify(await status()));
+  assert.match(fs.readFileSync(path.join(workspace, '.learning/subjects/demo/supplements', application.id,
+    'lessons', '0001-' + application.id + '.interactive.json'), 'utf8'), /保留组件/);
   assert.equal((await submit({})).sessionId, id);
 });
 
@@ -904,7 +979,7 @@ if (realCli) test('官方 agy 在临时书库读取本课并跨进程续谈', { 
 if (realCli && process.env.MARMUSE_TEST_AGY_OUTLINE === '1') test('官方 agy 从空白课程到首课发布', { timeout: 330_000 }, async t => {
   const { call } = await teaching(t, '', realCli);
   const { sessionId: id, subject } = await call('/api/marmuse/course/create', {
-    name: '认识偶数', goal: '用一个例子说明偶数，只上一节概念课，只需一道选择题。', planningMode: 'quick',
+    name: '认识偶数', goal: '用一个例子说明偶数，只上一节课，只需一道选择题。', planningMode: 'quick',
   }, 202);
   const course = async () => (await call('library')).subjects.find(item => item.slug === subject);
   for (let i = 0; i < 3; i++) {
@@ -920,7 +995,7 @@ if (realCli && process.env.MARMUSE_TEST_AGY_OUTLINE === '1') test('官方 agy �
       await call('/agent', { action: 'confirm-outline', id, proposalId: state.proposalId });
       break;
     }
-    await call('/agent', { action: 'send', id, text: '小学生，已学除法，以配对为例，按推荐路线，只上一节概念课，不加扩展。请现在给完整大纲预览。' });
+    await call('/agent', { action: 'send', id, text: '小学生，已学除法，以配对为例，按推荐路线，只上一节课，不加扩展。请现在给完整大纲预览。' });
   }
   const ready = await course();
   assert.ok(ready.nodes.length);

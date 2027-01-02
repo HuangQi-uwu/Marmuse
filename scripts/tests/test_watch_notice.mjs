@@ -22,7 +22,7 @@ test('路径 → 域：课件、题库、作答、记忆与「新建科目」各
     ['.learning/subjects/demo/attempts/0001-var.json', ['attempts']],
     ['.learning/subjects/demo/learning-records/2026-05-06.md', ['records']],
     ['.learning/subjects/demo/reference/tcp.md', ['reference']],
-    ['.learning/subjects/demo/lab/lab01/README.md', ['lab']],
+    ['.learning/subjects/demo/lab/lab01/README.md', ['subject']],
     ['.learning/subjects/demo/progress.yaml', ['progress']],
     ['.learning/subjects/demo/curriculum.yaml', ['curriculum']],
     ['.learning/subjects/demo/subject.yaml', ['subject']],

@@ -64,6 +64,9 @@ test('规划中空课不会导出，包含退役字段的课程包拒绝预览',
   const legacy = exportCourseBuffer({ subjectDir }).archive;
   assert.throws(() => inspectCourseBuffer(legacy), /已退役/);
   put('subject.yaml', 'slug: demo\nname: Demo\n');
+  put('curriculum.yaml', 'nodes:\n  - id: n1\n    kind: 概念\n');
+  assert.throws(() => inspectCourseBuffer(exportCourseBuffer({ subjectDir }).archive), /已退役的课型/);
+  put('curriculum.yaml', 'nodes: []\n');
   put('.stage/marmuse-coach-x-session.json', '{}');
   assert.throws(() => exportCourseBuffer({ subjectDir }), /规划/);
 });
@@ -83,6 +86,25 @@ function fixture(t) {
   put('curriculum.yaml', 'nodes: []');
   return { workspace, subjectDir, put };
 }
+
+test('交互资源随课程包往返，缺失、语法错误或高风险脚本阻断导出', t => {
+  const { workspace, subjectDir, put } = fixture(t);
+  const base = 'lessons/0001-intro';
+  put(base + '.md', '## 实验\n\n::: interactive graph\n:::\n');
+  assert.throws(() => exportCourseBuffer({ subjectDir }), /交互资源/);
+  const bundle = graph => JSON.stringify({ version: 1, components: { graph } });
+  put(base + '.interactive.json', bundle('<script>const = ;</script>'));
+  assert.throws(() => exportCourseBuffer({ subjectDir }), /语法错误/);
+  put(base + '.interactive.json', bundle('<script>window["eval"]("1")</script>'));
+  assert.throws(() => exportCourseBuffer({ subjectDir }), /graph\.html.*不允许使用 eval/);
+  put(base + '.interactive.json', bundle('<button onclick="f&#101;tch(this.value)">按钮</button>'));
+  assert.throws(() => exportCourseBuffer({ subjectDir }), /不允许使用 fetch/);
+  const source = bundle('<canvas></canvas><button onclick="return false">fetch 示例</button>');
+  put(base + '.interactive.json', source);
+  const { archive } = exportCourseBuffer({ subjectDir });
+  const { target } = installCourseBuffer({ workspace, buffer: archive, slug: 'copy' });
+  assert.equal(fs.readFileSync(path.join(target, base + '.interactive.json'), 'utf8'), source);
+});
 
 test('主课、补课、资料与修订按相对路径保护配图，删除前复核', t => {
   const { workspace, put } = fixture(t);

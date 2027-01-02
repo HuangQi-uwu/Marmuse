@@ -154,7 +154,11 @@ export async function promptAcp({ cli, cwd, sessionId, prompt, signal, onSession
     const turn = await call('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }, ...files.map(attachmentBlock)] });
     signal.throwIfAborted();
     if (turn?.usage || usage) onUsage?.(turn?.usage ?? usage);
-    if (turn?.stopReason !== 'end_turn') throw new Error('回答未完成：' + (turn?.stopReason || '连接中断'));
+    if (turn?.stopReason !== 'end_turn') {
+      const error = new Error('回答未完成：' + (turn?.stopReason || '连接中断'));
+      if (turn?.stopReason === 'max_tokens') throw Object.assign(error, { code: 'acp-length', sessionId });
+      throw error;
+    }
     return sessionId;
   } finally {
     signal.removeEventListener('abort', cancel);

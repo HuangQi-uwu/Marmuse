@@ -289,6 +289,13 @@ export function parseDirective(
   if (name === 'quiz') {
     return { block: buildQuiz(args, lines, index + 1, bodyEnd, lineNo, ctx), next: nextIndex };
   }
+  if (name === 'interactive') {
+    if (!/^[a-z][a-z0-9-]{0,63}$/.test(args) || lines.slice(index + 1, bodyEnd).some(line => line.trim())) {
+      problems.add(file, lineNo, '交互块只写 ::: interactive 组件名 和结束行，名称用小写字母开头，可含数字和连字符。', 'interactive-invalid');
+      return { block: null, next: nextIndex };
+    }
+    return { block: { kind: 'directive', name: 'interactive', id: args, line: lineNo }, next: nextIndex };
+  }
   if (name === 'figure') {
     return { block: buildFigure(args, lines, index + 1, bodyEnd, lineNo, ctx), next: nextIndex };
   }

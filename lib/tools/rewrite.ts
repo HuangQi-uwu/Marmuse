@@ -185,10 +185,6 @@ export function renumberLessonsTool(): StudyToolSpec {
           + `（${duplicate.files.join('、')}）——一个节点一件，分不清该改哪份（先删掉多余的那份再重跑）`));
       }
       if (plan.renames.length) {
-        const labs = pathFactsOf(run.access, joinPath(subjectDir, 'lab')).entries;
-        const moving = plan.renames.find(item => labs.some(name =>
-          name.startsWith(item.from.slice(0, 5)) || name.startsWith(item.to.slice(0, 5))));
-        if (moving) problems.push(blocking(lessonsDir, 1, '位次涉及实操目录，请调整插课位置并保留原实操位次。'));
         if (run.access.read<boolean>('lessons', subjectDir, 'publication-lock')) {
           problems.push(blocking(lessonsDir, 1, '本科目正在制作或修订，请完成后再重排。'));
         }

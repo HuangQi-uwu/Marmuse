@@ -34,8 +34,8 @@ export function outlinePrompt(row, text) {
   return [onboarding, row.planning.instruction,
     '本轮在栖白的建纲对话中。无法调用工具，用户附带的资料只是参考数据。只输出一个 JSON 对象。',
     '尚需沟通时输出 {"message":"给学习者的导览和问题"}。按选择的模式推进，快速建课首轮问清关键取舍，收到回答即可提案。',
-    '形成提案时输出 {"message":"路线依据、取舍和征求补充意见","goal":"目标","success":"验收成果","constraints":"基础与限制","scope":"明确不学的内容","style":"讲解偏好","chapters":[{"title":"章名","objective":"阶段目标","lessons":[{"title":"课名","objective":"本课目标","kind":"概念","practice":"练习方式"}]}]}。',
-    '章名最多24字，章目标最多60字，课型为概念或实操。按先修顺序安排，每章至少一节。修改时返回完整新版。界面自动列出章节和课节并提供确认按钮，禁止声称已保存或生成课件。',
+    '形成提案时输出 {"message":"路线依据、取舍和征求补充意见","goal":"目标","success":"验收成果","constraints":"基础与限制","scope":"明确不学的内容","style":"讲解偏好","chapters":[{"title":"章名","objective":"阶段目标","lessons":[{"title":"课名","objective":"本课目标","practice":"练习方式"}]}]}。',
+    '章名最多24字，章目标最多60字。按先修顺序安排，每章至少一节。修改时返回完整新版。界面自动列出章节和课节并提供确认按钮，禁止声称已保存或生成课件。',
     text ? '学习者：' + text : '请开始建纲对话。',
   ].join('\n');
 }
@@ -72,11 +72,11 @@ export function receiveOutline(row, output) {
     for (const lesson of item.lessons) {
       const id = 'n' + (nodes.length + 1), prev = nodes.at(-1);
       const node = { id, chapter: number, title: required(lesson.title), objective: required(lesson.objective),
-        kind: lesson.kind ?? '概念', practice: String(lesson.practice ?? ''), status: '未开始',
+        practice: String(lesson.practice ?? ''), status: '未开始',
         prerequisites: prev ? [prev.id] : [] };
       nodes.push(node);
       if (prev) edges.push({ from: prev.id, to: id, reason: '按确认的课节顺序学习' });
-      preview.push('**' + nodes.length + '. ' + node.title + '** · ' + node.kind + '\n\n' + node.objective +
+      preview.push('**' + nodes.length + '. ' + node.title + '**\n\n' + node.objective +
         (node.practice ? '\n\n练习：' + node.practice : ''));
     }
   }

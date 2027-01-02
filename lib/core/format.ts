@@ -17,8 +17,8 @@
 
    ## 编号两处对不上，按实现来
 
-   - **`:::` 指令是 10 个**：`practice quiz figure svg code tip warn note
-     resources related`（`code` 是框内解释槽）。`DIRECTIVES` 是唯一名单。
+   - **`:::` 指令是 11 个**：`practice quiz figure svg code tip warn note
+     resources related interactive`（`code` 是框内解释槽）。`DIRECTIVES` 是唯一名单。
    - **文档 L178-179 与实现冲突**：文档说 `花了 $5 和 $10` 按字面量处理、不报错，
      实现（迁移前的 Python 渲染器:917-920）**报错**。这里按实现（更严、更确定），
      文档已在本次一并改掉——两处现在一致了。

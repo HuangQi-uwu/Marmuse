@@ -46,16 +46,8 @@ export interface LearningRecord {
   markdown: string;
 }
 
-/** 一个 lab 任务。 */
-export interface Lab {
-  dir: string;
-  files: string[];
-  readme: string;
-}
-
 /** 大纲里的一个节点，加上从文件里算出来的东西。 */
 export interface SubjectNode extends LessonOutline {
-  kind: string;
   objective: string;
   problem: string;
   concepts: unknown[];
@@ -86,7 +78,6 @@ export interface SubjectNode extends LessonOutline {
   attempts: AttemptsView;
   /** 这个节点的课件页标注（annotations/<NNNN>-<节点id>.json）；没标过就是空 */
   annotations: AnnotationsView;
-  lab: Lab | null;
 }
 
 /** 阅读端要的作答数据：**只服务当场回顾**（「上次你选了 B」），不做汇总视图、不排期。 */

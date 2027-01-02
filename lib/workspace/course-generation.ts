@@ -15,6 +15,8 @@ export interface Generation {
   version: string;
   shuffleVersion?: number;
   failure?: string;
+  repairable?: boolean;
+  repairs?: { body: number; quiz: number };
   published?: boolean;
   usage?: GenerationUsage;
 }
@@ -127,6 +129,8 @@ export function validJob(job: Generation) {
       || typeof job.session !== 'string' || !/^(?:marmuse|studymate)-lesson-[a-f0-9-]{36}$/.test(job.session)
       || typeof job.version !== 'string' || !/^[a-f0-9]{64}$/.test(job.version)
       || (job.published !== undefined && typeof job.published !== 'boolean')
+      || (job.repairable !== undefined && typeof job.repairable !== 'boolean')
+      || (job.repairs !== undefined && (!job.repairs || ![job.repairs.body, job.repairs.quiz].every(n => Number.isSafeInteger(n) && n >= 0)))
       || (job.failure !== undefined && typeof job.failure !== 'string')
       || (usage !== undefined && (!usage || typeof usage !== 'object'
         || !Number.isFinite(usage.totalTokens) || !Number.isFinite(usage.inputTokens)
@@ -199,7 +203,7 @@ export function generationStatus(dir: string, job: Generation | null, phase: str
   const active = running.get(dir, job.node) === job.session;
   if (!active && next !== job.node && !job.usage) return null;
   if (phase === 'complete' && job.usage) {
-    return { node: job.node, active: false, recoverable: false, phase: 'complete', message: '', partial: false, usage: job.usage };
+    return { node: job.node, active: false, recoverable: false, phase: 'complete', message: '', partial: false, usage: job.usage, ...(job.repairs && { repairs: job.repairs }) };
   }
   const signed = phase === 'review' || phase === 'copying';
   const stale = version !== job.version;
@@ -208,6 +212,8 @@ export function generationStatus(dir: string, job: Generation | null, phase: str
     : phase === 'blocked' ? '制作已阻断，请查看制作会话。'
     : signed ? '发布中断，可复验原稿，无需重新制作。' : '制作中断，请先核对制作会话是否已结束。';
   return {
+    ...(job.repairs && { repairs: job.repairs }),
+    ...(!active && !stale && ownSession(job) && (phase === 'draft-ready' || (phase === 'review' && job.repairable)) && { repairable: true }),
     ...(phase === 'writing-quiz' && !active && !stale && workspaceConfig().resumeDraft && ownSession(job)
       && { resumable: true }),
     node: job.node, active, recoverable: !active && signed && !stale,

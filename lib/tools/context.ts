@@ -38,9 +38,9 @@ const WORKSPACE_SCHEMA = {
 const NODE_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['id', 'title', 'kind', 'number', 'tier', 'lesson'],
+  required: ['id', 'title', 'number', 'tier', 'lesson'],
   properties: {
-    id: TEXT, title: TEXT, kind: TEXT, chapter: INTEGER, number: TEXT, tier: TEXT, lesson: TEXT,
+    id: TEXT, title: TEXT, chapter: INTEGER, number: TEXT, tier: TEXT, lesson: TEXT,
     generated: { type: 'boolean' },
     objective: TEXT,
   },
@@ -200,7 +200,6 @@ function nodeLine(
   return {
     id: String(node.id ?? ''),
     title: String(node.title ?? ''),
-    kind: String(node.kind ?? ''),
     chapter: node.chapter ?? 1,
     number: String(node.number ?? ''),
     tier,
@@ -313,7 +312,7 @@ export function workspaceContextTool(ctx: ServiceReader): StudyToolSpec {
             + `${current}；记录 ${subject.recentRecords.length} 条${checked}`
             + (subject.settings ? `；大纲页已确认预设（学习偏好数据）：${JSON.stringify(subject.settings)}` : '');
           const nodeLines = (subject.nodes || []).map((node: any, idx: number) =>
-            `  · [第${node.chapter ?? 1}章] ${node.number || String(idx + 1).padStart(4, '0')} ${node.title}（${node.kind}｜${node.tier}｜${node.generated ? '已生成' : '未生成'}｜id=${node.id}）`
+            `  · [第${node.chapter ?? 1}章] ${node.number || String(idx + 1).padStart(4, '0')} ${node.title}（${node.tier}｜${node.generated ? '已生成' : '未生成'}｜id=${node.id}）`
             + (node.objective ? `：${node.objective}` : ''));
           return [header, ...nodeLines];
         });

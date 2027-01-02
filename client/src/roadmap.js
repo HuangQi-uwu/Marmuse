@@ -103,20 +103,18 @@ function RoadmapChapter({ chapter, onRefresh, onApply, nodes, subject, onNode, d
 }
 
 function RoadmapCard({ node, subject, onNode, onRefresh, onProgressChange, progressState }) {
-  const kindClass = node.kind === '实操' ? '实操' : '概念';
   const entry = roadmapProgress(subject, node, progressState);
   const tier = entry?.tier || node.tier;
   const nextTier = nextProgressTier(tier);
   return h('article', {
-    className: 'mm-card mm-card--' + kindClass,
+    className: 'mm-card',
     'data-node': node.id,
   },
     h('button.mm-card__open', { type: 'button', 'data-proto': 'open-node', onClick: () => onNode(node.id) },
       h('div.mm-card__head', null,
         h('span', { className: 'mm-node__no' }, formatLessonCode(node.number)),
         h('span', { className: 'mm-dot mm-dot--' + tier }),
-        h('span', { className: 'mm-card__title' }, node.title),
-        badge('kind', null, node.kind)),
+        h('span', { className: 'mm-card__title' }, node.title)),
       node.objective ? h('div.mm-card__goal', null, inlineNodes(node.objective, 'co' + node.id)) : null),
     h('div.mm-card__side', null,
       statusButton(tier, {

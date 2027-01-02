@@ -10,7 +10,7 @@ export const ERROR_CODES = [
   'list-indent', 'unknown-block', 'html-block', 'html-inline', 'html-comment',
   'math-unterminated', 'math-block-unterminated', 'math-syntax', 'math-unavailable',
   'math-legacy-delimiter', 'math-block-inline',
-  'unknown-directive', 'directive-unterminated', 'directive-nested', 'stray-colons',
+  'unknown-directive', 'directive-unterminated', 'directive-nested', 'interactive-invalid', 'interactive-duplicate', 'stray-colons',
   'link-scheme', 'practice-args', 'quiz-args', 'quiz-level', 'quiz-body',
   'figure-missing-alt', 'figure-body', 'figure-src',
   'svg-args', 'svg-body', 'svg-no-open', 'svg-no-close',
@@ -115,7 +115,7 @@ export type BlockDatum =
   | { kind: 'p'; text: string; line: number }
   | { kind: 'code'; lang: string; text: string; line: number }
   | { kind: 'table'; header: string[]; rows: string[][]; line: number }
-  | PracticeBlock | QuizBlock | FigureBlock | SvgBlock | CodeBlock | CardBlock | LinksBlock;
+  | { kind: 'directive'; name: 'interactive'; id: string; line: number } | PracticeBlock | QuizBlock | FigureBlock | SvgBlock | CodeBlock | CardBlock | LinksBlock;
 
 export type Block<D = BlockDatum> =
   | D

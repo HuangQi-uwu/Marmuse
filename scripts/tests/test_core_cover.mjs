@@ -97,7 +97,6 @@ test('buildSubject 读取 cover 与 cover-motif.svg，缺省或坏徽记静默�
       'nodes:',
       '  - id: wave',
       '    title: 波函数',
-      '    kind: 概念',
       '    objective: 理解概率幅',
       '    status: 未开始',
       '',
@@ -161,7 +160,7 @@ test('自定义封面路由：组合模式、图片上传防注入、不修改 s
       '',
     ].join('\n');
     fs.writeFileSync(path.join(dir, 'subject.yaml'), origYaml, 'utf8');
-    fs.writeFileSync(path.join(dir, 'curriculum.yaml'), 'nodes:\n  - id: n1\n    title: "干涉"\n    kind: "概念"\n    objective: "双缝干涉"\n    status: "未开始"\n', 'utf8');
+    fs.writeFileSync(path.join(dir, 'curriculum.yaml'), 'nodes:\n  - id: n1\n    title: "干涉"\n    objective: "双缝干涉"\n    status: "未开始"\n', 'utf8');
     fs.writeFileSync(path.join(dir, 'progress.yaml'), 'nodes: {}\n', 'utf8');
     fs.writeFileSync(path.join(dir, 'lessons', '0001-n1.md'), '# 干涉\n', 'utf8');
     fs.writeFileSync(path.join(dir, COVER_MOTIF_FILE), '<svg viewBox="0 0 120 64"><circle cx="60" cy="32" r="18"/></svg>\n', 'utf8');

@@ -1,3 +1,9 @@
+import { interactiveGrant } from '../workspace/interactive-trust.ts';
+import { checkedComponents } from '../workspace/interactive.ts';
+import { lessonBaseline } from '../workspace/revisions.ts';
+import { courseDirectory } from '../workspace/course-settings.ts';
+import { lessonDirectory } from '../workspace/supplements.ts';
+import { indexLessons } from '../workspace/library-files.ts';
 import { READER_ROUTES } from '../core/contracts.ts';
 // 阅读端核心数据路由：GET /library、GET /asset、GET/POST /reference。
 import path from 'node:path';
@@ -52,6 +58,45 @@ export function registerLibraryRoutes(
       } catch (error) {
         return routeFailure(error);
       }
+    },
+  });
+
+  registerExactRoute(ctx, {
+    path: READER_ROUTES.interactive.path,
+    methods: [...READER_ROUTES.interactive.methods],
+    label: 'marmuse: 交互课件', warnName: '交互课件',
+    fetch: async (request: Request) => {
+      const q = new URL(request.url).searchParams;
+      try {
+        const grantRequest = request.method === 'POST';
+        const body = grantRequest && request.headers.get('content-type')?.split(';')[0] === 'application/json'
+          ? await readJsonObject(request) : null;
+        const workspace = resolveWorkspace();
+        if (grantRequest && (!workspace || body?.workspace !== workspace))
+          return routeError(409, 'version-conflict', '请在当前书库重新授权。');
+        const node = q.get('node') || '', id = q.get('id') || '';
+        const dir = workspace && lessonDirectory(courseDirectory(workspace, q.get('subject')), node);
+        const file = dir && indexLessons(path.join(dir, 'lessons')).files.get(node);
+        if (dir && file && /^\d{4}-[a-z0-9.-]+\.md$/.test(file)) {
+          const lesson = lessonBaseline(dir, file.slice(0, -3));
+          if (lesson.version !== q.get('version')) return new Response(null, { status: 409 });
+          const items = checkedComponents(lesson.markdown, lesson.interactive);
+          const grant = interactiveGrant(dir, node, lesson.version);
+          const headers = { 'cache-control': 'no-store' };
+          if (!id && Object.keys(items).length) {
+            if (grantRequest) {
+              if (body?.allow !== grant.key) return routeError(409, 'version-conflict', '课件已变化，请重新确认。');
+              grant.allow();
+            }
+            return Response.json({ allowed: grant.allowed(), key: grant.key }, { headers });
+          }
+          if (!grantRequest && Object.hasOwn(items, id)) {
+            if (!grant.allowed()) return new Response(null, { status: 403 });
+            return Response.json({ html: items[id] }, { headers });
+          }
+        }
+        return new Response(null, { status: 404 });
+      } catch (error) { return routeFailure(error); }
     },
   });
 

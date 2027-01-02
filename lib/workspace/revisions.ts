@@ -1,3 +1,5 @@
+import { trustPublished } from './interactive-trust.ts';
+import { checkedComponents, contentVersion, packInteractive } from './interactive.ts';
 import { RevisionError } from './revision-error.ts';
 import { recordSnapshot, writeTier, checkRecords } from './revision-records.ts';
 import { nextRecords, recordImpact, questionMapping, revisionScale, type Records } from '../core/revision-impact.ts';
@@ -69,11 +71,31 @@ export function revisionSave(dir: string, job: Revision) {
   writeJson(dir, root + job.id + '/request.json', job);
   writeJson(dir, root + 'current.json', job);
 }
+export function readBundle(dir: string, name: string) {
+  const file = revisionFile(dir, name + '.interactive.json');
+  const stat = fs.statSync(file, { throwIfNoEntry: false });
+  if (!stat) return '';
+  if (!stat.size || stat.size > 2_097_152) throw new RevisionError(422, 'markdown-invalid', '交互文件大小无效。');
+  return fs.readFileSync(file, 'utf8');
+}
+
+export function draftBundle(dir: string, root: string, markdown: string) {
+  try {
+    return packInteractive(markdown, id => {
+      const file = revisionFile(dir, path.join(root, 'deliver/interactive', id + '.html'));
+      if (!fs.existsSync(file)) return undefined;
+      if (fs.statSync(file).size > 262144) throw new Error(id + ' 文件过大');
+      return fs.readFileSync(file, 'utf8');
+    });
+  } catch (error) { throw new RevisionError(422, 'markdown-invalid', (error as Error).message); }
+}
+
 export function lessonBaseline(dir: string, stem: string) {
   const markdown = fs.readFileSync(revisionFile(dir, 'lessons/' + stem + '.md'), 'utf8');
   const file = revisionFile(dir, 'lessons/' + stem + '.quiz.json');
   const quiz = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-  return { markdown, quiz, version: revisionHash(markdown + '\0' + quiz) };
+  const interactive = readBundle(dir, 'lessons/' + stem);
+  return { markdown, quiz, interactive, version: contentVersion(markdown, quiz, interactive) };
 }
 export function validateRevision(dir: string, job: Revision, title: string) {
   const root = path.relative(dir, revisionRoot(dir, job.node, job.id));
@@ -108,13 +130,14 @@ export function validateRevision(dir: string, job: Revision, title: string) {
     const code = result.errors[0].file === quiz ? 'questions-invalid' : 'markdown-invalid';
     throw new RevisionError(422, code, result.errors.slice(0, 4).map(item => '第 ' + item.line + ' 行 ' + item.message).join('\n'));
   }
-  const proposal = revisionHash(markdown + '\0' + raw);
+  const interactive = draftBundle(dir, root, markdown);
+  const proposal = contentVersion(markdown, raw, interactive);
   if (proposal === job.version && !job.restoreId) throw new RevisionError(422, 'markdown-invalid', '稿件没有变化，请核对修订要求。');
   if (job.proposal && proposal !== job.proposal) throw new RevisionError(409, 'version-conflict', '已签署的修订稿发生变化。');
-  return { markdown, quiz: raw, pool, proposal };
+  return { markdown, quiz: raw, pool, interactive, proposal };
 }
 
-interface Content { markdown: string; quiz: string }
+interface Content { markdown: string; quiz: string; interactive?: string }
 type Plan = { format: 2; before: Content; after: Content; old: Records; next: Records };
 // 续办、撤回和历史恢复直接使用快照，不能依赖交付目录仍在或签署时已检查题型。
 function checkSnapshotQuiz(raw: string, file: string) {
@@ -140,8 +163,10 @@ function readPlan(dir: string, job: Revision): Plan {
     throw new RevisionError(409, 'record-corrupt', '发布计划仅接受 format:2 的完整快照，已保留原件。');
   }
   const plan: Plan = raw;
-  if (revisionHash(plan.before.markdown + '\0' + plan.before.quiz) !== job.version
-    || revisionHash(plan.after.markdown + '\0' + plan.after.quiz) !== job.proposal) throw new RevisionError(409, 'version-conflict', '发布记录与确认稿不符。');
+  if (contentVersion(plan.before.markdown, plan.before.quiz, plan.before.interactive) !== job.version
+    || contentVersion(plan.after.markdown, plan.after.quiz, plan.after.interactive) !== job.proposal) throw new RevisionError(409, 'version-conflict', '发布记录与确认稿不符。');
+  checkedComponents(plan.before.markdown, plan.before.interactive || '');
+  checkedComponents(plan.after.markdown, plan.after.interactive || '');
   checkSnapshotQuiz(plan.before.quiz, 'publish.json before.quiz');
   checkSnapshotQuiz(plan.after.quiz, 'publish.json after.quiz');
   checkRecords(plan.old, job.node);
@@ -177,7 +202,7 @@ export function revisionPreview(dir: string, job: Revision, before: Content, aft
   const old = recordSnapshot(dir, job);
   const mapping = questionMapping(before.quiz, after.quiz);
   const source = job.restoreId ? historySource(dir, job.node, job.restoreId) : undefined;
-  if (source && (source.before.markdown !== after.markdown || source.before.quiz !== after.quiz)) {
+  if (source && (source.before.markdown !== after.markdown || source.before.quiz !== after.quiz || (source.before.interactive || '') !== (after.interactive || ''))) {
     throw new RevisionError(409, 'version-conflict', '恢复稿与所选历史课件不一致，请重新选择。');
   }
   const restore = source?.old;
@@ -194,6 +219,9 @@ function applyPlan(dir: string, job: Revision, rollback: boolean) {
     { name: lessonRecord(dir, 'attempts', job.stem), known: current.attempts, a: plan.old.attempts, b: plan.next.attempts },
     { name: lessonRecord(dir, 'annotations', job.stem), known: current.annotations, a: plan.old.annotations, b: plan.next.annotations },
     { name: 'lessons/' + job.stem + '.quiz.json', a: plan.before.quiz || null, b: plan.after.quiz || null },
+    ...(plan.before.interactive || plan.after.interactive ? [
+      { name: 'lessons/' + job.stem + '.interactive.json', a: plan.before.interactive || null, b: plan.after.interactive || null },
+    ] : []),
     { name: 'lessons/' + job.stem + '.md', a: plan.before.markdown, b: plan.after.markdown },
   ].map(({ name, a, b, known }) => {
     const file = revisionFile(dir, name);
@@ -213,6 +241,9 @@ function applyPlan(dir: string, job: Revision, rollback: boolean) {
     ? { ...job, phase: 'cancelled', message: '已撤回本次发布，正式内容和记录恢复原状。' }
     : { ...job, phase: 'complete', completed: new Date().toISOString(), position: destination.position,
       epoch: job.id, message: job.restoreId ? '已恢复所选版本，之前的版本仍可查看。' : '修订已发布，可在版本记录中切回。' });
+  if (!rollback && !job.restoreId && plan.after.interactive) {
+    trustPublished(dir, job.node, contentVersion(plan.after.markdown, plan.after.quiz, plan.after.interactive));
+  }
 }
 export function publishRevision(dir: string, job: Revision, title: string, settings: string,
   confirmation: { token?: unknown; reset?: unknown } = {}) {
@@ -220,12 +251,13 @@ export function publishRevision(dir: string, job: Revision, title: string, setti
   if (job.phase === 'review') {
     if (settings !== job.settings) throw new RevisionError(409, 'version-conflict', '大纲或课程预设已变更，不能发布旧修订。');
     const ready = validateRevision(dir, job, title);
-    const { markdown, quiz, version } = lessonBaseline(dir, job.stem);
+    const { markdown, quiz, interactive, version } = lessonBaseline(dir, job.stem);
     if (version !== job.version || ready.proposal !== job.proposal) throw new RevisionError(409, 'version-conflict', '请重新核对修订稿。');
     const root = revisionRoot(dir, job.node, job.id);
-    if (fs.readFileSync(revisionFile(dir, path.join(root, 'before.md')), 'utf8') !== markdown
+    if (readBundle(dir, path.join(root, 'before')) !== interactive
+      || fs.readFileSync(revisionFile(dir, path.join(root, 'before.md')), 'utf8') !== markdown
       || fs.readFileSync(revisionFile(dir, path.join(root, 'before.quiz.json')), 'utf8') !== quiz) throw new RevisionError(409, 'version-conflict', '原稿快照已变化。');
-    const before = { markdown, quiz }, after = { markdown: ready.markdown, quiz: ready.quiz };
+    const before = { markdown, quiz, interactive }, after = { markdown: ready.markdown, quiz: ready.quiz, interactive: ready.interactive };
     checkSnapshotQuiz(before.quiz, job.stem + '.quiz.json');
     const impact = revisionPreview(dir, job, before, after);
     if (confirmation.token !== impact.token) throw new RevisionError(409, 'version-conflict', '学习记录已更新，请刷新并重新确认。');

@@ -96,6 +96,7 @@ function checkDirective(block: DirectiveBlock, ctx: LessonCtx): void {
     case 'note':
       checkCard(block, ctx);
       break;
+    case 'interactive':
     case 'quiz':
       break;
     case 'figure':

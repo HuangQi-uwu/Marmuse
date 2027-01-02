@@ -1,12 +1,10 @@
 import path from 'node:path';
-import fs from 'node:fs';
 import { parseGlossary } from '../core/glossary.ts';
-import type { Mission, LearningRecord, Lab } from './library-types.ts';
-import { pySplitLines, listNames, collectFileNames } from './library-files.ts';
+import type { Mission, LearningRecord } from './library-types.ts';
+import { pySplitLines, listNames } from './library-files.ts';
 import { pyRstrip } from '../core/text.ts';
 import { pyStrip } from '../core/yaml.ts';
-import { readTextIfPresent, isDirectory } from './read-files.ts';
-import { cmpCodePoints } from '../core/format.ts';
+import { readTextIfPresent } from './read-files.ts';
 
 export { parseGlossary };
 
@@ -81,30 +79,4 @@ export function readRecords(recordsDir: string): LearningRecord[] {
     records.push({ file, title, date, markdown });
   }
   return records;
-}
-
-export function readLab(labDir: string, number: string): Lab | null {
-  if (number === '' || !isDirectory(labDir)) {
-    return null;
-  }
-  let names: string[] = [];
-  try {
-    names = fs.readdirSync(labDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .filter((name) => name.startsWith(`${number}-`) && name !== 'solutions');
-  } catch {
-    return null;
-  }
-  if (names.length === 0) {
-    return null;
-  }
-  names.sort(cmpCodePoints);
-  const dir = names[0];
-  if (dir === undefined) {
-    return null;
-  }
-  const files = [...collectFileNames(path.join(labDir, dir))].sort(cmpCodePoints);
-  const readme = readTextIfPresent(path.join(labDir, 'README.md')) ?? '';
-  return { dir, files, readme };
 }

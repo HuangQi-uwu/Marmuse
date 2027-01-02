@@ -200,19 +200,19 @@ const INVERTED = [
   'nodes:',                                                        // 2
   '  - id: a',                                                     // 3
   '    title: A',                                                  // 4
-  '    kind: 概念',                                                 // 5
+  '    practice: 举例',                                                 // 5
   '    objective: o',                                              // 6
   '    prerequisites: []',                                         // 7
   '    status: 未开始',                                             // 8
   '  - id: b',                                                     // 9
   '    title: B',                                                  // 10
-  '    kind: 概念',                                                 // 11
+  '    practice: 举例',                                                 // 11
   '    objective: o',                                              // 12
   '    prerequisites: [c]',                                        // 13
   '    status: 未开始',                                             // 14
   '  - id: c',                                                     // 15
   '    title: C',                                                  // 16
-  '    kind: 概念',                                                 // 17
+  '    practice: 举例',                                                 // 17
   '    objective: o',                                              // 18
   '    prerequisites: []',                                         // 19
   '    status: 未开始',                                             // 20
@@ -244,13 +244,13 @@ test('重复 id、悬空引用（prerequisites 与 edges）各自逐条报出来
     'nodes:',                          // 1
     '  - id: a',                       // 2
     '    title: A',                    // 3
-    '    kind: 概念',                   // 4
+    '    practice: 举例',                   // 4
     '    objective: o',                // 5
     '    prerequisites: [nope]',       // 6
     '    status: 未开始',               // 7
     '  - id: a',                       // 8
     '    title: A2',                   // 9
-    '    kind: 概念',                   // 10
+    '    practice: 举例',                   // 10
     '    objective: o',                // 11
     '    prerequisites: []',           // 12
     '    status: 未开始',               // 13
@@ -275,13 +275,13 @@ test('环：DAG 是硬要求，拓扑排序排不掉的节点逐个点名', () =
     'nodes:',
     '  - id: a',
     '    title: A',
-    '    kind: 概念',
+    '    practice: 举例',
     '    objective: o',
     '    prerequisites: [b]',
     '    status: 未开始',
     '  - id: b',
     '    title: B',
-    '    kind: 概念',
+    '    practice: 举例',
     '    objective: o',
     '    prerequisites: [a]',
     '    status: 未开始',
@@ -310,9 +310,9 @@ test('新大纲拒绝旧课型；字段缺失按 schema 逐条报', () => {
     '',
   ].join('\n');
   const report = validateCurriculum({ file: 'curriculum.yaml', text, value: parseFixture(text), schema: CURRICULUM_SCHEMA });
-  const lab = report.problems.find(p => p.line === 4);
+  const lab = find(report, '不允许额外字段 ["kind"]');
   assert.ok(lab, JSON.stringify(messages(report)));
-  assert.equal(lab.line, 4);
+  assert.equal(lab.line, 2, '额外字段定位到所属节点');
   assert.equal(lab.blocking, true);
   const missing = find(report, '缺少必填字段 objective');
   assert.ok(missing, JSON.stringify(messages(report)));
@@ -339,13 +339,13 @@ test('一份干净的大纲：零阻断，只剩提示', () => {
     'nodes:',
     '  - id: a',
     '    title: A',
-    '    kind: 概念',
+    '    practice: 举例',
     '    objective: o',
     '    prerequisites: []',
     '    status: 未开始',
     '  - id: lab.one',
     '    title: 实验一',
-    '    kind: 实操',
+    '    practice: 举例',
     '    objective: o',
     '    prerequisites: [a]',
     '    status: 未开始',
@@ -389,7 +389,7 @@ test('顶层不是 mapping 时报一条，不抛异常', () => {
 
 test('章节元数据必须逐章对应四课以上课程的实际分组', () => {
   const nodes = ['a', 'b', 'c', 'd'].map((id, index) => ({
-    id, title: id.toUpperCase(), kind: '概念', objective: 'o', prerequisites: [], status: '未开始',
+    id, title: id.toUpperCase(), objective: 'o', prerequisites: [], status: '未开始',
     chapter: index < 2 ? 1 : 2,
   }));
   const valid = {

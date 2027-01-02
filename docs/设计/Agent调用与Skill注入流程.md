@@ -2,7 +2,9 @@
 
 以下预设和派工图以 DSH 为例。实线表示业务步骤，虚线表示读取或注入上下文。加载技能沿用当前会话，派出子代理才创建独立上下文。
 
-Antigravity 通过[教学适配器](../../hosts/antigravity/server/teaching.mjs)调度本机 CLI。[建纲](../../hosts/antigravity/server/outline.mjs)和[制作](../../hosts/antigravity/server/author.mjs)按任务读取材料，由适配器写入交付文件。两端共用[交接与发布规则](../规范/Agent交接协议.md)。
+Antigravity 通过[教学适配器](../../hosts/antigravity/server/teaching.mjs)调度本机 CLI。[建纲](../../hosts/antigravity/server/outline.mjs)和[制作](../../hosts/antigravity/server/author.mjs)按任务读取材料。两端共用[制作任务与交付处理](../../lib/ask/authoring.ts)、[产物清单](../../lib/workspace/lesson-artifacts.ts)和[交接与发布规则](../规范/Agent交接协议.md)。
+
+DSH 作者按角色读取技能并写入暂存目录。Antigravity 从同一角色技能提取教学职责，按[参考清单](../../lib/host/author-references.ts)为当前作者续接所需材料。讲解与出题各自使用独立 ACP 会话。讲解先交正文和组件，超长时可按 ID 分件交付，文件路径由引擎推导。续作从已核对的正文和组件恢复，不重复派发讲解。
 
 ## 图 1　什么会进入上下文
 
@@ -47,16 +49,18 @@ flowchart TB
   Session -.-> Main["learning-system · 单课制作协议"]
   Session -->|派工| Coach["learning-coach · 正文与锚点"]
   Coach -.-> Lesson["加载 lesson-design"]
-  Lesson -.-> Ex1["按需读讲解范例与视觉设计参考"]
-  Coach -->|停笔，核对正文与配图| Switch["制作会话切换作者 · writing-quiz"]
-  Switch -->|独立派工| Eval["practice-evaluator · 题库与实操"]
+  Lesson -.-> Ex1["按需读讲解、配图与交互示例"]
+  Coach --> Draft{"插件校验正文与组件 · draft-ready"}
+  Draft -->|需返修| Coach
+  Draft -->|通过| Switch["插件切换作者 · writing-quiz"]
+  Switch -->|独立派工| Eval["practice-evaluator · 题库与评估"]
   Eval -.-> Practice["加载 layered-practice"]
   Practice -.-> Ex2["按需读出题范例"]
   Eval --> Sign["出题人签 handoff.json 并停笔"]
-  Sign --> Check{"制作会话预验交接"}
-  Check -->|可修一次| Fix["退回责任作者 · 出题人重新签署"]
+  Sign --> Check{"插件联合校验正文与题库"}
+  Check -->|原作者局部返修，按阶段限两次| Fix["退回责任作者 · 出题人重新签署"]
   Fix --> Sign
-  Check -->|阻断未解| Block["blocked · 保留现场"]
+  Check -->|阻断未解| Block["保留原稿与错误详情"]
   Check -->|通过，停在 review| End["插件复核、换序、发布与复验"]
 ```
 

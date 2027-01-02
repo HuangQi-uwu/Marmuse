@@ -23,16 +23,12 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "title", "objective", "prerequisites", "status", "kind"],
+        "required": ["id", "title", "objective", "prerequisites", "status"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string", "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$" },
           "title": { "type": "string" },
           "chapter": { "type": "integer", "minimum": 1, "description": "从第 1 章开始，按大纲顺序连续编号。旧大纲省略时默认 1。" },
-          "kind": {
-            "enum": ["概念", "实操"],
-            "description": "实操包含实验任务，学习者自行操作。"
-          },
           "objective": { "type": "string" },
           "problem": { "type": "string" },
           "prerequisites": { "type": "array", "items": { "type": "string" } },

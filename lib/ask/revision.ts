@@ -102,8 +102,8 @@ async function writeRevision(ctx: Services, workspace: string, dir: string, subj
         + (previousError ? '【重试提示】上一次修订提交未能通过验收，失败原因见 previous_error，请先针对该阻断原因一并解决后再交稿。' : '')
         + (job.parent ? '基于 deliver 中上轮草稿按补充意见继续修改。' : '')
         + '课件正文是自洽的独立讲义，严禁在正文中写入学习者称呼或“你挑出来 / 按你要求”等对话式回应。'
-        + '只改指定 deliver 中的正文与题库，'
-        + '没有题库的说明页只改正文，空题库副本保持空白。保留题目顺序，不随机选项，不改正式文件、请求记录、进度、标注或作答。'
+        + '只改指定 deliver 中的正文、相关 interactive/<id>.html 与题库，'
+        + '没有题库的说明页只改正文及相关组件，空题库副本保持空白。保留题目顺序，不随机选项，不改正式文件、请求记录、进度、标注或作答。'
         + '完成后在本次目录写 review.json，形状为 {"ready":true,"summary":"具体改动说明"}，随后所有作者停笔。插件验证并等用户确认，不自动发布。');
       await live.whenIdle();
       controller.signal.throwIfAborted();

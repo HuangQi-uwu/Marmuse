@@ -143,7 +143,6 @@ export function curriculumYaml(nodes) {
   for (const node of nodes) {
     lines.push(`  - id: ${node.id}`);
     lines.push(`    title: ${node.title}`);
-    lines.push(`    kind: ${node.kind ?? '概念'}`);
     lines.push(`    status: ${node.status ?? '未开始'}`);
     lines.push(`    objective: ${node.objective ?? `${node.title}的目标`}`);
     lines.push(`    prerequisites: [${(node.prerequisites ?? []).join(', ')}]`);

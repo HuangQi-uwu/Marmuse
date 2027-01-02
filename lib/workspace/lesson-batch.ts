@@ -15,6 +15,7 @@ export interface LessonBatch {
   node: string;
   stem: string;
   resumeDraft?: boolean;
+  repair?: boolean;
   current: () => boolean;
 }
 
@@ -30,6 +31,11 @@ export function prepareLessonBatch(workspace: string, dir: string, subject: Retu
   }
   const state = subject.generations.find(g => g.node === next.id);
   const previous = readGeneration(dir, next.id);
+  const repair = body.repair === true;
+  if (repair && (!state || !('repairable' in state) || !state.repairable || !previous || !ownSession(previous)
+      || previous.version !== subject.settings.version || body.restart || body.recover || body.resumeDraft)) {
+    throw new RevisionError(409, 'version-conflict', '待修原稿已变化，请刷新后重试。');
+  }
   const resumeDraft = body.resumeDraft === true;
   if (resumeDraft && (!state || !('resumable' in state) || !state.resumable || !previous || !ownSession(previous)
       || previous.version !== subject.settings.version)) {
@@ -51,13 +57,13 @@ export function prepareLessonBatch(workspace: string, dir: string, subject: Retu
   if (!recovery && (state?.partial || fs.existsSync(path.join(dir, 'lessons', stem + '.quiz.json')))) {
     throw new RevisionError(409, 'name-conflict', '存在未完成的正式文件，请先核对原批次。');
   }
-  const job: Generation = (recovery || resumeDraft) && previous ? { ...previous, failure: undefined }
+  const job: Generation = (recovery || resumeDraft || repair) && previous ? { ...previous, failure: undefined }
     : { host: workspaceConfig().host, shuffleVersion: 1, node: next.id, session: lessonPrefix + randomUUID(), role, version: subject.settings.version };
   const stage = stageOf(dir, job);
   const root = path.dirname(stage);
   fs.mkdirSync(root, { recursive: true });
   if (!fs.lstatSync(root).isDirectory()) throw new RevisionError(409, 'name-conflict', '暂存目录不允许使用链接。');
-  if (!recovery && !resumeDraft) {
+  if (!recovery && !resumeDraft && !repair) {
     fs.mkdirSync(stage);
     fs.mkdirSync(path.join(stage, 'deliver'));
     const ticket = { batch: path.basename(stage), subject: slug, role, task: 'bundle', shuffleVersion: 1,
@@ -69,6 +75,6 @@ export function prepareLessonBatch(workspace: string, dir: string, subject: Retu
     return readGeneration(dir, job.node)?.session === job.session && latest.settings.version === job.version
       && latest.nodes[ordinal]?.id === job.node && !latest.nodes[ordinal].lesson && job.role === role;
   };
-  const batch: LessonBatch = { dir, subject: slug, stage, role, node: next.id, stem, current, resumeDraft };
+  const batch: LessonBatch = { dir, subject: slug, stage, role, node: next.id, stem, current, resumeDraft, repair };
   return { batch, job, recovery };
 }

@@ -41,10 +41,10 @@ function writeSubject(ws, slug, opts = {}) {
   ].join('\n') + '\n', 'utf8');
 
   const nodes = opts.planning ? [] : [{
-    id: 'n1', title: '向量与空间', kind: '概念', objective: '理解基底', status: '学习中', chapter: 1,
+    id: 'n1', title: '向量与空间', objective: '理解基底', status: '学习中', chapter: 1,
   }];
   fs.writeFileSync(path.join(dir, 'curriculum.yaml'), nodes.length
-    ? 'nodes:\n  - id: n1\n    title: "向量与空间"\n    kind: "概念"\n    objective: "理解基底"\n    status: "学习中"\n    chapter: 1\n'
+    ? 'nodes:\n  - id: n1\n    title: "向量与空间"\n    objective: "理解基底"\n    status: "学习中"\n    chapter: 1\n'
     : 'nodes: []\n', 'utf8');
   fs.writeFileSync(path.join(dir, 'progress.yaml'), 'updated_at: "2026-12-24"\nnodes: {}\n', 'utf8');
 

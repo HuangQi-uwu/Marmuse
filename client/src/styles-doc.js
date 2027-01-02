@@ -190,8 +190,6 @@ export const DOC_CSS = `
 .mm-quiz__pair code { font-family: var(--mm-mono); font-size: 13.5px; background: var(--mm-fill); padding: 2px 6px; border-radius: 4px; }
 .mm-quiz__keys { margin: 6px 0 0; padding-left: 1.2em; font-size: 13.5px; }
 .mm-quiz__keys code { font-family: var(--mm-mono); background: var(--mm-fill); padding: 1px 5px; border-radius: 4px; }
-.mm-labfiles { display: flex; flex-wrap: wrap; gap: var(--mm-space-sm); margin-top: 6px; }
-.mm-labfiles code { font-family: var(--mm-mono); font-size: 13.5px; background: var(--mm-fill); padding: 2px 7px; border-radius: 4px; }
 
 /* 正文里的题目标记条（轻抬卡片 + 箭头右滑反馈，点击展开右栏定位） */
 .mm-qmark {

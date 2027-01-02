@@ -22,7 +22,7 @@ export function maskComments(text: string): string {
 
 /** `:::` 指令名：**10 个**（前 9 个照迁移前的 Python 渲染器:74；`code` 是新增的框内解释槽）。 */
 export const DIRECTIVES = [
-  'practice', 'quiz', 'figure', 'svg', 'code', 'tip', 'warn', 'note', 'resources', 'related',
+  'practice', 'quiz', 'figure', 'svg', 'code', 'tip', 'warn', 'note', 'resources', 'related', 'interactive',
 ] as const;
 
 /** 块里还能写普通块的指令（其余指令的块内是字段或原文，不是 Markdown）。 */

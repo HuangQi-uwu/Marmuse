@@ -113,17 +113,6 @@ function pathFacts(target: string): PathFacts {
   return { path: target, kind, lexists: kind !== 'missing' || lexists(target), subjectDir, entries };
 }
 
-/* ── 原有的两个域：实验目录与作答数据 ────────────────────────────────────
-   这两个读法的共同点是「一个 slug 加一个节点」才定位得到东西，所以 `target` 之外还要一个
-   `options`。
-
-   **这里没有路径包含判据，也没有 realpath**——不是漏了，是这条路根本不由用户拼路径：
-     · 科目目录 = `<工作区>/.learning/subjects/<slug>`，而 slug 先验过「非空、不带 `/` 与 `\`、
-       不含 `..`」，再要求盘上真有这个目录（`requireSubjectDir`）；
-     · 实验目录名 = `readdirSync(<科目>/lab)` 列出来的**真实目录名**里挑一个，不是 `options`
-       里的字符串（`labRead`）。
-   两条都只吃盘上已有的名字，所以 `..` 没有入口；其余按路径访问的读域统一经 `resolveTarget`
-   调用 `lib/workspace/paths.ts` 的唯一包含判据。 */
 
 /** `options` 里的一个字符串字段；不是字符串就当没给。 */
 function optionString(options: unknown, key: string): string {
@@ -172,26 +161,6 @@ function vaultLessonNumber(lessonsDir: string, node: string): string {
   } catch {
     return '0000';
   }
-}
-
-/** `lab` 域的一份读法：定到「这个节点的实验目录」，没有就 null（不是抛）。 */
-function labRead(subjectDir: string, slug: string, options: unknown):
-{ slug: string; node: string; dir: string; run: string | null; runDir: string | null; entries: string[] } | null {
-  const labRoot = path.join(subjectDir, 'lab');
-  const node = optionString(options, 'node');
-  if (node === '') return null;
-  if (!isDirectory(labRoot)) return null;
-  const entries = fs.readdirSync(labRoot, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && entry.name !== 'solutions')
-    .map((entry) => entry.name)
-    .sort(cmpCodePoints);
-  // 节点 id → 课件编号：与 `attempts.ts`、`library.ts` 走同一条（节点 id 里没有编号，
-  // 凭空造一个就会错位）。
-  const number = vaultLessonNumber(path.join(subjectDir, 'lessons'), node);
-  if (number === '0000') return null;
-  const run = entries.find((name) => name.startsWith(`${number}-`)) ?? null;
-  const runDir = run === null ? null : path.join(labRoot, run);
-  return { slug, node, dir: labRoot, run, runDir, entries };
 }
 
 /* ── 入参层名字拒绝───────────────────────────────────────────
@@ -367,7 +336,7 @@ export function createWorkspaceVault(): Vault {
           return library(domain).subjects.map((subject) => ({
             slug: subject.slug,
             nodes: subject.nodes.map((node) => ({
-              id: node.id, title: node.title, kind: node.kind, number: node.number,
+              id: node.id, title: node.title, number: node.number,
               chapter: node.chapter, prerequisites: node.prerequisites,
             })),
             order: subject.order,
@@ -501,16 +470,6 @@ export function createWorkspaceVault(): Vault {
           }));
         }
         return readYamlView(resolveTarget(target));
-      }
-
-      case 'lab': {
-        // 命令的落脚点。`target` 是科目 slug，`options.node` 是节点 id——
-        // 实验目录按 `<NNNN>-<短名>` 命名、编号与课件位次对齐（`lib/workspace/library.ts` 的 readLab
-        // 是同一套命名），所以不给出节点就定位不到「这一课的实验目录」。
-        // 返回 null 而不是抛：**「这一课没有实验材料」是正常结果**（概念课就没有），
-        // 调用方按 null 做无实验材料处理即可。
-        if (target === undefined) throw new Error('「lab」域要指定科目 slug：实验目录属于某个科目');
-        return labRead(requireSubjectDir(target), target, options);
       }
 
       case 'attempts': {

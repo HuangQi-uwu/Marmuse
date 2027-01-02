@@ -1,3 +1,4 @@
+import { lessonArtifacts, requiredLessonFiles } from '../workspace/lesson-artifacts.ts';
 import path from 'node:path';
 import { createAccess, type DomainAccess } from '../guard/access.ts';
 import type { StudyProblem } from '../core/validate.ts';
@@ -69,35 +70,31 @@ async function inspectDelivery(
     return problems;
   }
   const nodes = outlineNodes(access, dir).filter(n => n.id && n.id === args.node);
-  if (nodes.length !== 1 || !['概念', '实操', '实验'].includes(nodes[0].kind)) {
-    return fail('节点不存在、重复或课型无效，请核对正式大纲和派工节点');
+  if (nodes.length !== 1) {
+    return fail('节点不存在或重复，请核对正式大纲和派工节点');
   }
   const node = nodes[0];
   const quizOnly = args.task === 'quiz';
   if (quizOnly && args.role !== 'practice-evaluator') return fail('单独补题由出题评估交付');
   const stem = node.number + '-' + node.id;
-  const lesson = 'lessons/' + stem + '.md';
-  const pool = 'lessons/' + stem + '.quiz.json';
-  const glossaryDelta = 'lessons/' + stem + '.glossary.json';
-  const required = new Set<string>();
-  if (!quizOnly) required.add(lesson);
-  required.add(pool);
-  const lab = node.kind !== '概念' && !quizOnly;
-  const solution = 'lab/solutions/' + stem + '/';
-  if (lab) {
-    required.add('lab/README.md');
-    required.add('lab/' + stem + '/任务单.md');
-    if (!files.some(file => file.startsWith(solution))) return fail('缺少本节点参考答案 ' + solution);
+  const paths = lessonArtifacts('lesson', stem);
+  const { body: lesson, quiz: pool, glossary: glossaryDelta } = paths;
+  const required = new Set<string>([pool]);
+  if (!quizOnly) {
+    if (!files.includes(lesson)) return fail('缺少本次交付文件 ' + lesson);
+    const { text } = access.read<{ text: string }>('lessons', path.join(deliver, lesson));
+    try {
+      for (const name of requiredLessonFiles(paths, text)) required.add(name);
+    } catch (error) { return fail((error as Error).message); }
   }
   for (const file of required) if (!files.includes(file)) return fail('缺少本次交付文件 ' + file);
   for (const file of files) {
     if (required.has(file)) continue;
     if (!quizOnly && file === glossaryDelta) continue;
-    if (lab && (file.startsWith(solution) || file.startsWith('lab/' + stem + '/'))) continue;
     return fail('超出本次节点的交付范围 ' + file);
   }
   const report = validateOneLesson(access, path.join(quizOnly ? dir : deliver, lesson), dir,
-    { pool: path.join(deliver, pool), images: path.join(dir, 'lessons') });
+    { interactive: quizOnly ? undefined : path.join(deliver, 'interactive'), pool: path.join(deliver, pool), images: path.join(dir, 'lessons') });
   const problems: StudyProblem[] = report.problems;
   if (!quizOnly && files.includes(glossaryDelta)) {
     const deltaPath = path.join(deliver, glossaryDelta);

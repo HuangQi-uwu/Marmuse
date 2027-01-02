@@ -245,8 +245,8 @@ test('pointerOf 转义 ~ 与 /', () => {
 test('真 schema 对好数据零问题、对坏数据逐条报（八份都跑一遍）', () => {
   const samples = {
     'curriculum.schema.json': [
-      { chapters: [{ number: 1, title: '建立核心模型', objective: '能解释核心概念并完成一个应用' }], nodes: [{ id: 'a', title: 'A', kind: '概念', objective: 'o', prerequisites: [], status: '未开始' }], edges: [] },
-      { nodes: [{ id: 'A', title: 'A', kind: '概念', objective: 'o', prerequisites: [], status: '未开始' }], edges: [] },
+      { chapters: [{ number: 1, title: '建立核心模型', objective: '能解释核心概念并完成一个应用' }], nodes: [{ id: 'a', title: 'A', objective: 'o', prerequisites: [], status: '未开始' }], edges: [] },
+      { nodes: [{ id: 'A', title: 'A', objective: 'o', prerequisites: [], status: '未开始' }], edges: [] },
     ],
     'progress.schema.json': [
       { updated_at: '2026-09-24T21:05:00+08:00', nodes: { a: { status: '学习中' } }, project: { current: '' } },

@@ -1,3 +1,4 @@
+import { INTERACTIVE_CSS } from './styles-interactive.js';
 /* ─────────────────────────────────────────────────────────────────────────
    Marmuse · 阅读端样式总入口（styles.js）
 
@@ -17,6 +18,7 @@ export const CSS = `
 ${TOKENS_CSS}
 ${CONTROLS_CSS}
 ${DOC_CSS}
+${INTERACTIVE_CSS}
 ${PANELS_CSS}
 ${OVERLAYS_CSS}
 ${PROFILE_CSS}

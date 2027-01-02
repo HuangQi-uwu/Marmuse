@@ -82,7 +82,7 @@
     <rect x="636" y="605" width="556" height="146" rx="16"/>
     <text x="660" y="654" class="head">出题人签署　·　practice-evaluator</text>
     <text x="660" y="689" class="body">切换作者，任务单进入 writing-quiz。</text>
-    <text x="660" y="719" class="body">补齐题库与必要的 lab，签署 handoff.json 并停笔。</text>
+    <text x="660" y="719" class="body">补齐题库，签署 handoff.json 并停笔。</text>
   </g>
   <path class="arrow" d="M914 752 V776 H368 V797"/>
   <g class="card">

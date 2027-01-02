@@ -22,7 +22,6 @@
 
 - 学习与答疑预设入口 `bin/learning-preset.mjs`、`bin/qa-preset.mjs`
 - 角色交接格式 `schemas/agent-handoff.schema.json`
-- 实验示例 `templates/lab/0000-示例/作答/任务1.txt`、`templates/lab/solutions/0000-示例/参考解说明.md`
 
 另有 24 个 KaTeX 文件迁移了目录，内容保持一致，详见下文。文件比对只能识别整份文件相同的情况。上表涉及的拆分、修改和局部沿用也属于来源记录的一部分。
 

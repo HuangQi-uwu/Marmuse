@@ -1,3 +1,4 @@
+import { InteractiveBlock } from './interactive-block.js';
 import { noticeBox } from './ui-feedback.js';
 import { readerImage } from './reader-host.js';
 import { assetUrl, relatedTarget } from './markdown.js';
@@ -35,6 +36,9 @@ export function Block({ block, ctx }) {
   const line = block.line == null ? null : block.line;
   const codeCtx = ctx && ctx.onCodeFocus ? { ...ctx, origin: line } : null;
   switch (block.type) {
+    case 'interactive':
+      return ctx?.interactive ? h(InteractiveBlock, { session: ctx.interactive, id: block.id, key: JSON.stringify([ctx.interactive.version, block.id]) })
+        : h('span.mm-meta', null, '交互演示 · ', block.id);
     case 'heading':
       return h(block.level >= 3 ? 'h3' : 'h2', { 'data-line': line }, inlineNodes(block.text, 'hd'));
     case 'para':

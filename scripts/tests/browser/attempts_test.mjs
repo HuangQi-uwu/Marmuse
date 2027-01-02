@@ -67,7 +67,7 @@ function makeWorkspace() {
   fs.writeFileSync(path.join(subjectDir, 'subject.yaml'),
     'slug: demo\nname: 演示科目\ngoal: 在真浏览器里把作答落盘走一遍\nstatus: 学习中\n');
   fs.writeFileSync(path.join(subjectDir, 'curriculum.yaml'),
-    `nodes:\n  - id: ${NODE_ID}\n    title: 函数调用\n    status: 未开始\n    kind: 概念\n    objective: 说清调用是什么\n`);
+    `nodes:\n  - id: ${NODE_ID}\n    title: 函数调用\n    status: 未开始\n    objective: 说清调用是什么\n`);
   fs.writeFileSync(path.join(subjectDir, 'progress.yaml'),
     'updated_at: "2026-05-06T07:08:09+08:00"\nnodes:\n  fn.call:\n    status: 学习中\nproject:\n  current: ""\n');
   fs.writeFileSync(path.join(subjectDir, 'lessons', `0001-${NODE_ID}.md`),

@@ -206,9 +206,9 @@ function subjectFiles(dirName, { slug, name, touched }) {
     ].join('\n'),
     [`.learning/subjects/${dirName}/curriculum.yaml`]: [
       'nodes:',
-      `  - id: 绑定`, `    title: ${LONG_TITLE}`, '    kind: 概念',
+      `  - id: 绑定`, `    title: ${LONG_TITLE}`,
       '    objective: 说清绑定发生在作用域里而不是值里', '    status: 学习中',
-      '  - id: 闭包', '    title: 闭包', '    kind: 概念', '    objective: 说清闭包是什么',
+      '  - id: 闭包', '    title: 闭包', '    objective: 说清闭包是什么',
       '    prerequisites: [绑定]', '    status: 未开始', '',
     ].join('\n'),
     [`.learning/subjects/${dirName}/progress.yaml`]: [

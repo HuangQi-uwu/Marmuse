@@ -187,11 +187,12 @@ export function teachingHost(data, cli) {
         && !/(?:不要|禁止|不许|勿|无需|别|不必)(?:再)?(?:联网|上网|搜索)/.test(question)
         && (row.injected.some(item => messageText(item).split('\n').includes(QA_WEB_INSTRUCTIONS.on))
           || /(?:请|帮我|用|^|\s)(?:联网(?:查|搜|核实|检索)|上网查|搜索网页|查一下官网)|\bsearch the web\b/i.test(question));
-      async function complete(actor, prompt, followup = false) {
+      async function complete(actor, prompt, followup = false, authorSession) {
         const conversational = !task || task.kind === 'plan';
+        if (task?.repair && row.authors?.[actor] !== authorSession) throw new Error('原作者会话不属于本课。');
         let output = '';
         let modelName;
-        const remote = await promptAcp({ cli, cwd, signal, web, onSearch: () => progress('正在检索公开资料…'), sessionId: conversational ? row.remote : undefined,
+        const remote = await promptAcp({ cli, cwd, signal, web, onSearch: () => progress('正在检索公开资料…'), sessionId: conversational ? row.remote : authorSession,
           prompt: '角色：' + actor + '\n' + prompt,
           onSession(acpId) { if (conversational) { row.remote = acpId; save(); } },
           ...(task ? {
@@ -232,6 +233,11 @@ export function teachingHost(data, cli) {
           },
         });
         if (!output.trim()) throw new Error('Agent 未返回文本。');
+        if (task?.kind === 'lesson' && !task.repair) {
+          row.authors ??= {};
+          row.authors[actor] = remote;
+          save();
+        }
         return { id: remote, text: output };
       }
       async function work() {

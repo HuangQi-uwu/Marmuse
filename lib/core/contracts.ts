@@ -4,6 +4,7 @@ export const COURSE_ACTIONS = ['settings', 'next', 'supplement', 'create', 'stop
 export const READER_ROUTES = {
   library: { path: '/api/marmuse/library', methods: ['GET'] },
   workspace: { path: '/api/marmuse/workspace', methods: ['GET', 'POST'] },
+  interactive: { path: '/api/marmuse/interactive', methods: ['GET', 'POST'] },
   asset: { path: '/api/marmuse/asset', methods: ['GET'] },
   reference: { path: '/api/marmuse/reference', methods: ['GET', 'POST'] },
   glossary: { path: '/api/marmuse/glossary', methods: ['POST'] },

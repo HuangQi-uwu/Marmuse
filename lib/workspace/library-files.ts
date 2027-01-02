@@ -87,33 +87,6 @@ export function readYamlList(file: string): unknown[] {
   throw new Error(file + ' 顶层必须是 YAML 列表，这里读到的是' + shape + '；没有记录时写 []');
 }
 
-// 递归收集普通文件名。
-export function collectFileNames(root: string, depth = 0): string[] {
-  if (depth > 32) return [];
-  let entries: DirEntry[];
-  try {
-    entries = fs.readdirSync(root, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-  const names: string[] = [];
-  for (const entry of entries) {
-    const entryPath = path.join(root, entry.name);
-    let info: StatEntry;
-    try {
-      info = fs.statSync(entryPath);
-    } catch {
-      continue;
-    }
-    if (info.isDirectory()) {
-      for (const child of collectFileNames(entryPath, depth + 1)) names.push(child);
-    } else if (info.isFile()) {
-      names.push(entry.name);
-    }
-  }
-  return names;
-}
-
 // 建立课时文件索引。
 export function indexLessons(lessonsDir: string): {
   directory: string;

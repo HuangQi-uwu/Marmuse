@@ -123,7 +123,7 @@ function walkReference(root: string, realBoundary: string | null, prefix = '', o
     const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
     let stat;
     try {
-      stat = fs.statSync(full); // 跟随符号链接，与 `lib/workspace/library.ts` 的 collectFileNames 一致
+      stat = fs.statSync(full); // 跟随符号链接
     } catch {
       continue;
     }

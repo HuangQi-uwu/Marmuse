@@ -27,7 +27,6 @@ export const DOMAINS = [
   'records',        // subjects/<slug>/learning-records/*.md —— 学习记录
   'reference',      // subjects/<slug>/reference/** —— 学生自加的资料
   'misconceptions', // subjects/<slug>/misconceptions.yaml —— 误解记录
-  'lab',            // subjects/<slug>/lab/<NNNN>-<短名>/ —— 实验任务与代码骨架目录；读法要 { number }
   'attempts',       // subjects/<slug>/attempts/<NNNN>-<节点id>.json —— 作答数据
   'handoff',        // 角色交接暂存区（科目目录 `.stage/<role>-<node>-<session>/`）—— 只读盘上快照
   'resources',      // 资源清单（`RESOURCES.md`，科目目录里或暂存目录的 `deliver/` 下）

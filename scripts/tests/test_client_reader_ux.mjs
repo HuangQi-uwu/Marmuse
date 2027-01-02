@@ -141,7 +141,7 @@ test('章节视图为每章展示名称、教学目标和课程量，读屏表�
 
 test('大纲课程状态胶囊三档循环且不触发打开课程', () => {
   const subject = { slug: 'demo', nodes: [{ id: 'one', prerequisites: [] }] };
-  const node = { id: 'one', number: '01', tier: '未开始', kind: '概念', title: '变量', objective: '理解变量', prerequisites: [] };
+  const node = { id: 'one', number: '01', tier: '未开始', title: '变量', objective: '理解变量', prerequisites: [] };
   const picked = [];
   const chapter = I.RoadmapChapter({ chapter: 1, nodes: [node], subject, onNode() { throw new Error('状态按钮不应打开课件'); },
     onProgressChange: (...args) => picked.push(args), progressState: new Map() });

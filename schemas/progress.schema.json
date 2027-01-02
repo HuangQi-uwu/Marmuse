@@ -22,7 +22,7 @@
     "project": {
       "type": "object",
       "required": ["current"],
-      "description": "在做的项目。里程碑由实操课的任务约定。",
+      "description": "在做的项目。",
       "properties": {
         "current": { "type": "string" }
       }

@@ -318,6 +318,7 @@ export function relatedTarget(href, nodes) {
 }
 
 function makeDirective(name, header, body, bodyBaseLine = 0) {
+  if (name === 'interactive' && /^[a-z][a-z0-9-]{0,63}$/.test(header) && !body.join('').trim()) return { type: name, id: header };
   if (name === 'quiz') {
     const anchor = /锚点：(.*)$/.exec(header);
     const reason = (/^empty_reason:\s*(.*)$/m.exec(body.join('\n')) || [])[1] || '';

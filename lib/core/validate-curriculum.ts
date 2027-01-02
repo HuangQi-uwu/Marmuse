@@ -108,10 +108,6 @@ export function validateCurriculum(input: YamlDocumentInput): ValidationReport {
       malformed = true;
     }
 
-    if (hasOwn(node, 'kind') && typeof field(node, 'kind') !== 'string') {
-      addAt(['nodes', i, 'kind'], `${id}: kind 必须是字符串`);
-      malformed = true;
-    }
 
     nodeEntries.push({ index: i, id, node, prerequisites });
   }

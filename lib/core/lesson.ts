@@ -80,6 +80,12 @@ export function parseLesson(source: string, file: string, options: ParseLessonOp
   const { front, bodyStart } = parseFrontMatter(lines, ctx);
   checkTitleMatch(front, options, ctx);
   const { blocks } = parseBlocks(lines, bodyStart, lines.length, ctx);
+  const seen = new Set<string>();
+  for (const block of blocks) {
+    if (block.kind !== 'directive' || block.name !== 'interactive') continue;
+    if (seen.has(block.id)) problems.add(file, block.line, '交互组件重复引用：' + block.id, 'interactive-duplicate');
+    seen.add(block.id);
+  }
   const refs = lessonReferences(blocks);
   checkDuplicateAnchors(refs.quizzes, ctx);
   for (const { src, line } of refs.figures) {

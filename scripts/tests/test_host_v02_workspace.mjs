@@ -85,7 +85,6 @@ function makeV02() {
     ...LEGACY_NODES.map(({ id, tier }) => [
       `  - id: ${id}`,
       `    title: ${id}`,
-      '    kind: 概念',
       '    objective: 说清这一层在干什么',
       '    prerequisites: []',
       `    status: ${tier}`,

@@ -68,7 +68,7 @@ function subjectFiles() {
     ].join('\n'),
     '.learning/subjects/demo/curriculum.yaml': [
       'nodes:',
-      '  - id: 变量', '    title: 变量', '    kind: 概念', '    objective: 说清变量是什么',
+      '  - id: 变量', '    title: 变量', '    objective: 说清变量是什么',
       '    status: 学习中', '',
     ].join('\n'),
     '.learning/subjects/demo/progress.yaml': [

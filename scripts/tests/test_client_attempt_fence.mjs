@@ -514,7 +514,7 @@ test('受控输入框——值从状态来、显示上次作答时间、失焦�
   let asked = 0;
   const node = I.SubjectiveBody({
     item: { q: '为什么？' }, kind: '开放题', open: false, setOpen: () => {},
-    self: null, onSelf: () => {}, lab: null,
+    self: null, onSelf: () => {},
     value: '已经写的', lastAt: '2026-09-24T13:05:00',
     onInput: (next) => { typed = next; }, onBlur: () => { blurred += 1; }, onAsk: () => { asked += 1; },
   });
@@ -536,14 +536,14 @@ test('受控输入框——值从状态来、显示上次作答时间、失焦�
 test('空输入时「带进答疑」不可点；预测验证区分「你写的」与「课件里的」', () => {
   const empty = I.SubjectiveBody({
     item: { q: '?' }, kind: '开放题', open: false, setOpen: () => {}, self: null, onSelf: () => {},
-    lab: null, value: '', onAsk: () => {},
+    value: '', onAsk: () => {},
   });
   assert.equal(findByProp(empty, 'data-proto', 'ask-with-answer')[0].props.disabled, true);
   assert.equal(findByProp(empty, 'data-proto', 'answer-time').length, 0, '没落过盘就不编一个时间');
 
   const predict = I.SubjectiveBody({
     item: { q: '先预测', 预测: '课件作者的预测', 比对: '实测' }, kind: '预测验证',
-    open: true, setOpen: () => {}, self: null, onSelf: () => {}, lab: null,
+    open: true, setOpen: () => {}, self: null, onSelf: () => {},
     value: '我上次写的', savedPrediction: '上一次自评时的预测',
   });
   assert.equal(findByProp(predict, 'data-proto', 'saved-prediction').length, 0);
@@ -571,7 +571,7 @@ test('8192 按码点判定——5000 个 emoji（UTF-16 长度 10000）原样返
 test('已写字数按码点计数，不按 UTF-16 码元', () => {
   const body = I.SubjectiveBody({
     item: { q: '先写一段', answer: '参考' }, kind: '开放题', open: false, setOpen: () => {},
-    self: null, onSelf: () => {}, lab: null, value: '😀'.repeat(5000),
+    self: null, onSelf: () => {}, value: '😀'.repeat(5000),
   });
   assert.match(viewText(body), /已写 5000 字/, '5000 个 emoji 不能被显示成 10000 字');
 });

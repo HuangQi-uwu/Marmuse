@@ -1,3 +1,4 @@
+import { checkedComponents, packInteractive } from '../workspace/interactive.ts';
 import path from 'node:path';
 import type { DomainAccess } from '../guard/access.ts';
 import type { YamlView } from '../guard/vault.ts';
@@ -11,7 +12,6 @@ import { renderMathError } from '../workspace/math.ts';
 import type { StudyToolSpec } from './define.ts';
 
 type OutlineNode = {
-  kind: string;
   id: string;
   title: string;
   number: string;
@@ -33,7 +33,6 @@ export function outlineNodes(access: DomainAccess, subjectDir: string | null): O
   return nodes.map((item, index) => {
     const node = asRecord(item);
     return {
-      kind: String(node.kind ?? ''),
       id: typeof node.id === 'string' ? node.id : '',
       title: typeof node.title === 'string' ? node.title : '',
       number: String(index + 1).padStart(4, '0'),
@@ -45,7 +44,7 @@ export function validateOneLesson(
   access: DomainAccess,
   file: string,
   subjectDir: string | null,
-  staged?: { pool: string; images: string },
+  staged?: { interactive?: string; pool: string; images: string },
 ) {
   const view = access.read<{ file: string; present: boolean; text: string }>('lessons', file);
   if (!view.present) {
@@ -104,6 +103,17 @@ export function validateOneLesson(
     checkMath: renderMathError,
   });
 
+  if (view.text.includes('interactive')) {
+    const read = (name: string) => access.read<{ text: string; present: boolean }>('lessons', name);
+    try {
+      if (staged?.interactive) {
+        packInteractive(view.text, id => read(path.join(staged.interactive!, id + '.html')).text);
+      } else {
+        const resource = read(view.file.replace(/\.md$/, '.interactive.json'));
+        checkedComponents(view.text, resource.present ? resource.text : '');
+      }
+    } catch (error) { problems.add(view.file, 1, (error as Error).message, 'interactive-invalid'); }
+  }
   const merged = new Map<string, StudyProblem>();
   for (const problem of [...problems.errors, ...result.errors]) {
     const key = `${problem.file}\n${problem.line}\n${problem.message}`;

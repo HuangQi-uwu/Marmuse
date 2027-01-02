@@ -6,14 +6,12 @@ nodes:
   - id: "quickstart-basics"
     title: "先别急着点跳过"
     chapter: 1
-    kind: "概念"
     objective: "按一遍键盘，做一道不难的题，顺便学会怎么开新书。"
     prerequisites: []
     status: "未开始"
   - id: "quickstart-manage"
     title: "管理与修复"
     chapter: 1
-    kind: "概念"
     objective: "知道东西丢不了、坏了能修，然后把我送进回收站。"
     prerequisites:
       - "quickstart-basics"

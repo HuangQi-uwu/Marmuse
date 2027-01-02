@@ -1,4 +1,6 @@
+import { migrate } from '../migrate-lesson-kinds.mjs';
 import { removeTree } from './fixtures/fs-rm.mjs';
+import { interactiveGrant } from '../../lib/workspace/interactive-trust.ts';
 import { writeAttempts } from '../../lib/workspace/attempts.ts';
 import { writeProgressStatus } from '../../lib/workspace/progress.ts';
 import { openAskSession } from '../../lib/ask/session.ts';
@@ -79,7 +81,7 @@ function fixture(t, size = 2) {
   fs.writeFileSync(path.join(dir, 'subject.yaml'), 'slug: demo\nname: 示范\ngoal: 学会函数\n');
   fs.writeFileSync(path.join(dir, 'MISSION.md'), '## Why\n写程序\n');
   const nodes = Array.from({ length: size }, (_, i) => ({
-    id: 'n' + i, title: '课' + i, objective: '目标', prerequisites: [], status: '未开始', kind: i ? '实验' : '概念', chapter: i ? 2 : 1,
+    id: 'n' + i, title: '课' + i, objective: '目标', prerequisites: [], status: '未开始', chapter: i ? 2 : 1,
   }));
   fs.writeFileSync(path.join(dir, 'curriculum.yaml'), JSON.stringify({ nodes, edges: [] }));
   const read = () => buildSubject(dir, 'demo', workspace);
@@ -207,12 +209,36 @@ async function settled(f) {
   assert.fail('等待制作状态超时');
 }
 
-test('大纲按章节顺序读取，两课也可分章，旧实验课归入实操', t => {
+test('迁移保留节点、原大纲和学生文件，预览与重复执行不产生新备份', t => {
+  const f = fixture(t);
+  const file = path.join(f.dir, 'curriculum.yaml');
+  const original = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const old = structuredClone(original);
+  old.nodes[0].kind = '实操';
+  const task = 'lab/作答.txt';
+  fs.mkdirSync(path.join(f.dir, 'lab'));
+  fs.writeFileSync(path.join(f.dir, task), '原作答');
+  fs.writeFileSync(file, JSON.stringify(old));
+  const backups = () => fs.readdirSync(f.workspace).filter(n => n.startsWith('.marmuse-before-kinds-'));
+  migrate([f.workspace]);
+  assert.equal(backups().length, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)), old);
+  migrate([f.workspace], true);
+  migrate([f.workspace], true);
+  assert.equal(backups().length, 1);
+  const saved = path.join(f.workspace, backups()[0], '.learning/subjects/demo');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(saved, 'curriculum.yaml'))), old);
+  assert.equal(fs.readFileSync(path.join(saved, task), 'utf8'), '原作答');
+  assert.deepEqual(JSON.parse(fs.readFileSync(file)), original);
+  assert.ok(!fs.existsSync(path.join(f.dir, 'lab')));
+});
+
+test('大纲按章节顺序读取，两课也可分章，不暴露课型', t => {
   assert.deepEqual(fixture(t, 4).read().nodes.map(n => n.chapter), [1, 2, 2, 2]);
   const subject = fixture(t).read();
   assert.equal(subject.chapters, 2);
   assert.equal(fixture(t, 1).read().chapters, 1);
-  assert.equal(subject.nodes[1].kind, '实操');
+  assert.ok(!('kind' in subject.nodes[1]));
 });
 
 test('旧课程字段仅拦截顶层，拒读时保留原件', t => {
@@ -311,17 +337,16 @@ test('会话空转时不报告成功，释放科目后可重试', async t => {
   assert.equal(await settled(f), null);
 });
 
-test('未签署完整实操材料不发布，补齐后可交付，保留原来的作答', async t => {
+test('拒绝旧任务文件，移除后可交付，保留原来的作答', async t => {
   const f = fixture(t);
   assert.equal((await f.act('next')).status, 202);
   assert.equal(await settled(f), null);
+  f.control.beforeReview = files => Object.assign(files, { 'lab/0002-n1/任务单.md': '任务' });
   const next = () => f.act('next', { node: 'n1' });
   assert.equal((await next()).status, 202);
   assert.equal((await settled(f)).recoverable, true);
   assert.equal(f.read().nodes[1].lesson, '');
-  f.control.beforeReview = files => Object.assign(files, {
-    'lab/README.md': '环境', 'lab/0002-n1/任务单.md': '任务', 'lab/solutions/0002-n1/答案.md': '解法',
-  });
+  f.control.beforeReview = undefined;
   const task = path.join(f.dir, 'lab/0002-n1/作答/代码');
   fs.mkdirSync(path.dirname(task), { recursive: true });
   fs.writeFileSync(task, '我的作答');
@@ -329,7 +354,8 @@ test('未签署完整实操材料不发布，补齐后可交付，保留原来�
   assert.equal(result.status, 202, await result.text());
   assert.equal(await settled(f), null);
   assert.equal(fs.readFileSync(task, 'utf8'), '我的作答');
-  assert.equal(f.read().nodes[1].lab.readme, '环境');
+  assert.ok(f.read().nodes[1].lesson);
+  assert.ok(!('lab' in f.read().nodes[1]));
 });
 
 test('大纲变动或出现已有题库时拒绝合盘', async t => {
@@ -367,6 +393,105 @@ test('出题子会话交稿后由宿主推进 writing-quiz 到 review', async t 
   assert.equal(await settled(f), null);
   assert.ok(f.read().nodes[0].lesson_md);
   assert.equal(f.calls.length, 1);
+});
+
+test('原生制作先验讲解再派出题，自动修复证明和列表缩进，保留公式与代码', async t => {
+  const f = fixture(t, 1);
+  const calls = [];
+  f.agents.create = async () => ({ agent: {
+    followup(message) { calls.push(message.content[0].text); },
+    async whenIdle() {
+      const { stage, stem } = JSON.parse(calls[0].slice(calls[0].indexOf('{'), calls[0].lastIndexOf('}') + 1));
+      const file = path.join(stage, 'task.json'), ticket = JSON.parse(fs.readFileSync(file));
+      const root = path.join(stage, 'deliver/lessons');
+      const body = path.join(root, stem + '.md');
+      if (calls.length === 1) {
+        fs.mkdirSync(root);
+        fs.writeFileSync(body, ['---','title: 课0','goal: 目标','---','','## 示例','',
+          '1. 证明：','','   设两个数。','   - 第一步','   - 第二步','','     $$','     x + y','     $$','','     可以交换。','',
+          '- 性质','  由此推知。','- 例子','','1. 逐项比较','   - 甲','   - 乙','','```js','   const x = 1','```',
+          '','::: quiz 读懂 锚点：计算',':::',''].join('\n'));
+        fs.writeFileSync(file, JSON.stringify({ ...ticket, phase: 'draft-ready', authors: { 'learning-coach': 'writer' } }));
+      } else {
+        assert.match(calls.at(-1), /单课继续出题/);
+        assert.equal(ticket.phase, 'writing-quiz');
+        const text = fs.readFileSync(body, 'utf8');
+        assert.match(text, /\n设两个数。\n- 第一步\n- 第二步\n\n\$\$\nx \+ y\n\$\$/);
+        assert.match(text, /- 性质 由此推知。/);
+        assert.match(text, /比较\n  - 甲\n  - 乙/);
+        assert.match(text, /\n   const x = 1/);
+        fs.writeFileSync(path.join(root, stem + '.quiz.json'), JSON.stringify({ 计算: [
+          { kind: '客观题', q: '一加一', opts: ['2','3'], ans: 0, why: '计数' }] }));
+        fs.writeFileSync(path.join(stage, 'handoff.json'), JSON.stringify({
+          schema_version: 1, subject: 'demo', node_id: 'n0', role: ticket.role, status: 'succeeded', checks: [], gaps: [],
+          outputs: ['.md','.quiz.json'].map(ext => ({ path: 'lessons/' + stem + ext, kind: 'file' })),
+        }));
+      }
+    },
+  } });
+  await f.act('next');
+  assert.equal(await settled(f), null);
+  assert.equal(calls.length, 2);
+  assert.ok(f.read().nodes[0].lesson);
+});
+
+function repairFixture(t, suggest) {
+  const f = fixture(t, 1);
+  f.control.beforeReview = (files, ticket) => {
+    ticket.authors = { 'practice-evaluator': 'original' };
+    const name = 'lessons/0001-n0.quiz.json';
+    files[name] = files[name].replace('"客观题"', '"未知题型"');
+  };
+  const create = f.agents.create;
+  const patch = message => {
+    const { session, output, prompt } = JSON.parse(message.content[0].text.split('\n').at(-1));
+    assert.equal(session, 'original');
+    const { context: [{ line, text: before }] } = JSON.parse(prompt.split('\n').at(-1));
+    const after = suggest(before, f.control.stage);
+    fs.writeFileSync(output, JSON.stringify({ ready: true, edits: [{ line, before, after }] }));
+  };
+  f.agents.create = async options => {
+    const live = await create(options);
+    const send = live.agent.followup;
+    live.agent.followup = msg => msg.content[0].text.includes('【单课局部返修】') ? patch(msg) : send(msg);
+    return live;
+  };
+  f.agents.resume = async () => ({ agent: { followup: patch, async whenIdle() {} } });
+  return f;
+}
+
+test('原生返修无改善立即停，免费复验不派工，继续修复只召回原出题人', async t => {
+  let attempts = 0;
+  const f = repairFixture(t, before => ++attempts === 1 ? before : before.replace('未知题型', '客观题'));
+  await f.act('next');
+  const failed = await settled(f);
+  assert.match(failed.message, /未改善/);
+  assert.equal(failed.repairable, true);
+  assert.equal(attempts, 1);
+  await f.act('next', { recover: true });
+  assert.equal((await settled(f)).repairable, true);
+  assert.equal(attempts, 1);
+  assert.equal((await f.act('next', { repair: true })).status, 202);
+  assert.equal(await settled(f), null);
+  assert.equal(attempts, 2);
+  assert.ok(f.read().nodes[0].lesson);
+});
+
+test('原生返修每阶段最多两次，等待建议时稿件有变不写回', async t => {
+  for (const concurrent of [false, true]) {
+    let attempts = 0;
+    const f = repairFixture(t, (before, stage) => {
+      attempts++;
+      if (concurrent) fs.appendFileSync(path.join(stage, 'deliver/lessons/0001-n0.md'), '\n另行修改\n');
+      return before.replace(/未知题型\d*/, concurrent ? '客观题' : '未知题型' + attempts);
+    });
+    await f.act('next');
+    const state = await settled(f);
+    assert.match(state.message, concurrent ? /原稿.*变化/ : /未知题型2/);
+    assert.equal(attempts, concurrent ? 1 : 2);
+    assert.equal(f.read().nodes[0].lesson, '');
+    assert.match(fs.readFileSync(path.join(f.control.stage, 'deliver/lessons/0001-n0.quiz.json'), 'utf8'), /"未知题型"/);
+  }
 });
 
 test('明确阻断不自动重开，允许主动重试', async t => {
@@ -593,6 +718,7 @@ test('制作状态路由只投影当前工作区的在制批次，禁止缓存',
 
 test('可独立补一课，核对申请、方案和生成范围，主线保持不变', async t => {
   const f = fixture(t, 3);
+  t.mock.method(os, 'homedir', () => f.workspace);
   f.body.expectedVersion = f.read().settings.version;
   const before = f.read();
   const online = [], prompts = [], observed = [], history = new Map();
@@ -620,6 +746,9 @@ test('可独立补一课，核对申请、方案和生成范围，主线保持�
         const { delivery, stem, plan } = payload;
         fs.writeFileSync(path.join(delivery, stem + '.md'),
           '---\ntitle: ' + plan.title + '\ngoal: 目标\n---\n\n## 讲解\n\n写一个函数。\n\n::: quiz 理解 锚点：函数\n:::\n');
+        fs.appendFileSync(path.join(delivery, stem + '.md'), '\n::: interactive input\n:::\n');
+        fs.mkdirSync(path.join(delivery, 'interactive'), { recursive: true });
+        fs.writeFileSync(path.join(delivery, 'interactive/input.html'), '<input type="range">');
         fs.writeFileSync(path.join(delivery, stem + '.quiz.json'), JSON.stringify({
           函数: [{ kind: '客观题', q: '函数的输入是什么', opts: ['参数', '返回值'], ans: 0, why: '调用时传入参数' }],
         }));
@@ -670,6 +799,10 @@ test('可独立补一课，核对申请、方案和生成范围，主线保持�
       assert.deepEqual(payload.recent.attempts.map(a => a.question), ['函数的输入是什么']);
     }
     assert.equal(f.read().supplements.at(-1).id, id);
+    const extra = lessonBaseline(path.join(f.dir, 'supplements', id), payload.stem);
+    assert.equal(JSON.parse(extra.interactive).components.input, '<input type="range">');
+    assert.equal(extra.version, f.read().supplements.at(-1).revision_version);
+    assert.ok(interactiveGrant(path.join(f.dir, 'supplements', id), id, extra.version).allowed());
     assert.ok(writeProgressStatus({ workspace: f.workspace, subject: 'demo', node: id, status: '已学完' }).ok);
     assert.equal(f.read().supplements.at(-1).tier, '已学完');
     assert.equal(fs.existsSync(path.join(f.dir, 'progress.yaml')), false);
@@ -967,7 +1100,6 @@ test('按节点并发制作、跨课修订和同课互斥，批次状态独立',
   const f = fixture(t, 3);
   const curriculum = path.join(f.dir, 'curriculum.yaml');
   const data = JSON.parse(fs.readFileSync(curriculum));
-  for (const n of data.nodes) n.kind = '概念';
   fs.writeFileSync(curriculum, JSON.stringify(data));
   f.body.expectedVersion = f.read().settings.version;
   let release;
@@ -1169,6 +1301,48 @@ test('新建空白课支持写入封面色板，筹备态允许续连总控与�
     action: 'apply', request: '补一节', recent: false,
   }, acceptLesson);
   assert.equal(applyBlocked.status, 409);
+});
+
+test('交互课只发布正文引用的 HTML，源码不进书库响应', async t => {
+  const f = fixture(t);
+  t.mock.method(os, 'homedir', () => f.workspace);
+  f.control.beforeReview = files => {
+    files['lessons/0001-n0.md'] += '\n::: interactive graph\n:::\n';
+    files['interactive/graph.html'] = '<canvas id="demo-plot"></canvas>';
+  };
+  await f.act('next');
+  assert.equal(await settled(f), null);
+  const attempts = path.join(f.dir, 'attempts', '0001-n0.json');
+  fs.mkdirSync(path.dirname(attempts), { recursive: true });
+  fs.writeFileSync(attempts, JSON.stringify({ 题: { '函数#0': { 作答历史: [] } } }));
+  const initial = f.read().nodes[0];
+  assert.doesNotMatch(JSON.stringify(initial), /demo-plot/);
+  assert.ok(interactiveGrant(f.dir, 'n0', initial.revision_version).allowed());
+  const act = revisionFixture(f);
+  mockAuthor(f, (markdown, { revision }) => {
+    const file = path.join(revision, 'deliver', 'interactive', 'graph.html');
+    assert.match(fs.readFileSync(file, 'utf8'), /demo-plot/);
+    fs.writeFileSync(file, '<canvas></canvas>');
+    return markdown;
+  });
+  await act('start', { mode: 'repair', note: '只改演示', items: [] });
+  await waitForDraft(f);
+  const review = await act();
+  assert.equal(review.preview?.interactiveChanged, true, review.job.message);
+  const publish = state => act('publish', { proposal: state.job.proposal, token: state.preview.impact.token, reset: !!state.job.restoreId });
+  const published = await publish(review);
+  assert.equal(published.status, 200);
+  const bundle = path.join(f.dir, 'lessons', '0001-n0.interactive.json');
+  const contents = JSON.parse(fs.readFileSync(bundle, 'utf8'));
+  assert.equal(contents.components.graph, '<canvas></canvas>');
+  assert.ok(interactiveGrant(f.dir, 'n0', f.read().nodes[0].revision_version).allowed());
+  assert.notEqual(f.read().nodes[0].revision_version, initial.revision_version);
+  // 修订轮次仍更新以拒绝旧页面写入，题库和实际作答应保留。
+  assert.deepEqual(f.read().nodes[0].pool, initial.pool);
+  assert.ok(f.read().nodes[0].attempts.questions['函数#0']);
+  const restore = await act('restore', { source: published.history[0].id });
+  assert.equal((await publish(restore)).status, 200);
+  assert.match(fs.readFileSync(bundle, 'utf8'), /demo-plot/);
 });
 
 test('验收后替换暂存正文会中止发布并保留交付目录', async t => {

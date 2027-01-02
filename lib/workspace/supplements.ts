@@ -1,3 +1,5 @@
+import { trustPublished } from './interactive-trust.ts';
+import { contentVersion, packInteractive } from './interactive.ts';
 import { ownSession } from './configuration.ts';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -114,6 +116,7 @@ export function supplementMeta(dir: string) {
     || !validText(objective, 600) || !Number.isSafeInteger(created)) throw new Error('补课信息不完整。');
   revisionFile(dir, 'lessons/0001-' + id + '.md');
   revisionFile(dir, 'lessons/0001-' + id + '.quiz.json');
+  revisionFile(dir, 'lessons/0001-' + id + '.interactive.json');
   revisionFile(dir, 'progress.yaml');
   return { id: String(id), title, objective, created: Number(created) };
 }
@@ -172,12 +175,12 @@ function checkDelivery(root: string, delivery: string, id: string, plan: Supplem
     throw new Error('每课至少需要一个有题的锚点。');
   }
   if (!markdown.trim() || !result.blocks.length) throw new Error('补课正文为空。');
-  return { stem, markdown, hasQuiz, raw };
+  return { stem, markdown, hasQuiz, raw, bundle: packInteractive(markdown, key => read('interactive/' + key + '.html')) };
 }
 
 // 发布和复验都只安装刚校验过的快照。先在隐藏目录写完，再一次改名。
 export function publishSupplement(root: string, delivery: string, id: string, plan: SupplementPlan) {
-  const { stem, markdown, hasQuiz, raw } = checkDelivery(root, delivery, id, plan);
+  const { stem, markdown, hasQuiz, raw, bundle } = checkDelivery(root, delivery, id, plan);
   const dir = path.dirname(revisionFile(root, 'supplements/' + id + '/lesson.json'));
   if (fs.existsSync(dir)) {
     const metadata = supplementMeta(dir);
@@ -187,7 +190,9 @@ export function publishSupplement(root: string, delivery: string, id: string, pl
       ? fs.existsSync(existingQuiz) && fs.readFileSync(existingQuiz, 'utf8') === raw
       : !fs.existsSync(existingQuiz);
     if (metadata.title === plan.title && metadata.objective === plan.objective
-        && fs.readFileSync(existingLesson, 'utf8') === markdown && sameQuiz) return;
+        && fs.readFileSync(existingLesson, 'utf8') === markdown && sameQuiz
+        && (fs.existsSync(path.join(dir, 'lessons', stem + '.interactive.json'))
+          ? readChecked(dir, 'lessons/' + stem + '.interactive.json', 2_097_152) : '') === bundle) return;
     throw new Error('这节补课编号已发布，但内容与当前稿件不同。');
   }
   const temp = path.join(path.dirname(dir), '.publish-' + randomUUID());
@@ -196,9 +201,11 @@ export function publishSupplement(root: string, delivery: string, id: string, pl
   fs.mkdirSync(path.join(temp, 'lessons'));
   const file = path.join(temp, 'lessons', stem);
   fs.writeFileSync(file + '.md', markdown, { flag: 'wx' });
+  if (bundle) fs.writeFileSync(file + '.interactive.json', bundle, { flag: 'wx' });
   if (hasQuiz) fs.writeFileSync(file + '.quiz.json', raw, { flag: 'wx' });
   fs.writeFileSync(path.join(temp, 'lesson.json'), JSON.stringify({
     id, title: plan.title, objective: plan.objective, created: Date.now(),
   }), { flag: 'wx' });
   fs.renameSync(temp, dir);
+  if (bundle) trustPublished(dir, id, contentVersion(markdown, raw, bundle));
 }

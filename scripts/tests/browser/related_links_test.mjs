@@ -51,11 +51,11 @@ function subjectFiles(dirName, { slug, name, touched }) {
     ].join('\n'),
     [`.learning/subjects/${dirName}/curriculum.yaml`]: [
       'nodes:',
-      '  - id: 浮点', '    title: 浮点与精度', '    kind: 概念', '    objective: 说清浮点是近似值',
+      '  - id: 浮点', '    title: 浮点与精度', '    objective: 说清浮点是近似值',
       '    status: 学习中',
-      '  - id: 整数', '    title: 整数', '    kind: 概念', '    objective: 说清整数是精确的',
+      '  - id: 整数', '    title: 整数', '    objective: 说清整数是精确的',
       '    prerequisites: [浮点]', '    status: 未开始',
-      '  - id: 指针', '    title: 指针', '    kind: 概念', '    objective: 说清指针指向什么',
+      '  - id: 指针', '    title: 指针', '    objective: 说清指针指向什么',
       '    prerequisites: [整数]', '    status: 未开始',
       '', // 大纲的 edges 可选：这一门只关心节点顺序
     ].join('\n'),

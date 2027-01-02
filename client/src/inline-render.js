@@ -7,7 +7,7 @@ const inlineRenderUnsafeRe = /[\u0000-\u001f\\]/;
 const inlineRenderSchemeRe = /^([a-zA-Z][a-zA-Z0-9+.-]*):/;
 
 // 行内标记
-const INLINE = /(`[^`]+`|\\\$|\^[^\s^]+\^|~[^\s~]+~|\*\*[^\n]+?\*\*|\*[^\s*](?:[^*]*[^\s*])?\*|\$[^$\n]+\$|\[[^\]]+\]\([^)\s]+\))/g;
+export const INLINE = /(`[^`]+`|\\\$|\^[^\s^]+\^|~[^\s~]+~|\*\*[^\n]+?\*\*|\*[^\s*](?:[^*]*[^\s*])?\*|\$[^$\n]+\$|\[[^\]]+\]\([^)\s]+\))/g;
 const inlineRenderCodeRe = /(`[^`]+`)/g;
 const inlineRenderQuizMathRe = /(\$\$[\s\S]+?\$\$)/g;
 

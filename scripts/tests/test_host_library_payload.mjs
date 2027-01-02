@@ -62,7 +62,6 @@ function minimalSubject() {
       'nodes:',
       '  - id: 变量',
       '    title: 变量',
-      '    kind: 概念',
       '    objective: 说清变量是什么',
       '    concepts: [绑定, 作用域]',
       '    pitfalls: [把赋值当成相等]',
@@ -73,7 +72,6 @@ function minimalSubject() {
       '  - id: 函数',
       '    title: 函数',
       '    status: 未开始',
-      '    kind: 概念',
       '    prerequisites: [变量]',
       'edges:',
       '  - from: 变量',
@@ -240,7 +238,7 @@ test('科目与节点的键名是页面依赖的契约，逐个钉住', () => {
 
   const [node] = subject.nodes;
   assert.deepEqual(Object.keys(node).sort(), [
-    'anchors', 'annotations', 'attempts', 'chapter', 'concepts', 'id', 'kind', 'lab', 'lesson', 'lesson_md',
+    'anchors', 'annotations', 'attempts', 'chapter', 'concepts', 'id', 'lesson', 'lesson_md',
     'notes', 'number', 'objective', 'orphan_keys', 'orphans', 'pitfalls', 'pool', 'position_key', 'practice',
     'prerequisites', 'problem', 'question_kinds', 'quiz_version', 'raw_status', 'realworld', 'record_epoch', 'resources', 'revision_version', 'tier',
     'title',
@@ -595,7 +593,7 @@ test('缺失的可选文件一律给空值，不让整份 payload 崩掉', () =>
   assert.equal(subject.nodes[0].lesson_md, '');
   assert.equal(subject.nodes[0].lesson, '');
   assert.equal(subject.nodes[0].number, '');
-  assert.equal(subject.nodes[0].lab, null);
+  assert.ok(!('lab' in subject.nodes[0]));
   assert.deepEqual(subject.nodes[0].anchors, []);
   assert.deepEqual(subject.nodes[0].orphan_keys, []);
   assert.deepEqual(subject.nodes[0].pool, {});

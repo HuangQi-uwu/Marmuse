@@ -261,12 +261,6 @@ export function validatePack(pack, name = LOCAL_PACKAGE) {
     if (!files.includes(required)) throw new Error(`npm tarball is missing ${required}.`);
   }
   for (const prefix of ['schemas/', 'templates/', 'docs/', 'locale/']) if (!files.some(file => file.startsWith(prefix))) throw new Error(`npm tarball is missing ${prefix}.`);
-  // 手动实验需要完整的示例目录，单查 templates/ 前缀发现不了任务单或参考解缺失。
-  for (const required of ['templates/lab/README.md', 'templates/lab/0000-示例/任务单.md',
-    'templates/lab/0000-示例/作答/任务1.txt', 'templates/lab/0000-示例/探针/样本.txt',
-    'templates/lab/solutions/0000-示例/参考解说明.md', 'templates/lab/solutions/0000-示例/作答/任务1.txt']) {
-    if (!files.includes(required)) throw new Error(`npm tarball is missing ${required}.`);
-  }
 }
 
 /** 生成 npm 包的客户端入口。 */

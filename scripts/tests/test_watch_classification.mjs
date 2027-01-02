@@ -24,7 +24,7 @@ test('classifies first-level subject keys and deeper files', () => {
   assert.deepEqual(domainsOfPath(`${b}/annotations/unit.md`), ['annotations']);
   assert.deepEqual(domainsOfPath(`${b}/learning-records`), ['records']);
   assert.deepEqual(domainsOfPath(`${b}/reference/deep/x.quiz.json`), ['reference']);
-  assert.deepEqual(domainsOfPath(`${b}/lab/exp.quiz.json`), ['lab']);
+  assert.deepEqual(domainsOfPath(`${b}/lab/exp.quiz.json`), ['subject']);
   assert.deepEqual(domainsOfPath(`${b}/lessons/unit/quiz.json`), ['lesson']);
   const r = '.learning\\subjects\\chemistry';
   const files = [

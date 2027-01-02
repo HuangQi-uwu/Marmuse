@@ -119,7 +119,7 @@ export function LessonPage({
   const total = useMemo(() => groups.reduce((n, group) => n + group.questions.length, 0), [groups]);
 
   const { prev, next, markerCtx, jumpToCode } = useLessonNavigation({
-    subject, node, onLesson, docRef, codeFocus, setCodeFocus, groups, openQuestion,
+    workspace, subject, node, onLesson, docRef, codeFocus, setCodeFocus, groups, openQuestion,
   });
   const dockedAskOpen = rightOpen && tab === '问答' && !floatAskOpen;
   const lessonFile = node.lesson || '';
@@ -355,7 +355,6 @@ export function MissingLesson({ subject, node, onSubject, onProgressChange, prog
       h('p.mm-hero__eyebrow', null, subject.supplemental ? subject.name + ' · ' + node.number : rt('lesson_number', { name: subject.name, n: formatLessonOrd(node.number) })),
       h('h1', null, node.title),
       h('div.mm-doc__chips', null,
-        badge('kind', null, node.kind),
         badge(node.tier, null, h('i.mm-dot.mm-dot--' + node.tier), tierText(node.tier)))),
     onProgressChange ? h(ProgressStatusBar, {
       tier: node.tier,

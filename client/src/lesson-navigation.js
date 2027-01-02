@@ -1,8 +1,9 @@
+import { makeInteractiveSession } from './interactive-runtime.js';
 import { QuizMarker } from './quiz-marker.js';
 import { h, useMemo } from './runtime.js';
 
 export function useLessonNavigation({
-  subject,
+  workspace, subject,
   node,
   onLesson,
   docRef,
@@ -23,10 +24,13 @@ export function useLessonNavigation({
     : lessonNavNodes[lessonNavIndex + 1];
 
   // 依赖不变时复用上下文与两个回调
+  const interactive = useMemo(() => makeInteractiveSession(workspace, subject.slug, node.id, node.revision_version),
+    [workspace, subject.slug, node.id, node.revision_version]);
   const lessonNavMarkerCtx = useMemo(
     () => ({
       subject,
       node,
+      interactive,
       assetBase: '',
       openLesson: (id) => onLesson(subject, id),
       codeFocus,
@@ -49,7 +53,7 @@ export function useLessonNavigation({
         });
       },
     }),
-    [subject, node, onLesson, codeFocus, groups, openQuestion],
+    [subject, node, onLesson, codeFocus, groups, openQuestion, interactive],
   );
 
   const lessonNavJumpToCode = (selected) => {

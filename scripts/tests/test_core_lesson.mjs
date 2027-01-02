@@ -233,7 +233,7 @@ test('一个题目位置都没有、题库文件却在 → 报错（整份交付
   assert.deepEqual(result.reconciliation.orphanKeys, ['有的锚点']);
 });
 
-test('没有题目位置也没有题库 → 什么都不报（kind: 实验 的说明页）', () => {
+test('没有题目位置也没有题库 → 什么都不报（说明页）', () => {
   const result = run(['## 一节', '', '正文。'], { pool: null, poolPresent: false, poolFile: 'a.quiz.json' });
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.notes, []);   // 没有题目位置就没有「待对账」可言

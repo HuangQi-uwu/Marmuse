@@ -208,9 +208,6 @@ test('npm publication waiting tolerates delayed registry visibility and reports 
 });
 
 // 正式包里的客户端产物：exports["./client"] → .build/dsh/client.js。
-const labFiles = ['templates/lab/README.md', 'templates/lab/0000-示例/任务单.md',
-  'templates/lab/0000-示例/作答/任务1.txt', 'templates/lab/0000-示例/探针/样本.txt',
-  'templates/lab/solutions/0000-示例/参考解说明.md', 'templates/lab/solutions/0000-示例/作答/任务1.txt'];
 test('来源摘要忽略文件顺序及文本换行，拒绝遗漏字体和未经复核的资源替换', t => {
   const root = mkdtempSync(join(tmpdir(), 'marmuse-provenance-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -236,6 +233,10 @@ test('来源摘要忽略文件顺序及文本换行，拒绝遗漏字体和未�
 });
 
 const notices = [
+  'lib/workspace/vendor/interactive-parser.mjs',
+  'lib/workspace/vendor/acorn-LICENSE.txt',
+  'lib/workspace/vendor/parse5-LICENSE.txt',
+  'lib/workspace/vendor/entities-LICENSE.txt',
   'LICENSE', 'THIRD_PARTY_NOTICES.md', 'PROVENANCE.md',
   'LICENSES/DeepSeek-Harness.txt', 'LICENSES/StudyMate.txt',
   'lib/core/vendor/yaml-LICENSE.txt', 'lib/core/vendor/yaml.mjs',
@@ -249,7 +250,7 @@ const tarballFiles = [...notices, ...guides, 'package.json', 'cordis.patch.yml',
   'lib/workspace/install.mjs', 'lib/workspace/notices.mjs',
   'locale/en.json', 'locale/zh.json', 'docs/images/icon.png',
   'preset/learning/agent.cordis.yml', 'preset/qa/agent.cordis.yml', 'lib/workspace/preset.ts', 'preset/skills/learning-system/SKILL.md',
-  'schemas/subject.json', 'templates/MEMORY.yaml', ...labFiles, 'docs/规范/文件归属.md'];
+  'schemas/subject.json', 'templates/MEMORY.yaml', 'docs/规范/文件归属.md'];
 const tarballPack = () => ({ name, version: '0.1.2', files: tarballFiles.map(path => ({ path })) });
 
 // package.json 的 files 是「打包清单」，validatePack 的白名单是「发放清单」——两张表分开维护，
@@ -286,7 +287,7 @@ test('tarball inspection rejects personal workspace, credentials and incomplete 
     assert.throws(() => validatePack({ ...pack, files: pack.files.filter(file => file.path !== required) }),
       error => error.message === `npm tarball is missing ${required}.`);
   }
-  for (const required of [...notices, ...guides, ...labFiles, 'cordis.patch.yml', 'hosts/dsh/server/dsh-plugin.ts']) {
+  for (const required of [...notices, ...guides, 'cordis.patch.yml', 'hosts/dsh/server/dsh-plugin.ts']) {
     assert.throws(() => validatePack({ ...pack, files: pack.files.filter(file => file.path !== required) }),
       error => error.message === `npm tarball is missing ${required}.`);
   }

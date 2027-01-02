@@ -74,19 +74,16 @@ test('大纲造坏：id 重复、引用不存在的节点、依赖倒挂、环 �
       'nodes:',
       '  - id: var',
       '    title: 变量',
-      '    kind: 概念',
       '    status: 未开始',
       '    objective: 懂变量',
       '    prerequisites: [fn]',      // 5：依赖排在后面的节点（倒挂）
       '  - id: var',                   // 7：id 重复
       '    title: 又一个变量',
-      '    kind: 概念',
       '    status: 未开始',
       '    objective: 懂变量',
       '    prerequisites: [nope]',     // 12：引用不存在的节点
       '  - id: fn',
       '    title: 函数',
-      '    kind: 概念',
       '    status: 未开始',
       '    objective: 懂函数',
       '    prerequisites: [var]',
@@ -671,14 +668,12 @@ test('加练以正式课件对账，只允许交付指定节点的题库', async
   assert.equal((await check()).verdict, 'pass');
 });
 
-test('实操需要课件、题库、任务和答案，不接受别课的任务', async t => {
+test('单课需要课件、题库，不接受外部任务文件', async t => {
   const f = withTools(t, { nodes: [{ id: 'var', title: '变量' },
-    { id: 'fn', title: '函数', kind: '实操', prerequisites: ['var'] }] });
+    { id: 'fn', title: '函数', prerequisites: ['var'] }] });
   const role = 'practice-evaluator';
   const files = {
     'lessons/0002-fn.md': '---\ntitle: 函数\ngoal: 完成函数。\n---\n\n## 任务\n\n写一个函数。\n',
-    'lab/README.md': '手动运行',
-    'lab/0002-fn/任务单.md': '完成函数',
   };
   const stage = path.join(f.subject.dir, '.stage', 'practice-evaluator-fn-lab');
   const check = async () => {
@@ -686,8 +681,6 @@ test('实操需要课件、题库、任务和答案，不接受别课的任务',
       outputs: Object.keys(files).map(path => ({ path, kind: 'file' })) }) });
     return call(f.ctx, 'marmuse_validate_handoff', { role, stage, subject: 'demo', node: 'fn' });
   };
-  assert.ok(find(await check(), '缺少本节点参考答案'));
-  files['lab/solutions/0002-fn/答案.md'] = '参考函数';
   assert.equal((await check()).verdict, 'block');
   files['lessons/0002-fn.md'] += '\n::: quiz 理解 锚点：函数\n:::\n';
   files['lessons/0002-fn.quiz.json'] = JSON.stringify({ 函数: [{ kind: '客观题', q: '函数是什么', opts: ['a', 'b'], ans: 0, why: 'w' }] });

@@ -1,3 +1,4 @@
+import { checkedComponents, contentVersion } from './interactive.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -9,7 +10,7 @@ import { courseDirectory } from './course-settings.ts';
 import { running, readGeneration } from './course-generation.ts';
 import { workspaceConfig, ownSession } from './configuration.ts';
 import { readLessonAuthors } from './lesson-authors.ts';
-import { pendingPublication, revisionRead, revisionSave, revisionWork, revisionFile, revisionRoot, revisionHash, lessonBaseline,
+import { pendingPublication, revisionRead, revisionSave, revisionWork, revisionFile, revisionRoot, readBundle, draftBundle, lessonBaseline,
   validateRevision, publishRevision, rollbackRevision, versionList, historySource, revisionPreview } from './revisions.ts';
 import type { Revision } from './revisions.ts';
 
@@ -43,10 +44,12 @@ export function revisionView(workspace: string, subject: unknown, id: unknown) {
         markdown: fs.readFileSync(revisionFile(dir, root + '/deliver/' + job.stem + '.md'), 'utf8'),
         quiz: fs.readFileSync(revisionFile(dir, root + '/deliver/' + job.stem + '.quiz.json'), 'utf8'),
       };
-      if (revisionHash(original.markdown + '\0' + original.quiz) !== job.version
-          || revisionHash(proposed.markdown + '\0' + proposed.quiz) !== job.proposal) throw new RevisionError(409, 'version-conflict', '快照已变更。');
-      const { old: _old, next: _next, ...impact } = revisionPreview(dir, job, original, proposed);
-      preview = { impact, before: original, after: proposed, version: job.proposal, quizChanged: original.quiz !== proposed.quiz };
+      const previous = readBundle(dir, root + '/before');
+      const current = draftBundle(dir, root, proposed.markdown);
+      if (contentVersion(original.markdown, original.quiz, previous) !== job.version
+          || contentVersion(proposed.markdown, proposed.quiz, current) !== job.proposal) throw new RevisionError(409, 'version-conflict', '快照已变更。');
+      const { old: _old, next: _next, ...impact } = revisionPreview(dir, job, { ...original, interactive: previous }, { ...proposed, interactive: current });
+      preview = { impact, interactiveChanged: current !== previous, before: original, after: proposed, version: job.proposal, quizChanged: original.quiz !== proposed.quiz };
     } catch { previewError = '无法核对修订快照或学习记录，请检查文件后刷新。'; }
   }
   let archived: unknown = null;
@@ -96,7 +99,7 @@ export function requestRevision(workspace: string, body: Record<string, unknown>
     if (body.action === 'refine' && job) {
       const preview = revisionView(workspace, body.subject, body.node).preview;
       if (!preview || preview.version !== body.proposal) throw new RevisionError(409, 'version-conflict', '修订稿已变化，请刷新。');
-      draft = preview.after;
+      draft = { ...preview.after, interactive: draftBundle(dir, path.relative(dir, revisionRoot(dir, node.id, job.id)), preview.after.markdown) };
     }
     if (again && job) body = { ...body, items: job.items, mode: job.mode,
       note: body.action === 'refine' ? body.note : job.note };
@@ -130,6 +133,13 @@ export function requestRevision(workspace: string, body: Record<string, unknown>
       phase: 'writing', session: 'marmuse-revision-' + randomUUID(), authorSession,
       note: body.note, items, created: new Date().toISOString(), message: '' };
     fs.mkdirSync(path.dirname(revisionFile(dir, root + '/deliver/' + stem + '.md')), { recursive: true });
+    if (baseline.interactive) fs.writeFileSync(revisionFile(dir, root + '/before.interactive.json'), baseline.interactive, { flag: 'wx' });
+    const seed = draft ?? baseline;
+    for (const [key, html] of Object.entries(checkedComponents(seed.markdown, seed.interactive || ''))) {
+      const file = revisionFile(dir, root + '/deliver/interactive/' + key + '.html');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, html, { flag: 'wx' });
+    }
     for (const [file, content] of [['before.md', baseline.markdown], ['before.quiz.json', baseline.quiz],
       ['deliver/' + stem + '.md', draft?.markdown ?? baseline.markdown], ['deliver/' + stem + '.quiz.json', draft?.quiz ?? baseline.quiz]]) {
       fs.writeFileSync(revisionFile(dir, root + '/' + file), content, { flag: 'wx' });

@@ -34,12 +34,12 @@ export function GenerateNext({ subject, onRefresh, inline = false, target = null
     || subject.nodes.find(node => !hasLesson(node));
   const job = jobs.find(g => g.node === next?.id);
   const locked = job?.partial && !job.recoverable;
-  async function generate(restart = false) {
+  async function generate(restart = false, verifyOnly = false) {
     if (!next || busy || job?.active || locked) return;
     setBusy(true);
     setNotice('');
     try {
-      const action = restart ? { restart: true } : job?.recoverable ? { recover: true } : job?.resumable ? { resumeDraft: true } : {};
+      const action = verifyOnly ? { recover: true } : restart ? { restart: true } : job?.repairable ? { repair: true } : job?.recoverable ? { recover: true } : job?.resumable ? { resumeDraft: true } : {};
       await postCourse('next', subject, { node: next.id, ...action });
     } catch (error) {
       setNotice(error.message);
@@ -49,13 +49,15 @@ export function GenerateNext({ subject, onRefresh, inline = false, target = null
     }
   }
   const label = busy ? '提交中…' : job?.active ? generationLabels[job.phase]
-    : !next ? '全部已生成' : locked ? '需核对文件' : job?.recoverable ? '复验并发布'
+    : !next ? '全部已生成' : locked ? '需核对文件' : job?.repairable ? '继续修复' : job?.recoverable ? '复验并发布'
     : job?.resumable ? '沿用讲解继续出题' : job ? '重试本课' : target ? '生成本课' : '生成下一课';
   return h('div.mm-next', null,
     uiButton({ variant: 'primary', 'data-proto': target ? 'generate-lesson' : inline ? 'retry-lesson' : 'generate-next',
       disabled: busy || job?.active || locked || !next || !subject.settings, onClick: () => generate(),
       title: next ? label + ' · ' + next.title : '所有课程都已有课件' }, label),
-    inline && (job?.recoverable || job?.resumable) && !job.partial ? uiButton({ disabled: busy,
+    inline && job?.repairable && job.recoverable && uiButton({ disabled: busy, onClick: () => generate(false, true),
+      title: '仅复验现有文件，不调用模型' }, '复验并发布'),
+    inline && (job?.recoverable || job?.resumable || job?.repairable) && !job.partial ? uiButton({ disabled: busy,
       title: '保留旧稿，重新调用模型制作本课', onClick: () => generate(true) }, '重新制作') : null,
     notice ? h('button.mm-next__notice', { type: 'button', role: 'status', onClick: () => setNotice('') }, notice, ' ', icon('close', 14)) : null);
 }
@@ -81,8 +83,8 @@ export function GenerationSummary({ subject, stages = [], onRefresh }) {
       pendingJobs.map(job => h('div', { key: job.node },
         '《' + (subject.nodes.find(n => n.id === job.node)?.title || job.node) + '》' + generationLabels[job.phase],
         job.active ? progress(job.node) : null,
-        job.message ? h('p', null, job.message) : null,
-        job.recoverable ? h('p', null, '复验会沿用原稿，不消耗模型额度。请到对应课程卡片操作。') : null)),
+        job.message ? h('details', null, h('summary', null, '查看错误详情'), h('p', null, job.message)) : null,
+        job.repairable ? h('p', null, '继续修复将沿用本课原稿，可能消耗模型额度。') : job.recoverable ? h('p', null, '复验会沿用原稿，不消耗模型额度。请到对应课程卡片操作。') : null)),
       extras.map(job => h('div', { key: job.id }, '《' + job.title + '》' + (job.phase === 'writing' ? '制作中' : job.phase === 'planning' ? '方案确认中' : job.phase === 'failed' ? '生成失败' : '已生成'),
         job.phase === 'writing' ? progress(job.id) : null,
         job.message ? h('p', null, job.message) : null))),

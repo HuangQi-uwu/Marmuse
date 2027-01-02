@@ -1,3 +1,6 @@
+import { lessonArtifacts } from '../workspace/lesson-artifacts.ts';
+import { trustPublished } from '../workspace/interactive-trust.ts';
+import { contentVersion, packInteractive } from '../workspace/interactive.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { LessonBatch } from '../ask/course.ts';
@@ -10,7 +13,7 @@ import { mergeSubjectGlossary } from '../workspace/glossary.ts';
 import { orderNewQuiz } from '../workspace/quiz-order.ts';
 import { isWithin } from '../workspace/paths.ts';
 
-// 父目录逐级核实，避免误用其他目录的实操文件。只允许追加新文件。
+// 父目录逐级核实，避免误用其他目录的文件。只允许追加新文件。
 function targetFile(root: string, relative: string) {
   const file = path.resolve(root, relative);
   if (!isWithin(root, file)) throw new Error('交付路径不属于当前科目');
@@ -30,10 +33,11 @@ export async function acceptLesson(batch: LessonBatch) {
       fs.readFileSync(path.join(stage, 'handoff.json'), 'utf8') !== report.manifest) {
     throw new Error('大纲、预设或交接阶段已改变。');
   }
-  const lesson = 'lessons/' + stem + '.md';
-  const glossaryDeltaRel = 'lessons/' + stem + '.glossary.json';
+  const { body: lesson, glossary: glossaryDeltaRel, quiz } = lessonArtifacts('lesson', stem);
   let glossaryDeltaRaw: Buffer | null = null;
   const shuffle = readGeneration(dir, node)?.shuffleVersion ?? ticket.shuffleVersion;
+  const html = new Map<string, string>();
+  let markdown = '', publishedQuiz = '';
   const pending = new Map<string, Buffer>();
   for (const rel of report.files) {
     // 暂存目录仍可被作者修改，只发布与验收快照一致的字节。
@@ -43,22 +47,36 @@ export async function acceptLesson(batch: LessonBatch) {
     if (createHash('sha256').update(raw).digest('hex') !== report.digest(rel)) {
       throw new Error('验收后交付文件已改变，请重新交稿 ' + rel);
     }
+    if (rel === lesson) markdown = raw.toString('utf8');
+    if (rel.startsWith('interactive/')) {
+      html.set(path.basename(rel, '.html'), raw.toString('utf8'));
+      continue;
+    }
     if (rel === glossaryDeltaRel) {
       // 单课术语增量不落盘进 lessons/，在正式校验通过后合并入科目 GLOSSARY.md。
       glossaryDeltaRaw = raw;
       continue;
     }
     const to = targetFile(dir, rel);
-    const data = rel === 'lessons/' + stem + '.quiz.json' && shuffle === 1
+    const data = rel === quiz && shuffle === 1
       ? orderNewQuiz(raw, path.basename(stage)) : raw;
-    if (rel.startsWith('lab/') && !data.length) throw new Error('实操文件为空 ' + rel);
+    if (rel === quiz) publishedQuiz = data.toString('utf8');
     const present = fs.lstatSync(to, { throwIfNoEntry: false });
     if (present) {
-      if ((ticket.phase === 'copying' || rel === 'lab/README.md')
+      if (ticket.phase === 'copying'
           && present.isFile() && data.equals(fs.readFileSync(to))) continue;
       throw new Error('保留已有或不同内容的文件，请核对 ' + rel);
     }
     pending.set(to, data);
+  }
+  const bundle = packInteractive(markdown, id => html.get(id));
+  if (bundle) {
+    const file = targetFile(dir, 'lessons/' + stem + '.interactive.json');
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (!stat) pending.set(file, Buffer.from(bundle));
+    else if (ticket.phase !== 'copying' || !stat.isFile() || fs.readFileSync(file, 'utf8') !== bundle) {
+      throw new Error('交互资源已存在，请核对交付版本');
+    }
   }
   const body = path.join(dir, lesson);
   if (!report.files.includes(lesson)) throw new Error('交付范围与当前课程不一致。');
@@ -92,6 +110,7 @@ export async function acceptLesson(batch: LessonBatch) {
     savePhase(ticket.phase);
     throw error;
   }
+  if (bundle) trustPublished(dir, node, contentVersion(markdown, publishedQuiz, bundle));
   // 交接已成功，清理失败时留下 complete 记录。
   try { fs.rmSync(stage, { recursive: true }); } catch { /* 下次按任务单收尾 */ }
 }

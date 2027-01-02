@@ -14,6 +14,13 @@ export const READER_ROUTES = {
       "POST"
     ]
   },
+  "interactive": {
+    "path": "/api/marmuse/interactive",
+    "methods": [
+      "GET",
+      "POST"
+    ]
+  },
   "asset": {
     "path": "/api/marmuse/asset",
     "methods": [

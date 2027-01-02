@@ -99,7 +99,7 @@ function pool() {
 
 function node(number, id, title, lesson_md, anchors, poolData, tier) {
   return {
-    id, title, kind: '概念', objective: '把阅读位置讲清楚，并说清它为什么不住在工作区里。',
+    id, title, objective: '把阅读位置讲清楚，并说清它为什么不住在工作区里。',
     problem: '', concepts: [], pitfalls: [], realworld: '', practice: '', resources: [],
     prerequisites: [], level: 0, tier, raw_status: tier, notes: '', number,
     lesson_md, lesson: `demo/lessons/${number}-${id}.md`,

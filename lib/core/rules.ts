@@ -123,8 +123,6 @@ export interface LayerJudgement {
 /**
  * 四层判定。
  *
- * **没有「课型上限」参数**：规格 §7.1 明确取消了「课型限层级」，深度由节点的 `objective`
- * 决定。课型在目标态只决定产不产 lab 材料，拿它压层级是旧规则的残留，别加回来。
  */
 export function judgeLayer(evidence: LayerEvidence): LayerJudgement {
   const met = LAYERS.filter((layer) => satisfied(LAYER_RULES[layer], evidence));

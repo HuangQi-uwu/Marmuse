@@ -15,7 +15,6 @@ export const WATCH_DOMAINS = [
   'annotations',
   'records',
   'reference',
-  'lab',
   'misconceptions',
   'mission',
   'glossary',
@@ -38,7 +37,6 @@ const DIR_DOMAINS = new Map<string, WatchDomain>([
   ['annotations', 'annotations'],
   ['learning-records', 'records'],
   ['reference', 'reference'],
-  ['lab', 'lab'],
 ]);
 
 const ROOT_FILES = new Map<string, WatchDomain>([

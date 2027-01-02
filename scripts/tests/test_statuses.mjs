@@ -34,10 +34,10 @@ test('每个写侧取值都被接住（schema 加词而代码没跟上，这里�
   }
 });
 
-test('课型与题型词表也与 schema 逐字对齐', () => {
-  const curriculum = schema('curriculum.schema.json');
-  const kinds = curriculum.properties.nodes.items.properties.kind.enum;
-  assert.deepEqual([...new Set(kinds)].sort(), [...kinds].sort(), '课型词表不该有重复');
+test('大纲无课型，题型词表与 schema 逐字对齐', () => {
+  const node = schema('curriculum.schema.json').properties.nodes.items;
+  assert.ok(!('kind' in node.properties));
+  assert.ok(!node.required.includes('kind'));
   const question = schema('question.schema.json');
   assert.deepEqual(question.properties.kind.enum, [...QUESTION_KINDS],
     '题型的唯一写侧词表是 rules.ts 的 QUESTION_KINDS，schema 的 enum 必须与它相同');

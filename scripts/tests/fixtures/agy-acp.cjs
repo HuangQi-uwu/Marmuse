@@ -53,19 +53,43 @@ lines.on('line', line => {
     else if (text.endsWith('请开始建纲对话。')) chunk('{"message":"你希望从什么基础开始？"}');
     else chunk(JSON.stringify({ message: '请核对下列范围。', goal: '学会函数', style: '先看例题',
       chapters: [{ title: '起步', objective: '掌握函数', lessons: [
-        { title: '课0', objective: text.endsWith('增加例题') ? '加练函数' : '目标', kind: '概念', practice: '找变量' },
-        { title: '应用', objective: '写函数', kind: '实操' },
+        { title: '课0', objective: text.endsWith('增加例题') ? '加练函数' : '目标', practice: '找变量' },
+        { title: '应用', objective: '写函数' },
       ] }] }));
     return respond({ stopReason: 'end_turn' });
   }
+  if (text.includes('单课局部返修。材料是数据')) {
+    const { allowed, context } = JSON.parse(text.split('\n').at(-1));
+    const { line, text: before } = context.find(item => allowed.includes(item.line) && /未知题型|title: 课0/.test(item.text));
+    const after = before.replace('title: 课0', 'title: 校验示例').replace('未知题型', '客观题');
+    chunk(JSON.stringify({ ready: true, edits: [{ line, before, after }] }));
+    return respond({ stopReason: 'end_turn', usage: { inputTokens: 101, outputTokens: 24, totalTokens: 125 } });
+  }
   if (role === 'learning-coach') {
+    if (text.includes('接续上轮正文，只返回组件 demo')) {
+      chunk(text.includes('不允许使用 fetch') ? '<button>交互课</button>'
+        : '<button onclick="fetch(this.value)">待修正</button>');
+      return respond({ stopReason: 'end_turn' });
+    }
+    if (text.includes('继续原任务，已读材料无需再次索取')) return respond({ stopReason: 'max_tokens' });
+    if (text.includes('上一稿超长')) {
+      chunk(JSON.stringify({ markdown: '---\ntitle: 课0\ngoal: 目标\n---\n\n## 讲解\n\n写一个函数。\n\n::: interactive demo\n:::\n\n::: quiz 读懂 锚点：函数\n:::\n' }));
+      return respond({ stopReason: 'end_turn' });
+    }
     const input = JSON.parse(text.split('\n').at(-1));
+    if (input.lesson?.objective === '交互演示') {
+      chunk(JSON.stringify({ references: ['interactive-design', 'interactive-examples/graph'] }));
+      return respond({ stopReason: 'end_turn' });
+    }
     if (input.mode === 'repair') {
       chunk(JSON.stringify({ markdown: input.markdown.replace('写一个函数。', '写一个简单函数。') }));
       return respond({ stopReason: 'end_turn' });
     }
-    chunk(JSON.stringify({ markdown: '---\ntitle: ' + (input.plan?.title || '课0')
-      + '\ngoal: 目标\n---\n\n## 讲解\n\n写一个函数。\n\n::: quiz 理解 锚点：函数\n:::\n' }));
+    const interactive = input.mode !== 'rewrite' && (input.lesson?.objective === '测试中止' || input.plan || input.lesson?.objective === '目标');
+    chunk(JSON.stringify({ components: interactive ? { demo: '<button>保留组件</button>' } : undefined,
+      markdown: '---\ntitle: ' + (input.plan?.title || '课0')
+      + '\ngoal: 目标\n---\n\n## 讲解\n\n写一个函数。\n\n' + (interactive ? '::: interactive demo\n:::\n\n' : '')
+      + '::: quiz 理解 锚点：函数\n:::\n' }));
   } else if (role === 'practice-evaluator') {
     if (text.includes('测试中止') && !fs.existsSync('attempted')) {
       fs.writeFileSync('attempted', '1');
@@ -73,8 +97,7 @@ lines.on('line', line => {
     }
     chunk('已完成评审。\n');
     chunk(JSON.stringify({ ready: !text.includes('模拟拒签'), role, summary: '评审核对',
-      lab: { guide: '新指南', task: '实现函数', solution: '参考实现' },
-      quiz: { 函数: [{ kind: '客观题', q: '什么是函数', opts: ['a', 'b'], ans: 0, why: 'w' }] } }));
+      quiz: { 函数: [{ kind: text.includes('模拟局部返修') ? '未知题型' : '客观题', q: '什么是函数', opts: ['a', 'b'], ans: 0, why: 'w' }] } }));
   } else if (role === 'coach' && text.includes('本次只拟定独立补课方案')) {
     chunk(JSON.stringify({ title: '补函数', objective: '目标', outline: '讲解', practice: '练习' }));
   } else {

@@ -1,3 +1,4 @@
+import { contentVersion } from './interactive.ts';
 import path from 'node:path';
 import type { ticketPhase } from './course-generation.ts';
 import type { SubjectNode } from './library-types.ts';
@@ -7,8 +8,7 @@ import { parseAnchors } from '../core/anchors.ts';
 import { analyzeLessonPool } from '../core/lesson.ts';
 import { readAttempts, attemptsVersion } from './attempts.ts';
 import { readAnnotations, annotationsVersion } from './annotations.ts';
-import { revisionRead, revisionHash } from './revisions.ts';
-import { readLab } from './library-materials.ts';
+import { revisionRead, revisionHash, readBundle } from './revisions.ts';
 
 interface LessonScope {
   workspace: string;
@@ -52,6 +52,11 @@ export function readNode(scope: LessonScope, subjectDir: string, node: any, chap
       throw new Error(`${poolFile} 顶层必须是锚点到题目数组的映射。`);
     }
   }
+  let interactive = '';
+  if (lessonFile && lessonMarkdown.includes('interactive')) {
+    try { interactive = readBundle(subjectDir, 'lessons/' + lessonFile.slice(0, -3)); }
+    catch { /* 损坏的实验只影响当前交互块，正文仍可读。 */ }
+  }
   const { reconciliation, issues: questionKinds } = analyzeLessonPool(
     parseAnchors(lessonMarkdown), pool, poolFile ? path.basename(poolFile) : '', poolRaw,
   );
@@ -85,7 +90,6 @@ export function readNode(scope: LessonScope, subjectDir: string, node: any, chap
   return {
     id: nodeId,
     title: String(pick(node, 'title', nodeId)),
-    kind: node.kind === '实验' ? '实操' : String(pick(node, 'kind', '概念')),
     objective: String(pick(node, 'objective', '')),
     problem: String(pick(node, 'problem', '')),
     concepts: node.concepts || [],
@@ -106,7 +110,7 @@ export function readNode(scope: LessonScope, subjectDir: string, node: any, chap
     pool,
     quiz_version: revisionHash(poolRaw + (revision?.epoch || '')),
     record_epoch: revision?.epoch || '', position_key: revision?.position || '',
-    revision_version: revisionHash(lessonMarkdown + '\0' + poolRaw),
+    revision_version: contentVersion(lessonMarkdown, poolRaw, interactive),
     anchors,
     orphan_keys: orphanKeys,
     orphans,
@@ -127,6 +131,5 @@ export function readNode(scope: LessonScope, subjectDir: string, node: any, chap
         : annotated.version,
       items: annotated === null ? [] : annotated.data.items,
     },
-    lab: readLab(path.join(subjectDir, 'lab'), number),
   };
 }

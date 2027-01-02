@@ -3,7 +3,7 @@ import { checkPreviewFiles } from './desktop-boundaries.mjs';
 import { CLIENT_ENTRY } from './release/release.mjs';
 import { zipName } from './release/artifacts.mjs';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { readTarGz } from './release/tarball.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
@@ -21,13 +21,14 @@ function checkFiles(files) {
   }
 }
 
-const tar = (...args) => execFileSync(process.platform === 'win32' ? 'tar.exe' : 'tar', args, { encoding: 'utf8' });
-const files = new Set(tar('-tf', tgz).trim().split(/\r?\n/));
+const contents = readTarGz(tgz);
+const files = new Set(contents.keys());
 checkFiles(files);
 for (const file of ['package/bin/dsh-plugin.mjs', 'package/' + CLIENT_ENTRY, 'package/hosts/dsh/server/session-access.ts']) {
   assert.ok(files.has(file), tgz + ' 缺少 ' + file);
 }
-const info = JSON.parse(tar('-xOf', tgz, 'package/package.json'));
+assert.ok(contents.get('package/docs/规范/课件内容格式.md')?.length, 'TGZ 缺少课件规范或路径编码错误');
+const info = JSON.parse(contents.get('package/package.json').toString('utf8'));
 assert.equal(info.name, name);
 assert.equal(info.version, version);
 assert.equal(info.exports['./client'], './' + CLIENT_ENTRY);

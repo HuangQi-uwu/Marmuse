@@ -5,11 +5,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { parseYaml } from '../../lib/core/yaml.ts';
 import { verifyProvenance } from '../release/provenance.mjs';
 import { packEntry, validateDistribution } from '../release/release.mjs';
+import { readTarGz } from '../release/tarball.mjs';
 import { COPY_ALL } from './fixtures/copy.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -312,6 +314,25 @@ test('packed npm package loads version information and both plugins inside node_
   const pack = packEntry(packed.stdout);
   validateDistribution(pack);
   const archive = path.join(packs, pack.filename);
+  const contents = readTarGz(archive);
+  assert.deepEqual([...contents.keys()].sort(), pack.files.map(file => 'package/' + file.path).sort());
+  const guide = 'docs/规范/课件内容格式.md';
+  assert.deepEqual(contents.get('package/' + guide), fs.readFileSync(path.join(root, guide)));
+
+  // 只改变 PAX 路径，保留普通文件头，验证优先级及无效路径拦截。
+  const tar = gunzipSync(fs.readFileSync(archive));
+  const field = ' path=package/';
+  const at = tar.indexOf(field + guide + '\n');
+  assert.notEqual(at, -1, '中文文件应包含 PAX 路径');
+  const altered = path.join(packs, 'pax.tgz');
+  tar.write('文档', at + Buffer.byteLength(field + 'docs/'));
+  fs.writeFileSync(altered, gzipSync(tar));
+  const renamed = readTarGz(altered);
+  assert.ok(!renamed.has('package/' + guide));
+  assert.deepEqual(renamed.get('package/docs/文档/课件内容格式.md'), contents.get('package/' + guide));
+  tar.write('../', at + field.length);
+  fs.writeFileSync(altered, gzipSync(tar));
+  assert.throws(() => readTarGz(altered), /路径无效/);
   passed(npm(['install', archive, '--offline', '--ignore-scripts', '--no-audit', '--no-fund', '--package-lock=false'], consumer));
   const installed = path.join(consumer, 'node_modules', 'marmuse');
   assert.deepEqual(fs.readFileSync(path.join(installed, 'PROVENANCE.md')), fs.readFileSync(path.join(root, 'PROVENANCE.md')),
